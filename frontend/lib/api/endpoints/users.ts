@@ -1,30 +1,19 @@
 import { apiFetch } from "../client";
-import type {
-  User,
-  UserCreate,
-  UserUpdate,
-  UserLogin,
-  LoginResponse,
-} from "@/types/user";
-
-export const userLogin = (payload: UserLogin) =>
-  apiFetch<LoginResponse>("/login", {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
+import type { User, UserRoleUpdate, UserUpdate } from "@/types/user";
 
 export const getUsers = () => apiFetch<User[]>("/users");
 
-export const getUser = (userId: number) => apiFetch<User>(`/users/${userId}`);
-
-export const createUser = (payload: UserCreate) =>
-  apiFetch<User>("/users", { method: "POST", body: JSON.stringify(payload) });
+export const getUser = (userId: string) =>
+  apiFetch<User>(`/users/${encodeURIComponent(userId)}`);
 
 export const updateUser = (userId: string, payload: UserUpdate) =>
-  apiFetch<User>(`/users/${userId}`, {
+  apiFetch<User>(`/users/${encodeURIComponent(userId)}`, {
     method: "PUT",
     body: JSON.stringify(payload),
   });
 
-export const deleteUser = (userId: string) =>
-  apiFetch<void>(`/users/${userId}`, { method: "DELETE" });
+export const updateUserRole = (userId: string, payload: UserRoleUpdate) =>
+  apiFetch<User>(`/users/${encodeURIComponent(userId)}/role`, {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });

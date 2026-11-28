@@ -38,6 +38,16 @@ Caso deseje simplesmente gerar valores aleatórios para os tokens, use o seguint
 python create_env.py
 ```
 
+(Opcional) Coloque dados no banco de dados:
+```bash
+python -m backend.scripts.db_seed create
+```
+
+Se precisar remover esses dados:
+```bash
+python -m backend.scripts.db_seed remove
+```
+
 Inicie o servidor:
 
 ```bash
