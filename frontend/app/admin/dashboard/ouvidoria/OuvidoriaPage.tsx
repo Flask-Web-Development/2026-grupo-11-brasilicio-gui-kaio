@@ -4,11 +4,18 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 
 import AdminShell, { ui } from "@/components/admin/AdminShell";
+import {
+  statusLabel,
+  statusTone,
+  typeLabel,
+} from "@/components/ombudsman/labels";
 import { getQuestions } from "@/lib/api/endpoints/ombudsman";
+import { getUsers } from "@/lib/api/endpoints/users";
 import {
   OmbudsmanQuestionStatus,
   type OmbudsmanQuestion,
 } from "@/types/ombudsman";
+import type { User } from "@/types/user";
 
 const errorMessage = (e: unknown) =>
   e instanceof Error ? e.message : "Erro desconhecido";
@@ -23,14 +30,15 @@ const fmtDateTime = (iso: string | null) =>
 
 const time = (iso: string | null | undefined) => (iso ? Date.parse(iso) : 0);
 
-// "EM_ANALISE" -> "Em analise"
-const prettify = (value: string) => {
-  const text = value.replace(/_/g, " ").toLowerCase();
-  return text.charAt(0).toUpperCase() + text.slice(1);
+const nameMap = (users: User[]) => {
+  const map: Record<string, string> = {};
+  for (const u of users) if (u.name) map[String(u.user_id)] = u.name;
+  return map;
 };
 
 export default function OuvidoriaPage() {
   const [questions, setQuestions] = useState<OmbudsmanQuestion[]>([]);
+  const [names, setNames] = useState<Record<string, string>>({});
   const [filter, setFilter] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -38,9 +46,13 @@ export default function OuvidoriaPage() {
 
   useEffect(() => {
     let cancelled = false;
-    getQuestions()
-      .then((data) => {
-        if (!cancelled) setQuestions(data);
+
+    // os nomes são opcionais: se getUsers falhar, a lista segue só com a matrícula
+    Promise.all([getQuestions(), getUsers().catch((): User[] => [])])
+      .then(([data, users]) => {
+        if (cancelled) return;
+        setQuestions(data);
+        setNames(nameMap(users));
       })
       .catch((e) => {
         if (!cancelled) setError(errorMessage(e));
@@ -48,6 +60,7 @@ export default function OuvidoriaPage() {
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
+
     return () => {
       cancelled = true;
     };
@@ -93,7 +106,7 @@ export default function OuvidoriaPage() {
               onClick={() => setFilter(s)}
               className={ui.chip(filter === s)}
             >
-              {prettify(String(s))} ({questions.filter((q) => q.status === s).length})
+              {statusLabel(s)} ({questions.filter((q) => q.status === s).length})
             </button>
           ))}
         </div>
@@ -141,42 +154,48 @@ export default function OuvidoriaPage() {
 
         {visible.length > 0 && (
           <ul className={`${ui.panel} divide-y divide-slate-200 overflow-hidden`}>
-            {visible.map((q) => (
-              <li key={q.ombudsman_question_id}>
-                {/* a rota de detalhe ainda não existe: depende da API de detalhe */}
-                <Link
-                  href={`/admin/dashboard/ouvidoria/${q.ombudsman_question_id}`}
-                  className="group flex flex-col gap-2 p-5 transition-colors hover:bg-slate-50 focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-green-700 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
-                >
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
-                        {prettify(String(q.status))}
-                      </span>
-                      <span className="rounded-md border border-slate-300 px-2 py-0.5 text-xs font-medium text-slate-600">
-                        {prettify(String(q.type))}
-                      </span>
-                      {q.deleted_at && (
-                        <span className="rounded-md bg-slate-700 px-2 py-0.5 text-xs font-semibold text-white">
-                          Oculta pelo aluno
+            {visible.map((q) => {
+              const name = names[String(q.user_id)];
+              return (
+                <li key={q.ombudsman_question_id}>
+                  <Link
+                    href={`/ouvidoria/${q.ombudsman_question_id}`}
+                    className="group flex flex-col gap-2 p-5 transition-colors hover:bg-slate-50 focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-green-700 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`rounded-md px-2 py-0.5 text-xs font-semibold ${statusTone(q.status)}`}
+                        >
+                          {statusLabel(q.status)}
                         </span>
-                      )}
+                        <span className="rounded-md border border-slate-300 px-2 py-0.5 text-xs font-medium text-slate-600">
+                          {typeLabel(q.type)}
+                        </span>
+                        {q.deleted_at && (
+                          <span className="rounded-md bg-slate-700 px-2 py-0.5 text-xs font-semibold text-white">
+                            Oculta pelo aluno
+                          </span>
+                        )}
+                      </div>
+
+                      <p className="mt-2 line-clamp-2 text-lg font-bold leading-snug text-green-950 transition-colors group-hover:text-green-700">
+                        {q.title}
+                      </p>
+                      <p className="mt-1 truncate text-sm text-slate-500">
+                        {name
+                          ? `${name}, matrícula ${q.user_id}`
+                          : `Matrícula ${q.user_id}`}
+                      </p>
                     </div>
 
-                    <p className="mt-2 line-clamp-2 text-lg font-bold leading-snug text-green-950 transition-colors group-hover:text-green-700">
-                      {q.title}
+                    <p className="shrink-0 text-sm text-slate-500">
+                      {fmtDateTime(q.created_at)}
                     </p>
-                    <p className="mt-1 truncate text-sm text-slate-500">
-                      Solicitante {q.user_id}
-                    </p>
-                  </div>
-
-                  <p className="shrink-0 text-sm text-slate-500">
-                    {fmtDateTime(q.created_at)}
-                  </p>
-                </Link>
-              </li>
-            ))}
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>
