@@ -8,7 +8,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import Enum, ForeignKey, String, Text, Uuid, CheckConstraint, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from ..database import  db,UTCDateTime, utc_now
+from ..database import Base, UTCDateTime, utc_now
 
 if TYPE_CHECKING:
     from .ombudsman_message import OmbudsmanMessage
@@ -26,7 +26,7 @@ class Status(enum.StrEnum):
     RESPONDIDO = "RESPONDIDO"
     FECHADO = "FECHADO"
 
-class OmbudsmanQuestion(db.Model):
+class OmbudsmanQuestion(Base):
     __tablename__ = "Ombudsman_Question"
     __table_args__ = (
         CheckConstraint("deleted_at IS NULL OR status = 'FECHADO'", "ombudsman_question_deleted_closed_check"),

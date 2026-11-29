@@ -1,13 +1,33 @@
+import os
+
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy.orm import DeclarativeBase, sessionmaker
 from sqlalchemy.types import TypeDecorator
-from sqlalchemy import DateTime
+from sqlalchemy import DateTime, create_engine
 from datetime import datetime, timezone
+
+database_url = os.getenv("DATABASE_URL")
+if not database_url:
+    database_url = (
+        "sqlite:////tmp/ifpar.db"
+        if os.getenv("VERCEL")
+        else "sqlite:///db.sqlite"
+    )
+if database_url.startswith("postgres://"):
+    database_url = database_url.replace("postgres://", "postgresql+psycopg://", 1)
+elif database_url.startswith("postgresql://"):
+    database_url = database_url.replace(
+        "postgresql://", "postgresql+psycopg://", 1
+    )
 
 class Base(DeclarativeBase):
     pass
 
+engine = create_engine(database_url)
+SessionLocal = sessionmaker(bind=engine, autoflush=False)
+
 db = SQLAlchemy(model_class=Base)
+
 
 class UTCDateTime(TypeDecorator[datetime]):
     impl = DateTime
@@ -36,3 +56,14 @@ class UTCDateTime(TypeDecorator[datetime]):
 
 def utc_now() -> datetime:
     return datetime.now(timezone.utc)
+
+def create_db():
+    #TODO: get it to put this in the instance folder
+    Base.metadata.create_all(bind=engine, checkfirst=True)
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()

@@ -9,7 +9,7 @@ import enum
 
 from uuid import UUID, uuid4
 
-from ..database import db
+from ..database import Base
 
 if TYPE_CHECKING:
     from .image import Image
@@ -19,7 +19,7 @@ class UsageType(enum.StrEnum):
     THUMBNAIL = "THUMBNAIL"
     CONTENT = "CONTENT"
 
-class PostImage(db.Model):
+class PostImage(Base):
     __tablename__ = "Mapping_Post_Image"
     __table_args__ = (
         Index("mapping_post_image_one_thumbnail", "post_id", unique=True, postgresql_where=text("usage_type = 'THUMBNAIL'"), sqlite_where=text("usage_type = 'THUMBNAIL'")),

@@ -3,10 +3,10 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from uuid import UUID, uuid4
 
-from ..database import db
+from ..database import Base
 from .post_image import PostImage
 
-class Image(db.Model):
+class Image(Base):
     __tablename__ = "Image"
 
     image_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4, nullable=False)

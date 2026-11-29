@@ -7,13 +7,13 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
 
-from ..database import  db,UTCDateTime, utc_now
+from ..database import Base, UTCDateTime, utc_now
 
 if TYPE_CHECKING:
     from .ombudsman_question import OmbudsmanQuestion
     from .user import User
 
-class OmbudsmanMessage(db.Model):
+class OmbudsmanMessage(Base):
     __tablename__ = "Ombudsman_Message"
 
     ombudsman_message_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4, nullable=False)
