@@ -1,0 +1,404 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { Bricolage_Grotesque, Source_Serif_4 } from "next/font/google";
+
+import { ui } from "@/components/admin/AdminShell";
+import { slugify } from "@/lib/slug";
+import { PostStatus } from "@/types/post";
+import type { Tag } from "@/types/tag";
+
+const display = Bricolage_Grotesque({ subsets: ["latin"] });
+const reading = Source_Serif_4({ subsets: ["latin"] });
+
+export const formShell = `${display.className} min-h-[calc(100svh-5rem)] bg-slate-200 text-slate-700 md:min-h-[calc(100svh-4rem)]`;
+
+export type PostFormValues = {
+  title: string;
+  slug: string;
+  subtitle: string;
+  content: string;
+  status: PostStatus;
+  isFixed: boolean;
+  tags: string[];
+};
+
+// corpo enviado para createPost / updatePost
+// (autor e datas vêm do token: não enviar published_by etc.)
+export const toPayload = (v: PostFormValues) => ({
+  slug: v.slug,
+  title: v.title,
+  subtitle: v.subtitle || null,
+  content: v.content,
+  is_fixed: v.isFixed,
+  status: v.status,
+  tags: v.tags,
+});
+
+const EMPTY: PostFormValues = {
+  title: "",
+  slug: "",
+  subtitle: "",
+  content: "",
+  status: PostStatus.RASCUNHO,
+  isFixed: false,
+  tags: [],
+};
+
+const bandInput =
+  "w-full border-0 border-b-2 border-green-100/30 bg-transparent text-white placeholder:text-green-100/40 focus:border-amber-400 focus:outline-none";
+
+export function PostFormSkeleton() {
+  return (
+    <div className={`${formShell} animate-pulse motion-reduce:animate-none`} role="status">
+      <span className="sr-only">Carregando post</span>
+
+      <div className="bg-green-950">
+        <div className="mx-auto w-full max-w-5xl px-4 pb-8 pt-5 sm:px-6 sm:pb-10 sm:pt-6">
+          <div className="h-9 w-48 rounded-full bg-green-900" />
+          <div className="mt-5 h-9 w-full max-w-2xl rounded bg-green-900" />
+          <div className="mt-4 h-5 w-full max-w-xl rounded bg-green-900" />
+        </div>
+      </div>
+
+      <div className="mx-auto grid w-full max-w-5xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-10 lg:py-12">
+        <div className="space-y-4 rounded-2xl border border-slate-300 bg-white p-6 sm:p-10 lg:order-first">
+          <div className="h-5 w-full rounded bg-slate-200" />
+          <div className="h-5 w-full rounded bg-slate-200" />
+          <div className="h-5 w-2/3 rounded bg-slate-200" />
+        </div>
+        <div className="space-y-4 lg:order-last">
+          <div className="h-12 rounded bg-slate-300" />
+          <div className="h-12 rounded bg-slate-300" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function PostForm({
+  mode,
+  initial,
+  allTags,
+  tagsLoading = false,
+  tagsError = "",
+  locked = false,
+  saving,
+  error,
+  onSubmit,
+}: {
+  mode: "create" | "edit";
+  initial?: PostFormValues;
+  allTags: Tag[];
+  tagsLoading?: boolean;
+  tagsError?: string;
+  locked?: boolean; // post na lixeira: o backend não deixa editar
+  saving: boolean;
+  error: string;
+  onSubmit: (values: PostFormValues) => void;
+}) {
+  const start = initial ?? EMPTY;
+
+  const [title, setTitle] = useState(start.title);
+  const [slug, setSlug] = useState(start.slug);
+  const [slugTouched, setSlugTouched] = useState(mode === "edit");
+  const [subtitle, setSubtitle] = useState(start.subtitle);
+  const [content, setContent] = useState(start.content);
+  const [status, setStatus] = useState<PostStatus>(start.status);
+  const [isFixed, setIsFixed] = useState(start.isFixed);
+  const [selectedTags, setSelectedTags] = useState<string[]>(start.tags);
+  const [localError, setLocalError] = useState("");
+
+  const published = status === PostStatus.PUBLICADO;
+  const fixedPreview = isFixed && published;
+  const revertingToDraft = start.status === PostStatus.PUBLICADO && !published;
+  const formError = localError || error;
+
+  function changeTitle(value: string) {
+    setTitle(value);
+    // no post novo o slug acompanha o título até a pessoa editar o slug na mão
+    if (!slugTouched) setSlug(slugify(value));
+  }
+
+  function changeStatus(next: PostStatus) {
+    setStatus(next);
+    if (next !== PostStatus.PUBLICADO) setIsFixed(false); // backend recusa fixar rascunho
+  }
+
+  function toggleTag(id: string) {
+    setSelectedTags((prev) =>
+      prev.includes(id) ? prev.filter((t) => t !== id) : [...prev, id]
+    );
+  }
+
+  function submit() {
+    setLocalError("");
+
+    if (!title.trim() || !slug.trim() || !content.trim()) {
+      setLocalError("Título, slug e conteúdo são obrigatórios.");
+      return;
+    }
+
+    onSubmit({
+      title: title.trim(),
+      slug: slug.trim(),
+      subtitle: subtitle.trim(),
+      content,
+      status,
+      isFixed: isFixed && published,
+      tags: selectedTags,
+    });
+  }
+
+  const submitLabel = saving
+    ? "Salvando..."
+    : mode === "edit"
+      ? "Salvar alterações"
+      : published
+        ? "Publicar post"
+        : "Salvar rascunho";
+
+  return (
+    <div className={formShell}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+      >
+        <fieldset disabled={locked || saving} className="contents">
+          <header className="bg-green-950">
+            <div className="mx-auto w-full max-w-5xl px-4 pb-8 pt-5 sm:px-6 sm:pb-10 sm:pt-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <Link
+                  href="/admin/dashboard"
+                  className="inline-flex items-center gap-2 rounded-full border border-green-100/40 bg-green-900 px-4 py-2 text-sm font-semibold text-white transition-colors hover:border-green-100 hover:bg-green-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
+                >
+                  <span aria-hidden="true" className="text-lg leading-none">
+                    ←
+                  </span>
+                  Voltar para posts
+                </Link>
+                <h1 className="text-base font-semibold text-green-100">
+                  {mode === "create" ? "Novo post" : "Editar post"}
+                </h1>
+              </div>
+
+              <div
+                className={`mt-5 max-w-3xl border-l-4 pl-4 sm:pl-5 ${
+                  fixedPreview ? "border-amber-400" : "border-transparent"
+                }`}
+              >
+                {fixedPreview && (
+                  <span className="mb-3 inline-block rounded-md bg-amber-400 px-2 py-0.5 text-xs font-semibold text-green-950">
+                    Fixado
+                  </span>
+                )}
+
+                <label htmlFor="post-title" className="block text-sm text-green-100/80">
+                  Título
+                </label>
+                <input
+                  id="post-title"
+                  value={title}
+                  onChange={(e) => changeTitle(e.target.value)}
+                  placeholder="Título da publicação"
+                  className={`${bandInput} pb-2 text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl lg:text-4xl`}
+                />
+
+                <label
+                  htmlFor="post-subtitle"
+                  className="mt-4 block text-sm text-green-100/80"
+                >
+                  Subtítulo (opcional)
+                </label>
+                <input
+                  id="post-subtitle"
+                  value={subtitle}
+                  onChange={(e) => setSubtitle(e.target.value)}
+                  placeholder="Uma frase que resume a publicação"
+                  className={`${reading.className} ${bandInput} border-b pb-1.5 text-base text-green-100 sm:text-lg`}
+                />
+              </div>
+            </div>
+          </header>
+
+          <div className="mx-auto grid w-full max-w-5xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-10 lg:py-12">
+            <aside
+              aria-label="Configurações do post"
+              className="divide-y divide-slate-300 border-y border-slate-300 lg:order-last lg:sticky lg:top-24 lg:self-start"
+            >
+              <fieldset className="min-w-0 py-4">
+                <legend className="text-sm text-slate-500">Status</legend>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    aria-pressed={!published}
+                    onClick={() => changeStatus(PostStatus.RASCUNHO)}
+                    className={ui.chip(!published)}
+                  >
+                    Rascunho
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={published}
+                    onClick={() => changeStatus(PostStatus.PUBLICADO)}
+                    className={ui.chip(published)}
+                  >
+                    Publicado
+                  </button>
+                </div>
+                {revertingToDraft && (
+                  <p className="mt-3 text-sm text-slate-600">
+                    Ao voltar para rascunho, o post sai do blog e a data de
+                    publicação é apagada. Se publicar de novo, a data será a de
+                    agora.
+                  </p>
+                )}
+              </fieldset>
+
+              <div className="py-4">
+                <label className="flex min-h-11 items-start gap-3">
+                  <input
+                    type="checkbox"
+                    checked={isFixed}
+                    disabled={!published}
+                    onChange={(e) => setIsFixed(e.target.checked)}
+                    className="mt-0.5 size-5 accent-green-800"
+                  />
+                  <span className="font-semibold text-green-950">
+                    Fixar no topo do blog
+                  </span>
+                </label>
+                <p className="text-sm text-slate-500">
+                  Só posts publicados podem ser fixados.
+                </p>
+              </div>
+
+              <fieldset className="min-w-0 py-4">
+                <legend className="text-sm text-slate-500">Tags</legend>
+                <div className="mt-2">
+                  {tagsLoading ? (
+                    <p className="text-sm text-slate-500">Carregando tags...</p>
+                  ) : allTags.length === 0 ? (
+                    <p className="text-sm text-slate-500">
+                      Nenhuma tag cadastrada.{" "}
+                      <Link
+                        href="/admin/dashboard/tags"
+                        className="font-medium text-green-800 underline underline-offset-2"
+                      >
+                        Criar tags
+                      </Link>
+                    </p>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      {allTags.map((t) => (
+                        <button
+                          key={t.tag_id}
+                          type="button"
+                          aria-pressed={selectedTags.includes(t.tag_id)}
+                          onClick={() => toggleTag(t.tag_id)}
+                          className={ui.chip(selectedTags.includes(t.tag_id))}
+                        >
+                          {t.name}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {tagsError && (
+                    <p className="mt-2 text-sm text-red-700">{tagsError}</p>
+                  )}
+                </div>
+              </fieldset>
+
+              <div className="py-4">
+                <label htmlFor="post-slug" className="text-sm text-slate-500">
+                  Endereço (slug)
+                </label>
+                <input
+                  id="post-slug"
+                  value={slug}
+                  onChange={(e) => {
+                    setSlug(e.target.value);
+                    setSlugTouched(true);
+                  }}
+                  className={`${ui.input} mt-2 text-sm`}
+                />
+                <p className="mt-2 break-all text-sm text-slate-500">
+                  /blog/{slug || "…"}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSlug(slugify(title));
+                    setSlugTouched(false);
+                  }}
+                  className={`${ui.secondaryBtn} mt-3 w-full`}
+                >
+                  Gerar a partir do título
+                </button>
+                {mode === "edit" && (
+                  <p className="mt-2 text-sm text-slate-500">
+                    Mudar o slug quebra os links antigos do post.
+                  </p>
+                )}
+              </div>
+            </aside>
+
+            <article className="min-w-0 rounded-2xl border border-slate-300 bg-white p-6 sm:p-10 lg:order-first">
+              {locked && (
+                <p
+                  role="alert"
+                  className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"
+                >
+                  Este post está na lixeira e não pode ser editado. Restaure-o
+                  antes de editar.{" "}
+                  <Link
+                    href="/admin/dashboard/trash"
+                    className="font-semibold underline underline-offset-2"
+                  >
+                    Ir para a lixeira
+                  </Link>
+                </p>
+              )}
+
+              <label
+                htmlFor="post-content"
+                className="mb-2 block text-sm font-medium text-slate-700"
+              >
+                Conteúdo
+              </label>
+              {/* TipTap: o editor de texto formatado entra no lugar deste textarea.
+                  O valor continua sendo uma string em `content`. */}
+              <textarea
+                id="post-content"
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                rows={16}
+                placeholder="Escreva o texto da publicação"
+                className={`${reading.className} min-h-96 w-full max-w-prose resize-y rounded-xl border border-slate-300 bg-white p-4 text-lg leading-8 text-slate-700 placeholder:text-slate-400 sm:text-xl sm:leading-9 ${ui.focus}`}
+              />
+
+              <div className="mt-10 border-t border-slate-200 pt-6">
+                {formError && (
+                  <p role="alert" className="mb-4 text-sm text-red-700">
+                    {formError}
+                  </p>
+                )}
+                <div className="flex flex-wrap gap-3">
+                  <button type="submit" className={ui.primaryBtn}>
+                    {submitLabel}
+                  </button>
+                  <Link href="/admin/dashboard" className={ui.secondaryBtn}>
+                    Cancelar
+                  </Link>
+                </div>
+              </div>
+            </article>
+          </div>
+        </fieldset>
+      </form>
+    </div>
+  );
+}

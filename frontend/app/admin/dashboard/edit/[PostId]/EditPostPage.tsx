@@ -1,75 +1,128 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
-import PostForm, { type PostFormValues } from "@/components/PostForm";
-import { getPosts } from "@/app/mockdata";
+import { useRouter } from "next/navigation";
 
-const ADMIN_NAME = "Administrador"; // TODO: nome do admin logado
+import { ui } from "@/components/admin/AdminShell";
+import PostForm, {
+  PostFormSkeleton,
+  formShell,
+  toPayload,
+  type PostFormValues,
+} from "@/components/admin/PostForm";
+import { getPost, updatePost } from "@/lib/api/endpoints/posts";
+import { getTags } from "@/lib/api/endpoints/tags";
+import type { Tag } from "@/types/tag";
 
-type Prop = {
-  PostId: string
+const errorMessage = (e: unknown) =>
+  e instanceof Error ? e.message : "Erro desconhecido";
+
+type Loaded = {
+  initial: PostFormValues;
+  allTags: Tag[];
+  tagsFailed: boolean;
+  deleted: boolean;
 };
 
-export default function EditPostPage({ PostId }: Prop) {
+export default function EditPostPage({ PostId }: { PostId: string }) {
   const router = useRouter();
-  
 
-  // ── DADOS: buscar o post ──────────────────────────────
-  // TODO: trocar por fetch GET /posts/{postId}
-  const id = Number(PostId);
-  const post = Number.isInteger(id)
-    ? getPosts().find((p) => p.PostId === id && !p.DeletedAt)
-    : undefined;
-  // ──────────────────────────────────────────────────────
+  const [data, setData] = useState<Loaded | null>(null);
+  const [loadError, setLoadError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
-  if (!post) {
+  useEffect(() => {
+    if (!PostId) return;
+    let cancelled = false;
+
+    // se as tags falharem, o post ainda abre e mostra só as tags que ele já tem
+    Promise.all([getPost(PostId), getTags().catch(() => null)])
+      .then(([post, tags]) => {
+        if (cancelled) return;
+        setData({
+          initial: {
+            title: post.title,
+            slug: post.slug,
+            subtitle: post.subtitle ?? "",
+            content: post.content,
+            status: post.status,
+            isFixed: post.is_fixed,
+            tags: post.tags.map((t) => t.tag_id),
+          },
+          allTags: tags ?? post.tags,
+          tagsFailed: tags === null,
+          deleted: post.deleted_at !== null,
+        });
+      })
+      .catch((e) => {
+        if (!cancelled) setLoadError(errorMessage(e));
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [PostId, attempt]);
+
+  function retry() {
+    setLoadError("");
+    setAttempt((n) => n + 1);
+  }
+
+  async function handleSubmit(values: PostFormValues) {
+    setError("");
+    setSaving(true);
+    try {
+      await updatePost(PostId, toPayload(values));
+      router.push("/admin/dashboard");
+    } catch (e) {
+      setError(errorMessage(e));
+      setSaving(false);
+    }
+  }
+
+  if (loadError) {
     return (
-      <div className="min-h-full w-full bg-emerald-950 px-4 py-10 text-stone-100">
-        <div className="mx-auto max-w-md rounded-xl border border-dashed border-emerald-700 p-8 text-center">
-          <p className="font-semibold">Post não encontrado</p>
-          <p className="mt-1 text-sm text-emerald-200/70">
-            Ele pode ter sido excluído ou o endereço está incorreto.
-          </p>
-          <Link
-            href="/admin/dashboard"
-            className="mt-6 inline-flex min-h-11 items-center justify-center rounded-lg bg-amber-400 px-5 font-semibold text-emerald-950 transition-colors hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
-          >
-            Voltar ao painel
-          </Link>
+      <div className={formShell}>
+        <div className="mx-auto w-full max-w-5xl px-4 py-12 sm:px-6">
+          <div className="flex flex-col items-start gap-4 rounded-2xl border border-red-200 bg-white p-6">
+            <p className="text-xl font-bold text-green-950">
+              Não foi possível abrir este post.
+            </p>
+            <p className="text-sm text-red-700">{loadError}</p>
+            <div className="flex flex-wrap gap-3">
+              <button type="button" onClick={retry} className={ui.secondaryBtn}>
+                Tentar novamente
+              </button>
+              <Link href="/admin/dashboard" className={ui.secondaryBtn}>
+                Voltar para posts
+              </Link>
+            </div>
+          </div>
         </div>
       </div>
     );
   }
 
-  const handleSave = (values: PostFormValues) => {
-    // ── DADOS: salvar a edição ──────────────────────────
-    // TODO: trocar por fetch PUT /posts/{postId}
-    const posts = getPosts();
-    const index = posts.findIndex((p) => p.PostId === post.PostId);
-    const now = new Date();
-    const firstPublish = values.Status === "PUBLICADO" && !post.PublishedAt;
-
-    posts[index] = {
-      ...post,
-      ...values,
-      PublishedAt: firstPublish ? now : post.PublishedAt,
-      PublishedBy: firstPublish ? ADMIN_NAME : post.PublishedBy,
-      UpdatedAt: now,
-      UpdatedBy: ADMIN_NAME,
-    };
-    // ────────────────────────────────────────────────────
-
-    router.push("/admin/dashboard");
-  };
+  if (!data) return <PostFormSkeleton />;
 
   return (
     <PostForm
-      key={post.PostId}
-      heading="Editar post"
-      submitLabel="Salvar alterações"
-      initialPost={post}
-      onSave={handleSave}
+      key={PostId}
+      mode="edit"
+      initial={data.initial}
+      allTags={data.allTags}
+      tagsError={
+        data.tagsFailed
+          ? "Não foi possível carregar todas as tags. Só as atuais do post aparecem."
+          : ""
+      }
+      locked={data.deleted}
+      saving={saving}
+      error={error}
+      onSubmit={handleSubmit}
     />
   );
 }
