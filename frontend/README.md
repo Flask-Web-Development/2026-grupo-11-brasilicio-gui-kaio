@@ -22,17 +22,15 @@ Instale as dependências:
 npm install
 ```
 
-Configure as variáveis de ambiente. Copie o arquivo de exemplo para `.env.local` e ajuste a URL da API, se necessário:
+Configure as variáveis de ambiente. O script cria `.env.local` a partir do exemplo, caso ainda não exista, e gera o `SESSION_SECRET`:
 
 ```bash
-cp .env.example .env.local
+npm run create-env
 ```
 
-No Windows PowerShell, o equivalente é:
+Execute o comando na pasta `frontend`. Para configurar o segredo compartilhado, copie `SUAP_SYNC_SECRET` de `backend/.env` para `frontend/.env.local`; não gere um valor separado no frontend. Ajuste a URL da API, se necessário.
 
-```powershell
-Copy-Item .env.example .env.local
-```
+Executar o script novamente gera um novo `SESSION_SECRET`, invalidando as sessões existentes; faça isso somente se quiser rotacioná-lo.
 
 Rode o servidor Next.js:
 

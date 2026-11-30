@@ -33,10 +33,13 @@ copy .env.example .env   # PowerShell/CMD
 
 No Linux/macOS, use `cp .env.example .env`. Revise o `.env` antes de iniciar a aplicação; ele contém as chaves JWT e a URL do banco. O valor padrão usa SQLite local.
 
-Caso deseje simplesmente gerar valores aleatórios para os tokens, use o seguinte script:
+O script cria `.env` se necessário e gera valores aleatórios para as variáveis marcadas com `generate` em `.env.example` (`SECRET_KEY`, `JWT_SECRET_KEY`, `SUAP_SYNC_SECRET` e `CRON_SECRET`):
 ```bash
 python create_env.py
 ```
+Executar o script novamente gera novos valores para as variáveis marcadas; faça isso somente se quiser rotacionar os segredos.
+
+Copie o valor de `SUAP_SYNC_SECRET` do backend para `frontend/.env.local`.
 
 (Opcional) Coloque dados no banco de dados:
 ```bash
