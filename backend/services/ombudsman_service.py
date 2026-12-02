@@ -3,7 +3,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..database import db, utc_now
+from ..database import utc_now
 from ..models.ombudsman_message import OmbudsmanMessage
 from ..models.ombudsman_question import OmbudsmanQuestion, Status
 from ..models.user import Role

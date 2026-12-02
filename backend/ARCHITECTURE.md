@@ -5,12 +5,12 @@
 ```text
 backend/
 ├── models/                 # Entidades persistidas e relacionamentos do domínio
-├── routes/                 # Blueprints e endpoints HTTP
+├── routes/                 # Routers e endpoints HTTP
 ├── schemas/                # Validação dos dados de entrada e saída
 ├── services/               # Operações de negócio e persistência
-├── __init__.py             # App factory e registro dos módulos
+├── __init__.py             # Inicialização do pacote
 ├── __main__.py             # Entrada para execução como módulo
-├── app.py                  # Instância Flask, JWT e login
+├── main.py                 # Instância FastAPI, JWT e registro dos routers
 ├── auth.py                 # Autenticação e autorização das rotas
 └── database.py             # Configuração compartilhada do SQLAlchemy
 ```
@@ -35,8 +35,8 @@ Concentra as operações de negócio e as transações com o banco. Consultas e 
 
 ### Arquivos de inicialização e suporte
 
-- `__init__.py`: expõe `create_app`, carrega as configurações, inicializa o banco, registra as rotas e importa os modelos.
-- `app.py`: cria a aplicação Flask, configura o JWT e implementa os endpoints transversais `/hello` e `/login`.
+- `__init__.py`: inicializa o pacote backend.
+- `main.py`: cria a aplicação FastAPI, configura CORS/JWT, registra os routers e implementa os endpoints transversais `/login` e `/maintenance`.
 - `auth.py`: disponibiliza as verificações usadas para restringir operações administrativas e validar o usuário autenticado.
 - `database.py`: fornece a instância compartilhada do SQLAlchemy.
 - `__main__.py`: permite executar o backend como módulo Python.
@@ -60,7 +60,7 @@ Resposta JSON
 
 ## Convenções
 
-- Novos endpoints devem ser adicionados à Blueprint do recurso em `routes/`.
+- Novos endpoints devem ser adicionados ao `APIRouter` do recurso em `routes/`.
 - A validação de payloads deve ficar em `schemas/`.
 - Consultas e alterações persistentes devem ficar no serviço correspondente.
 - Novas entidades devem ser representadas em `models/` e importadas durante a criação da aplicação.

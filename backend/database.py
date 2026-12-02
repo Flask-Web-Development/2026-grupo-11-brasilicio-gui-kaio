@@ -1,7 +1,6 @@
 import os
 from pathlib import Path
 
-from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 from sqlalchemy.types import TypeDecorator
 from sqlalchemy import DateTime, create_engine
@@ -27,8 +26,6 @@ class Base(DeclarativeBase):
 
 engine = create_engine(database_url)
 SessionLocal = sessionmaker(bind=engine, autoflush=False)
-
-db = SQLAlchemy(model_class=Base)
 
 
 class UTCDateTime(TypeDecorator[datetime]):
@@ -60,7 +57,6 @@ def utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 def create_db():
-    #TODO: get it to put this in the instance folder
     Base.metadata.create_all(bind=engine, checkfirst=True)
 
 def get_db():

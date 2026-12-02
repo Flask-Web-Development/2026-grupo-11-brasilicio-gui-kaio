@@ -62,9 +62,8 @@ local_settings.py
 db.sqlite3
 db.sqlite3-journal
 
-# Flask stuff:
+# Local runtime data:
 instance/
-.webassets-cache
 
 # Scrapy stuff:
 .scrapy

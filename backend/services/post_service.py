@@ -5,7 +5,7 @@ from sqlalchemy import select, func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from ..database import db, utc_now
+from ..database import utc_now
 from ..models.image import Image
 from ..models.post import Post, Status
 from ..models.post_image import PostImage

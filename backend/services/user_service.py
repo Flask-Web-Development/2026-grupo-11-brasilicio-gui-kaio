@@ -7,19 +7,16 @@ from urllib import error, request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..database import db
 from ..models.user import User
 from ..schemas.user import SuapUserSync, UserCreate, UserRoleUpdate, UserUpdate
 
 
-def list_users(session: Session | None = None) -> list[User]:
-    active_session = session if session is not None else db.session
-    return list(active_session.scalars(select(User)).all())
+def list_users(session: Session) -> list[User]:
+    return list(session.scalars(select(User)).all())
 
 
-def get_user(user_id: str, session: Session | None = None) -> User | None:
-    active_session = session if session is not None else db.session
-    return active_session.get(User, user_id)
+def get_user(user_id: str, session: Session) -> User | None:
+    return session.get(User, user_id)
 
 def authenticate_admin_master(username: str, password: str) -> bool:
     expected_username = os.getenv("ADMIN_USERNAME")
@@ -31,32 +28,30 @@ def authenticate_admin_master(username: str, password: str) -> bool:
     return username_matches and password_matches
 
 
-def create_user(data: UserCreate, session: Session | None = None) -> User:
+def create_user(data: UserCreate, session: Session) -> User:
     user = User(**data.model_dump())
-    active_session = session if session is not None else db.session
-    active_session.add(user)
-    active_session.commit()
+    session.add(user)
+    session.commit()
     return user
 
 
-def sync_suap_user(data: SuapUserSync, session: Session | None = None) -> User:
-    active_session = session if session is not None else db.session
-    user = active_session.get(User, data.user_id)
+def sync_suap_user(data: SuapUserSync, session: Session) -> User:
+    user = session.get(User, data.user_id)
     profile = data.model_dump(exclude={"user_id"}, exclude_unset=True)
 
     if user is None:
         user = User(user_id=data.user_id, **profile)
-        active_session.add(user)
+        session.add(user)
     else:
         for field, value in profile.items():
             setattr(user, field, value)
 
-    active_session.commit()
+    session.commit()
     return user
 
 
 def authenticate_suap_user(
-    identifier: str, password: str, session: Session | None = None
+    identifier: str, password: str, session: Session
 ) -> User:
     normalized_identifier = identifier.strip()
     if re.fullmatch(r"[A-Za-z0-9]{1,20}", normalized_identifier) is None:
@@ -120,14 +115,11 @@ def authenticate_suap_user(
     return sync_suap_user(SuapUserSync.model_validate(profile), session=session)
 
 
-def update_user(
-    user: User, data: UserUpdate, session: Session | None = None
-) -> User:
-    active_session = session if session is not None else db.session
+def update_user(user: User, data: UserUpdate, session: Session) -> User:
     values = data.model_dump(exclude_unset=True)
     for field, value in values.items():
         setattr(user, field, value)
-    active_session.commit()
+    session.commit()
     return user
 
 
@@ -135,11 +127,10 @@ def update_user_role(
     user: User,
     data: UserRoleUpdate,
     actor_id: str | None,
-    session: Session | None = None,
+    session: Session,
 ) -> User:
-    active_session = session if session is not None else db.session
     if actor_id is not None and user.user_id == actor_id:
         raise ValueError("Administrators cannot change their own role")
     user.role = data.role
-    active_session.commit()
+    session.commit()
     return user

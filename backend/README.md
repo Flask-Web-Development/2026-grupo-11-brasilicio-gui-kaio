@@ -1,6 +1,6 @@
 # Portal de Apoio ao Estudante - Backend
 
-API REST responsável por autenticação, usuários, posts, tags, imagens e Ouvidoria. A aplicação usa Flask, Flask-SQLAlchemy, SQLAlchemy, Pydantic e JWT.
+API REST responsável por autenticação, usuários, posts, tags, imagens e Ouvidoria. A aplicação usa FastAPI, SQLAlchemy, Pydantic e JWT.
 
 ## Executar localmente
 
@@ -46,14 +46,14 @@ python -m backend.scripts.db_seed remove
 Inicie o servidor:
 
 ```bash
-flask run
+uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-A API ficará disponível em `http://127.0.0.1:5000`.
+A API ficará disponível em `http://127.0.0.1:8000`.
 
 ## Deploy na Vercel
 
-Crie um projeto Vercel separado para o backend usando `backend` como Root Directory. O arquivo `vercel.json` e `api/index.py` expõem a aplicação Flask como uma função serverless.
+Crie um projeto Vercel separado para o backend usando `backend` como Root Directory. O arquivo `vercel.json` e `api/index.py` expõem a aplicação FastAPI como uma função serverless.
 
 Para um teste temporário, é possível omitir `DATABASE_URL`: na Vercel o backend usará SQLite em `/tmp/ifpar.db`. Esse arquivo não é persistente e pode ser apagado entre execuções. Para uso real, configure `DATABASE_URL` com um banco PostgreSQL persistente.
 
@@ -77,7 +77,7 @@ Configure `CRON_SECRET` como um segredo aleatório na Vercel para autorizar o ex
 - `PUT /users/<user_id>/role`: alteração administrativa de papel (não permite alterar o próprio papel).
 - `GET /maintenance/purge-expired-posts`: rotina interna da Vercel, protegida por `CRON_SECRET`.
 
-Os endpoints e suas regras de autorização devem ser confirmados nas blueprints em `routes/`, que são a fonte de verdade enquanto não houver uma especificação OpenAPI.
+Os endpoints e suas regras de autorização devem ser confirmados nos routers em `routes/`, que são a fonte de verdade junto à documentação OpenAPI gerada pelo FastAPI.
 
 ## Documentação
 
