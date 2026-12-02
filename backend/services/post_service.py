@@ -3,6 +3,7 @@ from datetime import timedelta
 
 from sqlalchemy import select, func, or_
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 from ..database import db, utc_now
 from ..models.image import Image
@@ -152,18 +153,19 @@ def get_post_dashboard() -> dict[str, object]:
         "recent_posts": recent_posts,
     }
 
-def purge_expired_posts() -> int:
+def purge_expired_posts(session: Session | None = None) -> int:
+    active_session = session if session is not None else db.session
     cutoff = utc_now() - timedelta(days=60)
     expired_posts = list(
-        db.session.scalars(
+        active_session.scalars(
             select(Post).where(Post.deleted_at <= cutoff)
         ).all()
     )
     if not expired_posts:
         return 0
     for post in expired_posts:
-        db.session.delete(post)
-    db.session.commit()
+        active_session.delete(post)
+    active_session.commit()
     return len(expired_posts)
 
 def soft_delete_post(post: Post, deleted_by: str | None) -> None:

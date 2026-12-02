@@ -5,6 +5,7 @@ import secrets
 from urllib import error, request
 
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from ..database import db
 from ..models.user import User
@@ -35,22 +36,25 @@ def create_user(data: UserCreate) -> User:
     return user
 
 
-def sync_suap_user(data: SuapUserSync) -> User:
-    user = get_user(data.user_id)
+def sync_suap_user(data: SuapUserSync, session: Session | None = None) -> User:
+    active_session = session if session is not None else db.session
+    user = active_session.get(User, data.user_id)
     profile = data.model_dump(exclude={"user_id"}, exclude_unset=True)
 
     if user is None:
         user = User(user_id=data.user_id, **profile)
-        db.session.add(user)
+        active_session.add(user)
     else:
         for field, value in profile.items():
             setattr(user, field, value)
 
-    db.session.commit()
+    active_session.commit()
     return user
 
 
-def authenticate_suap_user(identifier: str, password: str) -> User:
+def authenticate_suap_user(
+    identifier: str, password: str, session: Session | None = None
+) -> User:
     normalized_identifier = identifier.strip()
     if re.fullmatch(r"[A-Za-z0-9]{1,20}", normalized_identifier) is None:
         raise ValueError("SUAP login requires a valid matrícula")
@@ -110,7 +114,7 @@ def authenticate_suap_user(identifier: str, password: str) -> User:
         "course": identity.get("curso") or identity.get("course"),
         "campus": identity.get("campus"),
     }
-    return sync_suap_user(SuapUserSync.model_validate(profile))
+    return sync_suap_user(SuapUserSync.model_validate(profile), session=session)
 
 
 def update_user(user: User, data: UserUpdate) -> User:
