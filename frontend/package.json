@@ -10,6 +10,10 @@
     "create-env": "tsx create_env.ts"
   },
   "dependencies": {
+    "@tiptap/extension-text-align": "^3.35.1",
+    "@tiptap/pm": "^3.35.1",
+    "@tiptap/react": "^3.35.1",
+    "@tiptap/starter-kit": "^3.35.1",
     "@types/passport": "^1.0.17",
     "@types/passport-oauth2": "^1.8.0",
     "next": "^16.3.6",
