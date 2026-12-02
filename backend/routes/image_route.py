@@ -1,7 +1,12 @@
-from flask import Blueprint, jsonify, request
-from pydantic import ValidationError
 from uuid import UUID
 
+from fastapi import APIRouter, Depends, Request, Response
+from fastapi.responses import JSONResponse
+from pydantic import ValidationError
+from sqlalchemy.orm import Session
+
+from ..auth import require_admin
+from ..database import get_db
 from ..schemas.image import ImageCreate, ImageResponse, ImageUpdate
 from ..services.image_service import (
     create_image,
@@ -9,71 +14,87 @@ from ..services.image_service import (
     list_images,
     remove_image,
     update_image,
-    get_image_post_count
+    get_image_post_count,
 )
-from ..auth import admin_required
 
-route_image = Blueprint("images", __name__, url_prefix="/images")
+router = APIRouter(prefix="/images", tags=["images"])
 
 def object_image_serialize(image):
     return ImageResponse.model_validate(image).model_dump(mode="json")
 
-@route_image.get("")
-@admin_required
-def get_images():
-    return jsonify([object_image_serialize(image) for image in list_images()]), 200
+@router.get("", dependencies=[Depends(require_admin)])
+def get_images(session: Session = Depends(get_db)):
+    return JSONResponse(
+        [object_image_serialize(image) for image in list_images(session=session)],
+        status_code=200,
+    )
 
-@route_image.get("/<uuid:image_id>")
-@admin_required
-def get_image_by_id(image_id: UUID):
-    image = get_image(image_id)
+@router.get("/{image_id}", dependencies=[Depends(require_admin)])
+def get_image_by_id(image_id: UUID, session: Session = Depends(get_db)):
+    image = get_image(image_id, session=session)
     if image is None:
-        return jsonify({"error": "Image not found"}), 404
-    return jsonify(object_image_serialize(image)), 200
+        return JSONResponse({"error": "Image not found"}, status_code=404)
+    return JSONResponse(object_image_serialize(image), status_code=200)
 
-@route_image.post("")
-@admin_required
-def post_image():
+@router.post("", dependencies=[Depends(require_admin)])
+async def post_image(request: Request, session: Session = Depends(get_db)):
     try:
-        image_data = ImageCreate.model_validate(request.get_json(silent=True))
+        image_data = ImageCreate.model_validate(await request.json())
     except ValidationError as error:
-        return jsonify({"errors": error.errors(include_context=False)}), 400
+        return JSONResponse(
+            {"errors": error.errors(include_context=False)}, status_code=400
+        )
+    except (ValueError, UnicodeDecodeError):
+        return JSONResponse({"errors": []}, status_code=400)
 
     try:
-        image = create_image(image_data)
+        image = create_image(image_data, session=session)
     except ValueError as error:
-        return jsonify({"error": str(error)}), 409
-    return jsonify(object_image_serialize(image)), 201
+        return JSONResponse({"error": str(error)}, status_code=409)
+    return JSONResponse(object_image_serialize(image), status_code=201)
 
-@route_image.put("/<uuid:image_id>")
-@admin_required
-def put_image(image_id: UUID):
+@router.put("/{image_id}", dependencies=[Depends(require_admin)])
+async def put_image(
+    image_id: UUID,
+    request: Request,
+    session: Session = Depends(get_db),
+):
     try:
-        image_data = ImageUpdate.model_validate(request.get_json(silent=True))
+        image_data = ImageUpdate.model_validate(await request.json())
     except ValidationError as error:
-        return jsonify({"errors": error.errors(include_context=False)}), 400
+        return JSONResponse(
+            {"errors": error.errors(include_context=False)}, status_code=400
+        )
+    except (ValueError, UnicodeDecodeError):
+        return JSONResponse({"errors": []}, status_code=400)
 
-    image = get_image(image_id)
+    image = get_image(image_id, session=session)
     if image is None:
-        return jsonify({"error": "Image not found"}), 404
+        return JSONResponse({"error": "Image not found"}, status_code=404)
     try:
-        image = update_image(image, image_data)
+        image = update_image(image, image_data, session=session)
     except ValueError as error:
-        return jsonify({"error": str(error)}), 409
-    return jsonify(object_image_serialize(image)), 200
+        return JSONResponse({"error": str(error)}, status_code=409)
+    return JSONResponse(object_image_serialize(image), status_code=200)
 
-@route_image.delete("/<uuid:image_id>")
-@admin_required
-def delete_image(image_id: UUID):
-    image = get_image(image_id)
+@router.delete("/{image_id}", dependencies=[Depends(require_admin)])
+def delete_image(
+    image_id: UUID,
+    request: Request,
+    session: Session = Depends(get_db),
+):
+    image = get_image(image_id, session=session)
     if image is None:
-        return jsonify({"error": "Image not found"}), 404
-    usage_count = get_image_post_count(image_id)
-    if request.args.get("confirm", "").lower() != "true":
-        return jsonify({
-            "error": "Confirmation required",
-            "confirmation_required": True,
-            "usage_count": usage_count,
-        }), 409
-    remove_image(image)
-    return "", 204
+        return JSONResponse({"error": "Image not found"}, status_code=404)
+    usage_count = get_image_post_count(image_id, session=session)
+    if request.query_params.get("confirm", "").lower() != "true":
+        return JSONResponse(
+            {
+                "error": "Confirmation required",
+                "confirmation_required": True,
+                "usage_count": usage_count,
+            },
+            status_code=409,
+        )
+    remove_image(image, session=session)
+    return Response(status_code=204)

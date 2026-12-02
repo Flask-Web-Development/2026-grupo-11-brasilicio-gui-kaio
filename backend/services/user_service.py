@@ -12,12 +12,14 @@ from ..models.user import User
 from ..schemas.user import SuapUserSync, UserCreate, UserRoleUpdate, UserUpdate
 
 
-def list_users() -> list[User]:
-    return list(db.session.scalars(select(User)).all())
+def list_users(session: Session | None = None) -> list[User]:
+    active_session = session if session is not None else db.session
+    return list(active_session.scalars(select(User)).all())
 
 
-def get_user(user_id: str) -> User | None:
-    return db.session.get(User, user_id)
+def get_user(user_id: str, session: Session | None = None) -> User | None:
+    active_session = session if session is not None else db.session
+    return active_session.get(User, user_id)
 
 def authenticate_admin_master(username: str, password: str) -> bool:
     expected_username = os.getenv("ADMIN_USERNAME")
@@ -29,10 +31,11 @@ def authenticate_admin_master(username: str, password: str) -> bool:
     return username_matches and password_matches
 
 
-def create_user(data: UserCreate) -> User:
+def create_user(data: UserCreate, session: Session | None = None) -> User:
     user = User(**data.model_dump())
-    db.session.add(user)
-    db.session.commit()
+    active_session = session if session is not None else db.session
+    active_session.add(user)
+    active_session.commit()
     return user
 
 
@@ -117,19 +120,26 @@ def authenticate_suap_user(
     return sync_suap_user(SuapUserSync.model_validate(profile), session=session)
 
 
-def update_user(user: User, data: UserUpdate) -> User:
+def update_user(
+    user: User, data: UserUpdate, session: Session | None = None
+) -> User:
+    active_session = session if session is not None else db.session
     values = data.model_dump(exclude_unset=True)
     for field, value in values.items():
         setattr(user, field, value)
-    db.session.commit()
+    active_session.commit()
     return user
 
 
 def update_user_role(
-    user: User, data: UserRoleUpdate, actor_id: str | None
+    user: User,
+    data: UserRoleUpdate,
+    actor_id: str | None,
+    session: Session | None = None,
 ) -> User:
+    active_session = session if session is not None else db.session
     if actor_id is not None and user.user_id == actor_id:
         raise ValueError("Administrators cannot change their own role")
     user.role = data.role
-    db.session.commit()
+    active_session.commit()
     return user

@@ -13,37 +13,37 @@ from ..models.tag import Tag
 from ..schemas.post_image import PostImageCreate
 from ..schemas.post import PostCreate, PostUpdate
 
-def get_post(post_id: UUID) -> Post | None:
-    return db.session.get(Post, post_id)
+def get_post(post_id: UUID, session: Session) -> Post | None:
+    return session.get(Post, post_id)
 
-def slug_in_use(slug: str, exclude_id: UUID | None = None) -> bool:
+def slug_in_use(slug: str, session: Session, exclude_id: UUID | None = None) -> bool:
     statement = select(Post.post_id).where(Post.slug == slug)
     if exclude_id is not None:
         statement = statement.where(Post.post_id != exclude_id)
-    return db.session.scalar(statement) is not None
+    return session.scalar(statement) is not None
 
-def get_tags(tag_ids: list[UUID]) -> list[Tag]:
-    tags = list(db.session.scalars(select(Tag).where(Tag.tag_id.in_(tag_ids))).all())
+def get_tags(tag_ids: list[UUID], session: Session) -> list[Tag]:
+    tags = list(session.scalars(select(Tag).where(Tag.tag_id.in_(tag_ids))).all())
     if len(tags) != len(set(tag_ids)):
         raise ValueError("One or more tags were not found")
     return tags
 
-def get_post_images(image_data: list[PostImageCreate]) -> list[PostImage]:
+def get_post_images(image_data: list[PostImageCreate], session: Session) -> list[PostImage]:
     image_ids = {image.image_id for image in image_data}
     existing_ids = set(
-        db.session.scalars(select(Image.image_id).where(Image.image_id.in_(image_ids)))
+        session.scalars(select(Image.image_id).where(Image.image_id.in_(image_ids)))
     )
     if image_ids != existing_ids:
         raise ValueError("One or more images were not found")
     return [PostImage(**image.model_dump()) for image in image_data]
 
-def create_post(data: PostCreate, published_by: str | None) -> Post:
+def create_post(data: PostCreate, published_by: str | None, session: Session) -> Post:
     if data.status == Status.PUBLICADO and published_by is None:
         raise ValueError("Publishing requires a persisted SUAP user")
-    if slug_in_use(data.slug):
+    if slug_in_use(data.slug, session):
         raise ValueError("Slug alread in use")
-    tags = get_tags(data.tags)
-    post_images = get_post_images(data.images)
+    tags = get_tags(data.tags, session)
+    post_images = get_post_images(data.images, session)
     post = Post(**data.model_dump(exclude={"tags", "images"}))
     if post.status == Status.PUBLICADO:
         post.published_at = utc_now()
@@ -51,32 +51,33 @@ def create_post(data: PostCreate, published_by: str | None) -> Post:
     post.tags = tags
     post.post_images = post_images
 
-    db.session.add(post)
+    session.add(post)
     try:
-        db.session.commit()
+        session.commit()
     except IntegrityError as error:
-        db.session.rollback()
+        session.rollback()
         raise ValueError("Post violates a database constraint") from error
     return post
 
-def list_posts() -> list[Post]:
+def list_posts(session: Session) -> list[Post]:
     statement = (
         select(Post)
         .where(Post.deleted_at.is_(None))
         .order_by(Post.published_at.desc().nulls_last(), Post.post_id)
     )
-    return list(db.session.scalars(statement).all())
+    return list(session.scalars(statement).all())
 
-def list_deleted_posts() -> list[Post]:
-    purge_expired_posts()
+def list_deleted_posts(session: Session) -> list[Post]:
+    purge_expired_posts(session)
     statement = (
         select(Post)
         .where(Post.deleted_at.is_not(None))
         .order_by(Post.published_at.desc())
     )
-    return list(db.session.scalars(statement).all())
+    return list(session.scalars(statement).all())
 
 def get_public_posts(
+    session: Session,
     page: int,
     per_page: int,
     query: str | None = None,
@@ -99,7 +100,7 @@ def get_public_posts(
     if tag_id is not None:
         conditions.append(Post.tags.any(Tag.tag_id == tag_id))
 
-    total = db.session.scalar(
+    total = session.scalar(
         select(func.count()).select_from(Post).where(*conditions)
     ) or 0
     statement = (
@@ -113,33 +114,33 @@ def get_public_posts(
         .offset((page - 1) * per_page)
         .limit(per_page)
     )
-    return list(db.session.scalars(statement).all()), total
+    return list(session.scalars(statement).all()), total
 
-def get_public_post_by_slug(slug: str) -> Post | None:
+def get_public_post_by_slug(slug: str, session: Session) -> Post | None:
     statement = select(Post).where(
         Post.slug == slug,
         Post.status == Status.PUBLICADO,
         Post.deleted_at.is_(None),
     )
-    return db.session.scalar(statement)
+    return session.scalar(statement)
 
-def get_post_dashboard() -> dict[str, object]:
+def get_post_dashboard(session: Session) -> dict[str, object]:
     active = Post.deleted_at.is_(None)
-    total = db.session.scalar(
+    total = session.scalar(
         select(func.count()).select_from(Post).where(active)
     ) or 0
-    published = db.session.scalar(
+    published = session.scalar(
         select(func.count()).select_from(Post).where(
             active, Post.status == Status.PUBLICADO
         )
     ) or 0
-    drafts = db.session.scalar(
+    drafts = session.scalar(
         select(func.count()).select_from(Post).where(
             active, Post.status == Status.RASCUNHO
         )
     ) or 0
     recent_posts = list(
-        db.session.scalars(
+        session.scalars(
             select(Post)
             .where(active, Post.status == Status.PUBLICADO)
             .order_by(Post.published_at.desc().nulls_last(), Post.post_id)
@@ -153,22 +154,21 @@ def get_post_dashboard() -> dict[str, object]:
         "recent_posts": recent_posts,
     }
 
-def purge_expired_posts(session: Session | None = None) -> int:
-    active_session = session if session is not None else db.session
+def purge_expired_posts(session: Session) -> int:
     cutoff = utc_now() - timedelta(days=60)
     expired_posts = list(
-        active_session.scalars(
+        session.scalars(
             select(Post).where(Post.deleted_at <= cutoff)
         ).all()
     )
     if not expired_posts:
         return 0
     for post in expired_posts:
-        active_session.delete(post)
-    active_session.commit()
+        session.delete(post)
+    session.commit()
     return len(expired_posts)
 
-def soft_delete_post(post: Post, deleted_by: str | None) -> None:
+def soft_delete_post(post: Post, deleted_by: str | None, session: Session) -> None:
     if post.deleted_at is not None:
         # TODO: if post is already in the trash, we could delete it permanently instead of raising an error
         raise ValueError("Post is already in the trash")
@@ -176,12 +176,12 @@ def soft_delete_post(post: Post, deleted_by: str | None) -> None:
     post.deleted_by = deleted_by
     post.is_fixed = False
     try:
-        db.session.commit()
+        session.commit()
     except IntegrityError as error:
-        db.session.rollback()
+        session.rollback()
         raise ValueError("Post violates a database constraint") from error
 
-def restore_post(post: Post, updated_by: str | None) -> Post:
+def restore_post(post: Post, updated_by: str | None, session: Session) -> Post:
     if post.deleted_at is None:
         raise ValueError("Post is not in the trash")
     post.deleted_at = None
@@ -190,13 +190,15 @@ def restore_post(post: Post, updated_by: str | None) -> Post:
     post.is_fixed = False
     post.updated_by = updated_by
     try:
-        db.session.commit()
+        session.commit()
     except IntegrityError as error:
-        db.session.rollback()
+        session.rollback()
         raise ValueError("Post violates a database constraint") from error
     return post
 
-def update_post(post: Post, data: PostUpdate, updated_by: str | None) -> Post:
+def update_post(
+    post: Post, data: PostUpdate, updated_by: str | None, session: Session
+) -> Post:
     if post.deleted_at is not None:
         raise ValueError("Restore the post before editing it")
     values = data.model_dump(exclude_unset=True)
@@ -205,7 +207,7 @@ def update_post(post: Post, data: PostUpdate, updated_by: str | None) -> Post:
         if field in values and values[field] is None:
             raise ValueError(f"{field} cannot be null")
 
-    if "slug" in values and slug_in_use(values["slug"], post.post_id):
+    if "slug" in values and slug_in_use(values["slug"], session, post.post_id):
         raise ValueError("Slug alread in use")
 
     next_status = values.get("status", post.status)
@@ -235,15 +237,15 @@ def update_post(post: Post, data: PostUpdate, updated_by: str | None) -> Post:
     if "subtitle" in values:
         post.subtitle = values["subtitle"]
     if "tags" in values:
-        post.tags = get_tags(values["tags"])
+        post.tags = get_tags(values["tags"], session)
     if "images" in values:
-        post.post_images = get_post_images(data.images or [])
+        post.post_images = get_post_images(data.images or [], session)
     if values:
         post.updated_by = updated_by
 
     try:
-        db.session.commit()
+        session.commit()
     except IntegrityError as error:
-        db.session.rollback()
+        session.rollback()
         raise ValueError("Post violates a database constraint") from error
     return post

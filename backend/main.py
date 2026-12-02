@@ -14,8 +14,13 @@ from .auth import (
 )
 from .database import create_db, get_db
 from .models.user import User
+from .models.post_tag import post_tags
+from .routes.image_route import router as image_router
+from .routes.ombudsman_route import router as ombudsman_router
+from .routes.post_route import router as post_router
 from .schemas.login import LoginMaster, LoginSuap, SuapOAuthLogin
 from .routes.tag_route import router as tag_router
+from .routes.user_route import router as user_router
 from .services.post_service import purge_expired_posts
 from .services.user_service import authenticate_admin_master, authenticate_suap_user
 
@@ -37,6 +42,10 @@ app.add_middleware(
     allow_headers=["*"]
 )
 app.include_router(tag_router)
+app.include_router(user_router)
+app.include_router(image_router)
+app.include_router(post_router)
+app.include_router(ombudsman_router)
 
 
 async def _request_json(request: Request):
