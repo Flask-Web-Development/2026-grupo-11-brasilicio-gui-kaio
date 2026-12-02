@@ -15,6 +15,7 @@ from .auth import (
 from .database import create_db, get_db
 from .models.user import User
 from .schemas.login import LoginMaster, LoginSuap, SuapOAuthLogin
+from .routes.tag_route import router as tag_router
 from .services.post_service import purge_expired_posts
 from .services.user_service import authenticate_admin_master, authenticate_suap_user
 
@@ -35,6 +36,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"]
 )
+app.include_router(tag_router)
 
 
 async def _request_json(request: Request):
