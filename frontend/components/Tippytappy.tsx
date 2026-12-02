@@ -1,9 +1,41 @@
+
 "use client";
 
 import { useEffect, type ReactNode } from "react";
-import { EditorContent, useEditor, type Editor } from "@tiptap/react";
+import {
+  EditorContent,
+  useEditor,
+  type Editor,
+} from "@tiptap/react";
+
 import StarterKit from "@tiptap/starter-kit";
 import TextAlign from "@tiptap/extension-text-align";
+import Image from "@tiptap/extension-image";
+import Youtube from "@tiptap/extension-youtube";
+import {
+  TextStyle,
+  FontFamily,
+} from "@tiptap/extension-text-style";
+
+import {
+  LuUndo2,
+  LuRedo2,
+  LuBold,
+  LuItalic,
+  LuUnderline,
+  LuStrikethrough,
+  LuLink,
+  LuAlignLeft,
+  LuAlignCenter,
+  LuAlignRight,
+  LuAlignJustify,
+  LuList,
+  LuListOrdered,
+  LuQuote,
+  LuEraser,
+  LuImage,
+  LuYoutube,
+} from "react-icons/lu";
 
 type Props = {
   value: string;
@@ -11,15 +43,23 @@ type Props = {
   hasError?: boolean;
   labelledBy?: string;
   describedBy?: string;
-  /** Permite ao formulário focar o editor quando a validação falha. */
   editorRef?: { current: Editor | null };
 };
 
 const focusRing =
-  "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-600";
+  "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-amber-400";
+
+const fonts = [
+  { label: "Padrão", value: "" },
+  { label: "Arial", value: "Arial, sans-serif" },
+  { label: "Georgia", value: "Georgia, serif" },
+  { label: "Times New Roman", value: "'Times New Roman', serif" },
+  { label: "Verdana", value: "Verdana, sans-serif" },
+  { label: "Courier New", value: "'Courier New', monospace" },
+];
 
 const pageClass = [
-  "min-h-[24rem] outline-none leading-relaxed text-slate-900",
+  "min-h-[24rem] w-full outline-none leading-relaxed text-slate-900",
   "[&_p]:my-2",
   "[&_h1]:mt-6 [&_h1]:mb-2 [&_h1]:text-3xl [&_h1]:font-bold",
   "[&_h2]:mt-5 [&_h2]:mb-2 [&_h2]:text-2xl [&_h2]:font-bold",
@@ -28,9 +68,16 @@ const pageClass = [
   "[&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-6",
   "[&_blockquote]:my-3 [&_blockquote]:border-l-4 [&_blockquote]:border-slate-300 [&_blockquote]:pl-4 [&_blockquote]:text-slate-600",
   "[&_a]:text-blue-700 [&_a]:underline",
+  "[&_img]:my-0 [&_img]:max-w-none [&_img]:h-auto [&_img]:object-contain",
+  "[&_.tiptap-youtube]:my-5",
+  "[&_iframe]:max-w-full",
 ].join(" ");
 
-const editorAttributes = (hasError: boolean, labelledBy?: string, describedBy?: string) => ({
+const editorAttributes = (
+  hasError: boolean,
+  labelledBy?: string,
+  describedBy?: string
+) => ({
   id: "post-content",
   role: "textbox",
   "aria-multiline": "true",
@@ -39,23 +86,6 @@ const editorAttributes = (hasError: boolean, labelledBy?: string, describedBy?: 
   ...(describedBy ? { "aria-describedby": describedBy } : {}),
   class: pageClass,
 });
-
-function Icon({ children }: { children: ReactNode }) {
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 24 24"
-      className="size-5"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      {children}
-    </svg>
-  );
-}
 
 function ToolButton({
   label,
@@ -77,11 +107,10 @@ function ToolButton({
       aria-label={label}
       aria-pressed={active}
       disabled={disabled}
-      // Evita que o clique tire a seleção do texto antes do comando rodar.
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
-      className={`flex size-10 items-center justify-center rounded-md text-sm text-slate-700 transition-colors hover:bg-slate-300/60 disabled:opacity-40 disabled:hover:bg-transparent sm:size-9 ${
-        active ? "bg-sky-200 text-sky-900" : ""
+      className={`flex size-9 shrink-0 items-center justify-center rounded-lg text-slate-700 transition-colors hover:bg-slate-300/70 disabled:cursor-not-allowed disabled:opacity-40 ${
+        active ? "bg-amber-200 text-green-950" : ""
       } ${focusRing}`}
     >
       {children}
@@ -89,12 +118,19 @@ function ToolButton({
   );
 }
 
-const Divider = () => <span aria-hidden className="mx-1 h-5 w-px bg-slate-400/50" />;
+function Divider() {
+  return (
+    <span
+      aria-hidden
+      className="mx-1 h-6 w-px shrink-0 bg-slate-300"
+    />
+  );
+}
 
 function Toolbar({ editor }: { editor: Editor | null }) {
   if (!editor) return <div className="h-12" />;
 
-  const s = {
+  const active = {
     bold: editor.isActive("bold"),
     italic: editor.isActive("italic"),
     underline: editor.isActive("underline"),
@@ -103,6 +139,7 @@ function Toolbar({ editor }: { editor: Editor | null }) {
     bullet: editor.isActive("bulletList"),
     ordered: editor.isActive("orderedList"),
     quote: editor.isActive("blockquote"),
+
     block: editor.isActive("heading", { level: 1 })
       ? "1"
       : editor.isActive("heading", { level: 2 })
@@ -110,114 +147,316 @@ function Toolbar({ editor }: { editor: Editor | null }) {
         : editor.isActive("heading", { level: 3 })
           ? "3"
           : "p",
-    align: ["left", "center", "right", "justify"].find((a) => editor.isActive({ textAlign: a })) ?? "left",
+
+    align:
+      ["left", "center", "right", "justify"].find((a) =>
+        editor.isActive({ textAlign: a })
+      ) ?? "left",
+
+    font: editor.getAttributes("textStyle").fontFamily ?? "",
+
     canUndo: editor.can().undo(),
     canRedo: editor.can().redo(),
   };
 
+  const setBlock = (value: string) => {
+    const chain = editor.chain().focus();
+
+    if (value === "p") {
+      chain.setParagraph().run();
+    } else {
+      chain.setHeading({
+        level: Number(value) as 1 | 2 | 3,
+      }).run();
+    }
+  };
+
   const setLink = () => {
-    const previous = editor.getAttributes("link").href as string | undefined;
-    const input = window.prompt("Endereço do link (deixe vazio para remover):", previous ?? "https://");
+    const previous = editor.getAttributes("link").href ?? "";
+
+    const input = window.prompt(
+      "Endereço do link:",
+      previous || "https://"
+    );
+
     if (input === null) return;
+
     const url = input.trim();
-    if (!url || url === "https://") {
+
+    if (!url) {
       editor.chain().focus().extendMarkRange("link").unsetLink().run();
       return;
     }
-    const href = /^(https?:|mailto:|\/)/i.test(url) ? url : `https://${url}`;
-    editor.chain().focus().extendMarkRange("link").setLink({ href }).run();
+
+    try {
+      const parsed = new URL(
+        /^https?:\/\//i.test(url) ? url : `https://${url}`
+      );
+
+      if (!["http:", "https:"].includes(parsed.protocol)) {
+        throw new Error("URL inválida");
+      }
+
+      editor
+        .chain()
+        .focus()
+        .extendMarkRange("link")
+        .setLink({ href: parsed.href })
+        .run();
+    } catch {
+      window.alert("Informe um endereço válido.");
+    }
   };
 
-  const setBlock = (value: string) => {
-    const chain = editor.chain().focus();
-    if (value === "p") chain.setParagraph().run();
-    else chain.setHeading({ level: Number(value) as 1 | 2 | 3 }).run();
+  const insertImage = () => {
+    const input = window.prompt("URL da imagem:");
+
+    if (!input) return;
+
+    try {
+      const url = new URL(input.trim());
+
+      if (!["http:", "https:"].includes(url.protocol)) {
+        throw new Error("URL inválida");
+      }
+
+      editor.chain().focus().setImage({
+        src: url.href,
+        alt: "Imagem da publicação",
+      }).run();
+    } catch {
+      window.alert("Informe uma URL de imagem válida.");
+    }
   };
 
-  const aligns = [
-    { value: "left", label: "Alinhar à esquerda", path: <><path d="M21 6H3" /><path d="M15 12H3" /><path d="M17 18H3" /></> },
-    { value: "center", label: "Centralizar", path: <><path d="M21 6H3" /><path d="M17 12H7" /><path d="M19 18H5" /></> },
-    { value: "right", label: "Alinhar à direita", path: <><path d="M21 6H3" /><path d="M21 12H9" /><path d="M21 18H7" /></> },
-    { value: "justify", label: "Justificar", path: <><path d="M3 6h18" /><path d="M3 12h18" /><path d="M3 18h18" /></> },
-  ];
+  const insertYoutube = () => {
+    const input = window.prompt(
+      "Cole o link do vídeo do YouTube:"
+    );
+
+    if (!input) return;
+
+    try {
+      const url = new URL(input.trim());
+
+      const host = url.hostname.toLowerCase().replace(/^www\./, "");
+
+      if (
+        !["youtube.com", "m.youtube.com", "youtu.be"].includes(host)
+      ) {
+        throw new Error("Link inválido");
+      }
+
+      editor.commands.setYoutubeVideo({
+        src: url.href,
+        width: 640,
+        height: 360,
+      });
+    } catch {
+      window.alert("Informe um link válido do YouTube.");
+    }
+  };
 
   return (
     <div
       role="toolbar"
       aria-label="Formatação do texto"
-      className="flex flex-wrap items-center gap-0.5 rounded-2xl bg-[#edf2fa] px-2 py-1 text-slate-700 sm:rounded-full"
+      className="flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 p-2 text-slate-700"
     >
-      <ToolButton label="Desfazer" disabled={!s.canUndo} onClick={() => editor.chain().focus().undo().run()}>
-        <Icon><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11" /></Icon>
+      {/* Histórico */}
+
+      <ToolButton
+        label="Desfazer"
+        disabled={!active.canUndo}
+        onClick={() => editor.chain().focus().undo().run()}
+      >
+        <LuUndo2 size={19} />
       </ToolButton>
-      <ToolButton label="Refazer" disabled={!s.canRedo} onClick={() => editor.chain().focus().redo().run()}>
-        <Icon><path d="m15 14 5-5-5-5" /><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5v0A5.5 5.5 0 0 0 9.5 20H13" /></Icon>
+
+      <ToolButton
+        label="Refazer"
+        disabled={!active.canRedo}
+        onClick={() => editor.chain().focus().redo().run()}
+      >
+        <LuRedo2 size={19} />
       </ToolButton>
 
       <Divider />
 
+      {/* Estilo */}
+
       <select
         aria-label="Estilo do parágrafo"
-        value={s.block}
+        value={active.block}
         onChange={(e) => setBlock(e.target.value)}
-        className={`h-10 w-36 rounded-md bg-transparent px-2 text-sm text-slate-800 hover:bg-slate-300/60 sm:h-9 ${focusRing}`}
+        className={`h-9 max-w-32 rounded-lg bg-transparent px-2 text-sm hover:bg-slate-200 ${focusRing}`}
       >
-        <option value="p">Texto normal</option>
+        <option value="p">Parágrafo</option>
         <option value="1">Título 1</option>
         <option value="2">Título 2</option>
         <option value="3">Título 3</option>
       </select>
 
-      <Divider />
+      {/* Fonte */}
 
-      <ToolButton label="Negrito (Ctrl+B)" active={s.bold} onClick={() => editor.chain().focus().toggleBold().run()}>
-        <span className="font-bold">B</span>
-      </ToolButton>
-      <ToolButton label="Itálico (Ctrl+I)" active={s.italic} onClick={() => editor.chain().focus().toggleItalic().run()}>
-        <span className="font-serif italic">I</span>
-      </ToolButton>
-      <ToolButton label="Sublinhado (Ctrl+U)" active={s.underline} onClick={() => editor.chain().focus().toggleUnderline().run()}>
-        <span className="underline">U</span>
-      </ToolButton>
-      <ToolButton label="Tachado" active={s.strike} onClick={() => editor.chain().focus().toggleStrike().run()}>
-        <span className="line-through">S</span>
-      </ToolButton>
-      <ToolButton label="Inserir link" active={s.link} onClick={setLink}>
-        <Icon><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></Icon>
-      </ToolButton>
+      <select
+        aria-label="Fonte do texto"
+        value={active.font}
+        onChange={(e) => {
+          const value = e.target.value;
 
-      <Divider />
-
-      {aligns.map((a) => (
-        <ToolButton
-          key={a.value}
-          label={a.label}
-          active={s.align === a.value}
-          onClick={() => editor.chain().focus().setTextAlign(a.value).run()}
-        >
-          <Icon>{a.path}</Icon>
-        </ToolButton>
-      ))}
+          if (value) {
+            editor.chain().focus().setFontFamily(value).run();
+          } else {
+            editor.chain().focus().unsetFontFamily().run();
+          }
+        }}
+        className={`h-9 max-w-40 rounded-lg bg-transparent px-2 text-sm hover:bg-slate-200 ${focusRing}`}
+      >
+        {fonts.map((font) => (
+          <option key={font.label} value={font.value}>
+            {font.label}
+          </option>
+        ))}
+      </select>
 
       <Divider />
 
-      <ToolButton label="Lista com marcadores" active={s.bullet} onClick={() => editor.chain().focus().toggleBulletList().run()}>
-        <Icon><path d="M8 6h13" /><path d="M8 12h13" /><path d="M8 18h13" /><path d="M3 6h.01" /><path d="M3 12h.01" /><path d="M3 18h.01" /></Icon>
+      {/* Formatação */}
+
+      <ToolButton
+        label="Negrito"
+        active={active.bold}
+        onClick={() => editor.chain().focus().toggleBold().run()}
+      >
+        <LuBold size={19} />
       </ToolButton>
-      <ToolButton label="Lista numerada" active={s.ordered} onClick={() => editor.chain().focus().toggleOrderedList().run()}>
-        <Icon><path d="M10 6h11" /><path d="M10 12h11" /><path d="M10 18h11" /><path d="M4 6h1v4" /><path d="M4 10h2" /><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1" /></Icon>
+
+      <ToolButton
+        label="Itálico"
+        active={active.italic}
+        onClick={() => editor.chain().focus().toggleItalic().run()}
+      >
+        <LuItalic size={19} />
       </ToolButton>
-      <ToolButton label="Citação" active={s.quote} onClick={() => editor.chain().focus().toggleBlockquote().run()}>
-        <span className="text-xl font-serif leading-none">“</span>
+
+      <ToolButton
+        label="Sublinhado"
+        active={active.underline}
+        onClick={() => editor.chain().focus().toggleUnderline().run()}
+      >
+        <LuUnderline size={19} />
+      </ToolButton>
+
+      <ToolButton
+        label="Tachado"
+        active={active.strike}
+        onClick={() => editor.chain().focus().toggleStrike().run()}
+      >
+        <LuStrikethrough size={19} />
+      </ToolButton>
+
+      <ToolButton
+        label="Inserir link"
+        active={active.link}
+        onClick={setLink}
+      >
+        <LuLink size={19} />
       </ToolButton>
 
       <Divider />
+
+      {/* Alinhamento */}
+
+      <ToolButton
+        label="Alinhar à esquerda"
+        active={active.align === "left"}
+        onClick={() => editor.chain().focus().setTextAlign("left").run()}
+      >
+        <LuAlignLeft size={19} />
+      </ToolButton>
+
+      <ToolButton
+        label="Centralizar"
+        active={active.align === "center"}
+        onClick={() => editor.chain().focus().setTextAlign("center").run()}
+      >
+        <LuAlignCenter size={19} />
+      </ToolButton>
+
+      <ToolButton
+        label="Alinhar à direita"
+        active={active.align === "right"}
+        onClick={() => editor.chain().focus().setTextAlign("right").run()}
+      >
+        <LuAlignRight size={19} />
+      </ToolButton>
+
+      <ToolButton
+        label="Justificar"
+        active={active.align === "justify"}
+        onClick={() => editor.chain().focus().setTextAlign("justify").run()}
+      >
+        <LuAlignJustify size={19} />
+      </ToolButton>
+
+      <Divider />
+
+      {/* Listas */}
+
+      <ToolButton
+        label="Lista com marcadores"
+        active={active.bullet}
+        onClick={() => editor.chain().focus().toggleBulletList().run()}
+      >
+        <LuList size={19} />
+      </ToolButton>
+
+      <ToolButton
+        label="Lista numerada"
+        active={active.ordered}
+        onClick={() => editor.chain().focus().toggleOrderedList().run()}
+      >
+        <LuListOrdered size={19} />
+      </ToolButton>
+
+      <ToolButton
+        label="Citação"
+        active={active.quote}
+        onClick={() => editor.chain().focus().toggleBlockquote().run()}
+      >
+        <LuQuote size={19} />
+      </ToolButton>
+
+      <Divider />
+
+      {/* Mídia */}
+
+      <ToolButton
+        label="Inserir imagem"
+        onClick={insertImage}
+      >
+        <LuImage size={19} />
+      </ToolButton>
+
+      <ToolButton
+        label="Inserir vídeo do YouTube"
+        onClick={insertYoutube}
+      >
+        <LuYoutube size={19} />
+      </ToolButton>
+
+      <Divider />
+
+      {/* Limpar */}
 
       <ToolButton
         label="Limpar formatação"
-        onClick={() => editor.chain().focus().unsetAllMarks().clearNodes().run()}
+        onClick={() =>
+          editor.chain().focus().unsetAllMarks().clearNodes().run()
+        }
       >
-        <Icon><path d="M4 7V4h16v3" /><path d="M5 20h6" /><path d="M13 4 8 20" /><path d="m15 15 5 5" /><path d="m20 15-5 5" /></Icon>
+        <LuEraser size={19} />
       </ToolButton>
     </div>
   );
@@ -232,54 +471,112 @@ export default function RichTextEditor({
   editorRef,
 }: Props) {
   const editor = useEditor({
-    // Necessário no Next.js para evitar erro de hidratação (SSR).
     immediatelyRender: false,
-    // Re-renderiza a cada mudança de seleção/texto para os botões ficarem atualizados.
     shouldRerenderOnTransaction: true,
+
     extensions: [
       StarterKit.configure({
-        heading: { levels: [1, 2, 3] },
-        link: { openOnClick: false },
+        link: {
+          openOnClick: false,
+        },
       }),
-      TextAlign.configure({ types: ["heading", "paragraph"] }),
+
+      TextAlign.configure({
+        types: ["heading", "paragraph", "youtube"],
+      }),
+
+      TextStyle,
+      FontFamily.configure({
+        types: ["textStyle"],
+      }),
+
+      Image.configure({
+        inline: true,
+        allowBase64: false,
+        resize: {
+          enabled: true,
+          minWidth: 100,
+          minHeight: 100,
+          alwaysPreserveAspectRatio: true,
+        },
+      }),
+
+      Youtube.configure({
+        controls: true,
+        nocookie: true,
+        width: 640,
+        height: 360,
+        allowFullscreen: true,
+      }),
     ],
+
     content: value,
-    editorProps: { attributes: editorAttributes(hasError, labelledBy, describedBy) },
+
+    editorProps: {
+      attributes: editorAttributes(
+        hasError,
+        labelledBy,
+        describedBy
+      ),
+    },
+
     onUpdate: ({ editor }) => {
-      // Editor vazio (ou só espaços) vira string vazia para a validação do formulário.
-      onChange(editor.getText().trim() ? editor.getHTML() : "");
+      // Também permite documentos contendo apenas imagens ou vídeos.
+      onChange(editor.isEmpty ? "" : editor.getHTML());
     },
   });
 
-  const isEmpty = !editor || editor.getText().trim() === "";
+  const isEmpty = !editor || editor.isEmpty;
 
   useEffect(() => {
-    if (editorRef) editorRef.current = editor;
+    if (editorRef) {
+      editorRef.current = editor;
+    }
+
+    return () => {
+      if (editorRef?.current === editor) {
+        editorRef.current = null;
+      }
+    };
   }, [editor, editorRef]);
 
   useEffect(() => {
     editor?.setOptions({
-      editorProps: { attributes: editorAttributes(hasError, labelledBy, describedBy) },
+      editorProps: {
+        attributes: editorAttributes(
+          hasError,
+          labelledBy,
+          describedBy
+        ),
+      },
     });
   }, [editor, hasError, labelledBy, describedBy]);
 
   return (
     <div
-      className={`overflow-hidden rounded-lg border bg-[#f9fbfd] ${
-        hasError ? "border-red-400" : "border-emerald-800"
+      className={`relative z-0 w-full rounded-xl border bg-white ${
+        hasError ? "border-red-400" : "border-slate-300"
       }`}
     >
-      <div className="p-2">
+      {/* Toolbar */}
+
+      <div className="sticky md:top-[3rem] top-[4rem] z-50 border-b border-slate-200 bg-white p-2 shadow-sm">
         <Toolbar editor={editor} />
       </div>
 
+      {/* Área de edição */}
+
       <div className="px-2 pb-3 sm:px-4 sm:pb-4">
-        <div className="relative border border-slate-300 bg-white px-5 py-6 shadow-sm sm:px-12 sm:py-10">
+        <div className="relative mt-2 overflow-x-auto min-h-96 border border-slate-200 bg-white px-5 py-6 shadow-sm sm:px-12 sm:py-10">
           {isEmpty && (
-            <p aria-hidden className="pointer-events-none absolute left-5 top-8 text-slate-400 sm:left-12 sm:top-12">
-              Escreva o conteúdo do post
+            <p
+              aria-hidden
+              className="pointer-events-none absolute left-5 top-8 text-slate-400 sm:left-12 sm:top-12"
+            >
+              Escreva o conteúdo do post...
             </p>
           )}
+
           <EditorContent editor={editor} />
         </div>
       </div>

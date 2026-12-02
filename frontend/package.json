@@ -10,7 +10,10 @@
     "create-env": "tsx create_env.ts"
   },
   "dependencies": {
+    "@tiptap/extension-image": "^3.35.1",
     "@tiptap/extension-text-align": "^3.35.1",
+    "@tiptap/extension-text-style": "^3.35.1",
+    "@tiptap/extension-youtube": "^3.35.1",
     "@tiptap/pm": "^3.35.1",
     "@tiptap/react": "^3.35.1",
     "@tiptap/starter-kit": "^3.35.1",
