@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
@@ -8,11 +9,12 @@ from datetime import datetime, timezone
 
 database_url = os.getenv("DATABASE_URL")
 if not database_url:
-    database_url = (
-        "sqlite:////tmp/ifpar.db"
-        if os.getenv("VERCEL")
-        else "sqlite:///db.sqlite"
-    )
+    if os.getenv("VERCEL"):
+        database_url = "sqlite:////tmp/ifpar.db"
+    else:
+        instance_directory = Path(__file__).resolve().parent.parent / "instance"
+        instance_directory.mkdir(parents=True, exist_ok=True)
+        database_url = f"sqlite:///{instance_directory / 'db.sqlite'}"
 if database_url.startswith("postgres://"):
     database_url = database_url.replace("postgres://", "postgresql+psycopg://", 1)
 elif database_url.startswith("postgresql://"):
