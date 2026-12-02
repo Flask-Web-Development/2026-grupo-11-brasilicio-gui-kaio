@@ -1,6 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import type { Editor } from "@tiptap/react";
+import RichTextEditor from "../Tippytappy";
+
 import Link from "next/link";
 import { Bricolage_Grotesque, Source_Serif_4 } from "next/font/google";
 
@@ -100,6 +103,9 @@ export default function PostForm({
 }) {
   const start = initial ?? EMPTY;
 
+  const editorRef = useRef<Editor | null>(null);
+  const titleRef = useRef<HTMLInputElement>(null);
+
   const [title, setTitle] = useState(start.title);
   const [slug, setSlug] = useState(start.slug);
   const [slugTouched, setSlugTouched] = useState(mode === "edit");
@@ -135,8 +141,20 @@ export default function PostForm({
   function submit() {
     setLocalError("");
 
-    if (!title.trim() || !slug.trim() || !content.trim()) {
-      setLocalError("Título, slug e conteúdo são obrigatórios.");
+    if (!title.trim()) {
+      setLocalError("Informe um título para o post.");
+      titleRef.current?.focus();
+      return;
+    }
+
+    if (!slug.trim()) {
+      setLocalError("O slug é obrigatório.");
+      return;
+    }
+
+    if (!content.trim()) {
+      setLocalError("Escreva o conteúdo da publicação.");
+      editorRef.current?.commands.focus();
       return;
     }
 
@@ -144,7 +162,7 @@ export default function PostForm({
       title: title.trim(),
       slug: slug.trim(),
       subtitle: subtitle.trim(),
-      content,
+      content: content.trim(),
       status,
       isFixed: isFixed && published,
       tags: selectedTags,
@@ -200,6 +218,7 @@ export default function PostForm({
                   Título
                 </label>
                 <input
+                  ref={titleRef}
                   id="post-title"
                   value={title}
                   onChange={(e) => changeTitle(e.target.value)}
@@ -363,23 +382,29 @@ export default function PostForm({
                 </p>
               )}
 
-              <label
-                htmlFor="post-content"
-                className="mb-2 block text-sm font-medium text-slate-700"
-              >
-                Conteúdo
-              </label>
-              {/* TipTap: o editor de texto formatado entra no lugar deste textarea.
-                  O valor continua sendo uma string em `content`. */}
-              <textarea
-                id="post-content"
+              <div className="mb-2">
+                <span
+                  id="post-content-label"
+                  className="block text-sm font-medium text-slate-700"
+                >
+                  Conteúdo
+                </span>
+              </div>
+
+              <RichTextEditor
                 value={content}
-                onChange={(e) => setContent(e.target.value)}
-                rows={16}
-                placeholder="Escreva o texto da publicação"
-                className={`${reading.className} min-h-96 w-full max-w-prose resize-y rounded-xl border border-slate-300 bg-white p-4 text-lg leading-8 text-slate-700 placeholder:text-slate-400 sm:text-xl sm:leading-9 ${ui.focus}`}
+                onChange={setContent}
+                editorRef={editorRef}
+                hasError={Boolean(localError && !content.trim())}
+                labelledBy="post-content-label"
+                describedBy={localError && !content.trim() ? "post-content-error" : undefined}
               />
 
+              {localError && !content.trim() && (
+                <p id="post-content-error" role="alert" className="mt-2 text-sm text-red-700">
+                  Escreva o conteúdo da publicação.
+                </p>
+              )}
               <div className="mt-10 border-t border-slate-200 pt-6">
                 {formError && (
                   <p role="alert" className="mb-4 text-sm text-red-700">

@@ -6,7 +6,7 @@ export default async function Page({params,}: {params: Promise<{ PostId: string 
 
   return (
     <div className="grid grid-rows-[5rem_1fr] md:grid-rows-[4rem_1fr] min-h-screen">
-      <div className="sticky top-0">
+      <div className="sticky z-20 top-0">
         <Header/>
       </div>
 
