@@ -1,96 +1,84 @@
-# Portal de Apoio ao Estudante - _Frontend_
+# Portal de Apoio ao Estudante - Frontend
 
-## Tecnologias utilizadas
+Interface do portal em Next.js (App Router), React, TypeScript e Tailwind CSS. Fala com o backend FastAPI por um proxy no próprio Next.js.
 
-- Next.js
-- React
-- TypeScript
-- Tailwind CSS
-- CSS
+## Rodar localmente
 
-## Como rodar o frontend
-
-Na raiz do repositório, acesse a pasta do frontend:
+Pré-requisitos: Node.js 20+ e o backend rodando (veja [../backend/README.md](../backend/README.md)).
 
 ```bash
-cd ./frontend/
-```
-
-Instale as dependências:
-
-```bash
+cd frontend
 npm install
-```
-
-Configure as variáveis de ambiente. O script cria `.env.local` a partir do exemplo, caso ainda não exista, e gera o `SESSION_SECRET`:
-
-```bash
 npm run create-env
 ```
 
-Execute o comando na pasta `frontend`. Para configurar o segredo compartilhado, copie `SUAP_SYNC_SECRET` de `backend/.env` para `frontend/.env.local`; não gere um valor separado no frontend. Ajuste a URL da API, se necessário.
+`npm run create-env` cria `.env.local` a partir de `.env.example` e gera o `SESSION_SECRET`. Se o `.env.local` já existe, o segredo é mantido. Depois edite o `.env.local`:
 
-Executar o script novamente gera um novo `SESSION_SECRET`, invalidando as sessões existentes; faça isso somente se quiser rotacioná-lo.
-
-Rode o servidor Next.js:
+- `SUAP_SYNC_SECRET`: copie de `backend/.env`. Não gere outro valor.
+- `OAUTH2_CLIENT_ID` e `OAUTH2_CLIENT_SECRET`: credenciais da sua aplicação no SUAP.
+- `BACKEND_API_URL`: `http://127.0.0.1:8000` em desenvolvimento.
 
 ```bash
 npm run dev
 ```
 
-O frontend estará disponível em:
-
-```text
-http://localhost:3000
-```
-
-Para validar a aplicação:
+O frontend fica em `http://localhost:3000`. Para validar antes de enviar código:
 
 ```bash
 npm run lint
 npm run build
 ```
 
-Para informações sobre a estrutura dos módulos existentes, consulte [ARCHITECTURE.md](ARCHITECTURE.md).
+## Variáveis de ambiente
 
-### Login de usuários
+| Variável | Descrição |
+| -------- | --------- |
+| `BACKEND_API_URL` | URL do backend (`http://127.0.0.1:8000` local; URL do projeto Vercel do backend em produção) |
+| `OAUTH2_CLIENT_ID` / `OAUTH2_CLIENT_SECRET` | Credenciais OAuth do SUAP |
+| `OAUTH2_REDIRECT_URI` | `http://localhost:3000/auth/callback` local; em produção, a URL pública do frontend + `/auth/callback`, idêntica à cadastrada no SUAP (protocolo, domínio, caminho e barra final) |
+| `SESSION_SECRET` | Segredo com 32+ caracteres que criptografa o cookie de sessão |
+| `SUAP_SYNC_SECRET` | Mesmo valor do backend |
 
-O usuário pode autenticar pelo OAuth do SUAP ou pelo formulário de matrícula/e-mail e senha. O formulário valida as credenciais na API pública do SUAP:
+Todas são lidas apenas no servidor.
 
-- matrícula + senha podem criar a conta no primeiro login;
-- e-mail só funciona depois que a matrícula já tiver criado a conta;
-- o primeiro login via OAuth leva o usuário a definir uma senha local;
-- todos os usuários são criados como `User`;
-- a promoção para `Admin` continua sendo feita pelo administrador no backend.
+## Login
 
-### Deploy
+- **SUAP (OAuth):** `/auth` → "Entrar com SUAP" → `/auth/suap` → SUAP → `/auth/callback`. O callback troca o código por token, lê o perfil, sincroniza o usuário no backend, obtém o JWT e cria a sessão.
+- **Matrícula e senha:** o formulário de `/auth` envia para `/api/auth/traditional`, que valida no SUAP via backend. Só aceita matrícula (e-mail não).
+- **Admin Master:** `/admin`, com usuário e senha definidos em `backend/.env`.
+- **Sair:** botão "Sair" no cabeçalho (`POST /api/auth/logout`).
 
-O frontend e o backend devem ser configurados como projetos separados na Vercel.
+A sessão é um cookie `HttpOnly` criptografado (AES-256-GCM, 8 horas) que guarda o JWT do backend. O JWT nunca chega ao navegador nem ao `localStorage`. A autenticação pelo SUAP não dá acesso administrativo: todo usuário entra como estudante e é promovido por um administrador.
 
-Para o frontend, use `frontend` como Root Directory e configure:
+O escopo OAuth pedido ao SUAP é `identificacao email`.
 
-- `BACKEND_API_URL`: URL privada do backend Flask;
-- `OAUTH2_CLIENT_ID` e `OAUTH2_CLIENT_SECRET`: credenciais OAuth do SUAP;
-- `OAUTH2_REDIRECT_URI`: URL pública do frontend seguida de `/auth/callback`;
-- `SESSION_SECRET`: segredo com pelo menos 32 caracteres;
-- `SUAP_SYNC_SECRET`: mesmo valor configurado no backend.
+## Como o frontend fala com o backend
 
-Para o backend, use `backend` como Root Directory. Configure as variáveis do arquivo `.env.example`, incluindo `CORS_ORIGINS` com a URL pública do frontend. Para este teste, o backend pode omitir `DATABASE_URL` e usará SQLite em `/tmp`; os dados podem desaparecer entre execuções. Para produção, use PostgreSQL, Neon, Supabase ou outro banco persistente em `DATABASE_URL`.
+1. Componentes chamam funções de `lib/api/endpoints/*`.
+2. Essas funções usam `apiFetch`, que envia para `/api/backend/<rota>`.
+3. `app/api/backend/[...path]/route.ts` adiciona o JWT da sessão e repassa ao backend. Sem sessão, só deixa passar GET de tags e de posts públicos; o resto responde 401.
+4. Erros chegam como `ApiError` com mensagem pronta para exibir.
 
-A URL configurada no SUAP deve ser exatamente a mesma de `OAUTH2_REDIRECT_URI`, incluindo protocolo, domínio, caminho e ausência ou presença de barra final.
+## Rotas
 
-## Autenticação via SUAP
+| Rota | Quem acessa |
+| ---- | ----------- |
+| `/` | público |
+| `/blog`, `/blog/<slug>` | público |
+| `/auth` | público |
+| `/admin` | público (login do Admin Master) |
+| `/ouvidoria`, `/ouvidoria/<id>` | usuário logado |
+| `/admin/dashboard/**` | administrador (`proxy.ts` redireciona os demais para `/auth`) |
 
-O fluxo SUAP usa Authorization Code em Route Handlers do Next.js com `passport` e `passport-oauth2`. As credenciais OAuth e a chave de sessão são lidas somente no servidor:
+## Conteúdo dos posts
 
-- `OAUTH2_CLIENT_ID`
-- `OAUTH2_CLIENT_SECRET`
-- `OAUTH2_REDIRECT_URI`
-- `SESSION_SECRET` (mínimo de 32 caracteres aleatórios)
-- `SUAP_SYNC_SECRET` (segredo compartilhado apenas entre o frontend e o backend para sincronizar usuários SUAP)
+O editor (TipTap, `components/Tippytappy.tsx`) grava HTML. Ao exibir, o HTML é sanitizado antes de ser renderizado; nunca use `dangerouslySetInnerHTML` com conteúdo sem sanitizar. Imagens entram por URL no editor.
 
-No desenvolvimento, `OAUTH2_REDIRECT_URI` deve ser `http://localhost:3000/auth/callback`. Em produção, configure a URL HTTPS real registrada no SUAP; não use a URL local. O callback consulta `https://suap.ifrn.edu.br/api/rh/eu/` após trocar o código em `https://suap.ifrn.edu.br/o/token/`. A autorização começa em `https://suap.ifrn.edu.br/o/authorize/`.
+## Deploy
 
-A sessão é um cookie assinado e `HttpOnly`; tokens OAuth não são enviados ao navegador nem armazenados em `localStorage`. A autenticação SUAP, por si só, não concede acesso administrativo. Todo usuário SUAP é criado como `User`; a promoção para `Admin` deve ser feita pelo administrador existente no backend.
+1. Crie um projeto Vercel com `frontend` como Root Directory.
+2. Configure as variáveis da tabela acima.
+3. Cadastre no SUAP a mesma `OAUTH2_REDIRECT_URI`.
+4. Confirme que `CORS_ORIGINS` e `SUAP_SYNC_SECRET` do backend correspondem a este projeto.
 
-As cópias locais dos arquivos alterados ficam em `.passport-copies/` e são ignoradas pelo Git. Elas servem como backup da migração e não devem ser publicadas, pois incluem cópias dos arquivos de ambiente.
+Mais detalhes da estrutura em [ARCHITECTURE.md](ARCHITECTURE.md).

@@ -1,69 +1,89 @@
-# _Portal de Apoio ao Estudante - IFPAR_
+# Portal de Apoio ao Estudante - IFPAR
 
-## **Ideia Central**
+Plataforma web que centraliza as informações do IFRN Campus Parnamirim em um só lugar: avisos, tutoriais, FAQ, calendário, eventos e a Ouvidoria estudantil. O foco é a experiência em celulares (mobile first).
 
-O Portal de Apoio ao Estudante é uma plataforma web desenvolvida para centralizar informações importantes do campus em um único ambiente. O sistema busca facilitar o acesso dos estudantes a tutoriais, perguntas frequentes (FAQ), avisos, calendário acadêmico, eventos, mapas do campus e demais conteúdos institucionais.
+## Funcionalidades
 
-O projeto tem como objetivo reduzir o tempo gasto na busca por informações, oferecendo uma interface simples, responsiva e organizada, priorizando a experiência em dispositivos móveis.
+### Área pública
 
-## **Público-alvo**
+- Página inicial e blog com posts recentes e posts fixados no topo.
+- Busca por título, subtítulo, conteúdo e filtro por tag, com paginação.
+- Página de cada post, acessada pelo slug (`/blog/<slug>`), com tags, autor e datas.
 
-O portal é destinado principalmente aos estudantes do IFPAR, que poderão consultar informações acadêmicas e institucionais de forma rápida e prática.
+### Usuários autenticados (SUAP)
 
-Além dos estudantes, o sistema também poderá ser utilizado por servidores, professores e visitantes que desejem acessar conteúdos públicos disponibilizados pelo campus.
+- Login pelo OAuth do SUAP ou por matrícula e senha (validadas na API do SUAP).
+- Ouvidoria: enviar sugestões, reclamações, dúvidas e denúncias, acompanhar o status e conversar com a administração.
 
-## **Funcionalidades**
+### Área administrativa (`/admin/dashboard`)
 
-### Área Pública
+- Indicadores: total de posts, publicados, rascunhos e posts recentes.
+- CRUD de posts com editor de texto formatado (TipTap), tags, fixação e rascunho/publicado.
+- Lixeira com restauração (posts removidos são apagados definitivamente após 60 dias).
+- Gerenciamento de tags.
+- Atendimento da Ouvidoria (responder e encerrar).
+- Gerenciamento de usuários e promoção a administrador.
 
-- Página inicial com interface **mobile first**;
-- Exibição de posts recentes e posts fixados;
-- Sistema de categorias para organização dos conteúdos;
-- Pesquisa de posts por:
-  - título;
-  - subtítulo;
-  - conteúdo;
-  - tags;
-  - categoria;
-- Visualização completa dos posts;
-- Exibição de informações como título, subtítulo, conteúdo, imagens, categorias, tags e datas de publicação.
+### Perfis
 
-### Área Administrativa
+| Perfil | Como entra | O que pode |
+| ------ | ---------- | ---------- |
+| Estudante (`STUDENT`) | SUAP | Ler o portal e usar a Ouvidoria |
+| Administrador (`ADMIN`) | SUAP, promovido por outro admin | Tudo da área administrativa |
+| Admin Master | `/admin` com usuário e senha do `.env` | Somente gerenciar usuários e a administração; não publica posts nem usa a Ouvidoria, pois não tem registro de usuário |
 
-- Login administrativo pela rota /admin;
-- Dashboard com indicadores do sistema:
-- Quantidade de posts;
-- Posts publicados:
-  - rascunhos;
-  - posts recentes;
-- Gerenciamento completo (CRUD) de posts;
-- Criação e edição de posts com editor de texto formatado;
-- Suporte a imagens, listas, links e citações;
-- Pré-visualização do conteúdo antes da publicação;
-- Organização dos posts por categorias, tags e status;
-- Possibilidade de marcar posts como fixados;
-- Filtros, ordenação e pesquisa na tabela administrativa;
-- Confirmação antes da exclusão de um post.
+O primeiro administrador é criado assim: entre uma vez com a conta SUAP, depois entre como Admin Master em `/admin` e promova essa conta em Usuários.
 
-### Funcionalidades Futuras
+## Como funciona
 
-- Autenticação utilizando a API do SUAP;
-- Ouvidoria estudantil integrada ao portal;
-- Envio de sugestões, reclamações, dúvidas e denúncias;
-- Sistema de notificações para administradores;
-- Avaliação dos conteúdos por meio de feedback ("Este post foi útil?");
-- Área do usuário autenticado para gerenciamento de suas solicitações.
+```text
+Navegador ──> Next.js (frontend) ──/api/backend/*──> FastAPI (backend) ──> Banco
+                │                                         │
+                └── sessão em cookie HttpOnly             └── JWT (8 h) + SQLAlchemy
+                    (guarda o JWT, nunca vai ao navegador)
+```
 
----
+O navegador nunca recebe o JWT: o frontend guarda o token em um cookie de sessão criptografado e o proxy `/api/backend/*` o adiciona a cada chamada ao backend.
 
-### Clone o repositório e acesse-o:
+## Estrutura do repositório
+
+```text
+.
+├── backend/    # API FastAPI (SQLAlchemy, Pydantic, JWT)
+├── frontend/   # Next.js (App Router, React, TypeScript, Tailwind)
+└── README.md
+```
+
+- Backend: [backend/README.md](backend/README.md) e [backend/ARCHITECTURE.md](backend/ARCHITECTURE.md)
+- Frontend: [frontend/README.md](frontend/README.md) e [frontend/ARCHITECTURE.md](frontend/ARCHITECTURE.md)
+
+## Início rápido (desenvolvimento)
+
+Pré-requisitos: Python 3.11+, Node.js 20+ e uma aplicação OAuth cadastrada no SUAP.
 
 ```bash
 git clone https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio
-
-cd ./2026-grupo-11-brasilicio-gui-kaio/
+cd 2026-grupo-11-brasilicio-gui-kaio
 ```
 
----
+1. Backend (na raiz do repositório): siga o passo a passo de [backend/README.md](backend/README.md). Ele sobe em `http://127.0.0.1:8000`.
+2. Copie o `SUAP_SYNC_SECRET` gerado em `backend/.env` para `frontend/.env.local`.
+3. Frontend: siga [frontend/README.md](frontend/README.md). Ele sobe em `http://localhost:3000`.
 
-#### Para mais informações, acesse os `README.md` das pastas "backend/" e o `README_.md` da pasta "frontend/".
+## Deploy
+
+Backend e frontend são dois projetos separados na Vercel (Root Directory `backend` e `frontend`). As variáveis de cada um estão nos respectivos READMEs. Em produção o backend exige um banco PostgreSQL.
+
+## Decisões de projeto
+
+- Conteúdo dos posts: HTML gerado pelo TipTap, sanitizado antes de ser exibido.
+- Imagens: por enquanto só por URL colada no editor; não há upload.
+- Autoria: o post mostra o nome de quem publicou e, se foi editado, de quem editou.
+- Slug: editável no formulário; mudar o slug quebra os links antigos.
+- Identidade: o SUAP é a fonte dos dados do usuário (nome, e-mail, foto, curso e campus são atualizados a cada login).
+
+## Pendências conhecidas
+
+- Migrações de banco (Alembic): hoje as tabelas são criadas com `create_all`.
+- Testes automatizados e CI.
+- Upload de imagens.

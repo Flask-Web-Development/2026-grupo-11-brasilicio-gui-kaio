@@ -1,67 +1,71 @@
 # Arquitetura do backend
 
-## Estrutura de Pastas
+## Estrutura de pastas
 
 ```text
 backend/
-├── models/                 # Entidades persistidas e relacionamentos do domínio
-├── routes/                 # Routers e endpoints HTTP
-├── schemas/                # Validação dos dados de entrada e saída
-├── services/               # Operações de negócio e persistência
-├── __init__.py             # Inicialização do pacote
-├── __main__.py             # Entrada para execução como módulo
-├── main.py                 # Instância FastAPI, JWT e registro dos routers
-├── auth.py                 # Autenticação e autorização das rotas
-└── database.py             # Configuração compartilhada do SQLAlchemy
+├── api/
+│   └── index.py          # Entrada serverless da Vercel (expõe `app`)
+├── models/               # Entidades SQLAlchemy e relacionamentos
+├── routes/               # Routers FastAPI, um por recurso
+├── schemas/              # Modelos Pydantic de entrada e saída
+├── scripts/
+│   └── db_seed.py        # Dados de teste (create/remove)
+├── services/             # Regras de negócio e acesso ao banco
+├── __main__.py           # `python -m backend` (uvicorn com reload)
+├── auth.py               # JWT, usuário atual e verificações de permissão
+├── create_env.py         # Gera backend/.env com segredos aleatórios
+├── database.py           # Engine, sessão, tipo de data UTC, create_db
+├── main.py               # Aplicação, CORS, login e rotina de manutenção
+├── requirements.txt
+├── vercel.json           # Build, rotas e cron
+└── .env.example
 ```
 
-## Módulos
+## Camadas
 
-### `models/`
-
-Representa os dados persistidos pela aplicação. Atualmente concentra as entidades de usuários, posts, tags e imagens, além das relações entre posts e seus recursos.
-
-### `routes/`
-
-Recebe as requisições HTTP e organiza os endpoints por recurso. As rotas aplicam autorização, validam os dados com `schemas/`, chamam os serviços e montam as respostas JSON.
-
-### `schemas/`
-
-Define os formatos esperados pela API usando Pydantic. Essa camada separa a validação dos payloads da lógica de negócio e da persistência.
-
-### `services/`
-
-Concentra as operações de negócio e as transações com o banco. Consultas e alterações persistentes devem ficar nessa camada, e não diretamente nas rotas.
-
-### Arquivos de inicialização e suporte
-
-- `__init__.py`: inicializa o pacote backend.
-- `main.py`: cria a aplicação FastAPI, configura CORS/JWT, registra os routers e implementa os endpoints transversais `/login` e `/maintenance`.
-- `auth.py`: disponibiliza as verificações usadas para restringir operações administrativas e validar o usuário autenticado.
-- `database.py`: fornece a instância compartilhada do SQLAlchemy.
-- `__main__.py`: permite executar o backend como módulo Python.
+| Camada | Responsabilidade |
+| ------ | ---------------- |
+| `routes/` | Lê a requisição, aplica autorização, valida com `schemas/`, chama `services/` e monta a resposta JSON |
+| `schemas/` | Formato dos dados que entram e saem da API (Pydantic) |
+| `services/` | Regras de negócio e transações; é a única camada que consulta ou altera o banco |
+| `models/` | Tabelas e relacionamentos |
+| `auth.py` | `get_current_user`, `require_admin`, `require_suap_sync_secret` e `is_authorized` |
+| `database.py` | `get_db` (uma sessão por requisição) e `create_db` |
 
 ## Fluxo de uma requisição
 
 ```text
-Requisição HTTP
-      |
-      v
-routes/
-      |
-      +--> auth.py       # verifica acesso quando necessário
-      +--> schemas/      # valida os dados recebidos
-      +--> services/     # executa a operação
-      +--> models/       # representa os dados persistidos
-      |
-      v
-Resposta JSON
+HTTP ──> routes/ ──> auth.py        (JWT e papel)
+            │
+            ├──> schemas/           (validação)
+            ├──> services/ ──> models/ ──> banco
+            │
+            └──> JSON
 ```
+
+## Autenticação
+
+- `POST /login` (matrícula e senha via SUAP), `POST /login/oauth` (identidade já sincronizada pelo frontend) e `POST /login/master` (Admin Master) devolvem um JWT HS256 de 8 horas.
+- O papel é sempre lido do banco, nunca do token.
+- Admin Master: o token tem `sub = "admin-master"`; é representado por `AdminMasterPrincipal` (papel `ADMIN`, `user_id = None`). Por isso não pode publicar nem usar a Ouvidoria.
+- Rotas internas (`/users/suap`, `/login/oauth`) exigem o cabeçalho `X-SUAP-Sync-Secret`; o cron exige `Authorization: Bearer <CRON_SECRET>`.
+
+## Banco de dados
+
+- SQLite local (`instance/db.sqlite`) ou PostgreSQL via `DATABASE_URL`.
+- Tabelas criadas com `create_all`. Não há migrações; mudar uma coluna exige recriar a tabela.
+- Datas usam `UTCDateTime`, que exige data com fuso e sempre devolve UTC.
+- Posts usam exclusão lógica (`deleted_at`/`deleted_by`) e são apagados definitivamente após 60 dias por `purge_expired_posts`.
+- Perguntas da Ouvidoria também usam `deleted_at` (oculta) e só podem ser ocultadas se estiverem `FECHADO`.
+- Constraints de PostgreSQL (`CHECK` de matrícula e de post fixado) não existem no SQLite; as mesmas regras são validadas nos services.
 
 ## Convenções
 
-- Novos endpoints devem ser adicionados ao `APIRouter` do recurso em `routes/`.
-- A validação de payloads deve ficar em `schemas/`.
-- Consultas e alterações persistentes devem ficar no serviço correspondente.
-- Novas entidades devem ser representadas em `models/` e importadas durante a criação da aplicação.
-- Datas e horários devem ser persistidos e expostos em UTC (ISO 8601 com `Z` ou `+00:00`); conversões para o fuso local ficam a cargo do cliente.
+- Endpoint novo: adicione ao router do recurso em `routes/` e registre-o em `main.py` se for um recurso novo.
+- Validação de payload em `schemas/`; regra de negócio e consultas em `services/`.
+- Endpoints que lêem o corpo com `await request.json()` não podem fazer chamadas bloqueantes; prefira `def` simples para trabalho síncrono.
+- Listagens devem ter `order_by` explícito.
+- Mensagens de erro em inglês, no formato `{"error": "..."}`.
+- Novas entidades ficam em `models/` e precisam ser importadas antes de `create_db()`.
+- Datas expostas em UTC (ISO 8601).

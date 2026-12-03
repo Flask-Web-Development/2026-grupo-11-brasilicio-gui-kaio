@@ -1,92 +1,114 @@
 # Portal de Apoio ao Estudante - Backend
 
-API REST responsável por autenticação, usuários, posts, tags, imagens e Ouvidoria. A aplicação usa FastAPI, SQLAlchemy, Pydantic e JWT.
+API REST em FastAPI com SQLAlchemy, Pydantic e JWT. Responsável por autenticação, usuários, posts, tags, imagens e Ouvidoria.
 
 ## Executar localmente
 
-Na raiz do repositório:
+Todos os comandos abaixo são executados **na raiz do repositório** (a pasta que contém `backend/` e `frontend/`).
 
 ```bash
-cd backend
-python -m venv venv
+python -m venv .venv
 ```
 
-Ative o ambiente virtual conforme o seu shell:
+Ative o ambiente virtual:
 
 ```bash
 # Windows PowerShell
-.\venv\Scripts\Activate.ps1
+.\.venv\Scripts\Activate.ps1
 
 # Windows CMD
-venv\Scripts\activate.bat
+.venv\Scripts\activate.bat
 
 # Linux/macOS
-source venv/bin/activate
+source .venv/bin/activate
 ```
 
-Instale as dependências e configure o ambiente:
+Instale as dependências e gere o `backend/.env`:
 
 ```bash
-pip install -r requirements.txt
-copy .env.example .env   # PowerShell/CMD
+pip install -r backend/requirements.txt
+python backend/create_env.py
 ```
 
-No Linux/macOS, use `cp .env.example .env`. Revise o `.env` antes de iniciar a aplicação; ele contém as chaves JWT e a URL do banco. O valor padrão usa SQLite local.
+O script cria `backend/.env` a partir de `backend/.env.example` e gera valores aleatórios para as variáveis marcadas com `generate`. Se o `.env` já existe, os segredos existentes são mantidos; para trocá-los, apague a variável do `.env` e rode o script de novo.
 
-O script cria `.env` se necessário e gera valores aleatórios para as variáveis marcadas com `generate` em `.env.example` (`SECRET_KEY`, `JWT_SECRET_KEY`, `SUAP_SYNC_SECRET` e `CRON_SECRET`):
+Edite o `backend/.env` e preencha `ADMIN_USERNAME` e `ADMIN_PASSWORD` (Admin Master). Depois copie o valor de `SUAP_SYNC_SECRET` para `frontend/.env.local`.
+
+(Opcional) Dados de teste:
+
 ```bash
-python create_env.py
-```
-Executar o script novamente gera novos valores para as variáveis marcadas; faça isso somente se quiser rotacionar os segredos.
-
-Copie o valor de `SUAP_SYNC_SECRET` do backend para `frontend/.env.local`.
-
-(Opcional) Coloque dados no banco de dados:
-```bash
-python -m backend.scripts.db_seed create
+python -m backend.scripts.db_seed create   # cria
+python -m backend.scripts.db_seed remove   # remove
 ```
 
-Se precisar remover esses dados:
-```bash
-python -m backend.scripts.db_seed remove
-```
+Os usuários do seed existem só no banco; para entrar no portal use sua conta SUAP.
 
 Inicie o servidor:
 
 ```bash
-uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000
+python -m backend
 ```
 
-A API ficará disponível em `http://127.0.0.1:8000`.
+A API fica em `http://127.0.0.1:8000` e a documentação interativa (OpenAPI) em `http://127.0.0.1:8000/docs`.
+
+## Variáveis de ambiente
+
+| Variável | Obrigatória | Descrição |
+| -------- | ----------- | --------- |
+| `JWT_SECRET_KEY` | sim | Chave do JWT; na Vercel precisa de 32+ caracteres |
+| `DATABASE_URL` | produção | `sqlite:///...` para testes; PostgreSQL em produção. Sem ela, localmente usa `instance/db.sqlite` |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | para o Admin Master | Credenciais independentes do Admin Master. Sem elas, `/login/master` responde 503 |
+| `SUAP_SYNC_SECRET` | sim | Segredo compartilhado com o frontend (`X-SUAP-Sync-Secret`) |
+| `SUAP_PUBLIC_API_URL` | não | Padrão `https://suap.ifrn.edu.br` |
+| `CORS_ORIGINS` | não | Origens permitidas, separadas por vírgula. Padrão `http://localhost:3000` |
+| `CRON_SECRET` | produção | Autoriza o expurgo diário da lixeira |
 
 ## Deploy na Vercel
 
-Crie um projeto Vercel separado para o backend usando `backend` como Root Directory. O arquivo `vercel.json` e `api/index.py` expõem a aplicação FastAPI como uma função serverless.
+1. Crie um projeto Vercel com `backend` como Root Directory. `vercel.json` e `api/index.py` expõem o FastAPI como função serverless e agendam o cron diário.
+2. Configure um banco PostgreSQL persistente em `DATABASE_URL`. Sem ele a aplicação não deve ir para produção: o SQLite em `/tmp` é apagado entre execuções.
+3. Configure as demais variáveis da tabela acima. `SUAP_SYNC_SECRET` deve ser idêntico ao do frontend.
+4. Crie as tabelas rodando uma vez `python -m backend.scripts.db_seed create` (ou apenas a criação das tabelas) apontando para o banco de produção.
 
-Para um teste temporário, é possível omitir `DATABASE_URL`: na Vercel o backend usará SQLite em `/tmp/ifpar.db`. Esse arquivo não é persistente e pode ser apagado entre execuções. Para uso real, configure `DATABASE_URL` com um banco PostgreSQL persistente.
+## API
 
-Configure também `CORS_ORIGINS` com a URL pública do frontend e mantenha `SUAP_SYNC_SECRET` idêntico ao valor configurado no projeto frontend. Configure `ADMIN_USERNAME` e `ADMIN_PASSWORD` para o login independente do Admin Master.
-Configure `CRON_SECRET` como um segredo aleatório na Vercel para autorizar o expurgo diário de posts removidos há mais de 60 dias.
+Documentação completa e sempre atualizada: `/docs`. Resumo:
 
-## Organização da API
+**Autenticação**
 
-- `POST /login`: autentica matrícula e senha diretamente no SUAP e retorna um token JWT.
-- `POST /login/master`: autentica o Admin Master usando `ADMIN_USERNAME` e `ADMIN_PASSWORD`; não cria registro em `User`.
-- `POST /login/oauth`: troca a identidade já sincronizada no callback OAuth por um JWT; exige `X-SUAP-Sync-Secret` e `user_id`.
-- O Admin Master pode acessar as operações administrativas, mas não pode publicar posts nem enviar mensagens na Ouvidoria, pois essas ações exigem autoria vinculada a um usuário SUAP.
-- O OAuth do SUAP é concluído pelo callback do frontend; `POST /users/suap` sincroniza o perfil usando `SUAP_SYNC_SECRET`.
-- Os JWTs expiram em 8 horas. O frontend os mantém em uma sessão HttpOnly criptografada e encaminha as chamadas pelo proxy `/api/backend/*`; clientes externos devem enviar `Authorization: Bearer <token>`.
-- `/users`: operações de usuários.
-- `/tags`: leitura pública e gerenciamento administrativo de tags.
-- `/posts/public`: listagem paginada de posts publicados; aceita `q` e `tag_id`.
-- `/posts/public/<slug>`: leitura pública por slug.
-- `/posts`: gerenciamento administrativo de posts; inclui lixeira, restauração e dashboard.
-- `DELETE /images/<image_id>`: exige `?confirm=true`; sem confirmação retorna o número de publicações que usam a imagem.
-- `PUT /users/<user_id>/role`: alteração administrativa de papel (não permite alterar o próprio papel).
-- `GET /maintenance/purge-expired-posts`: rotina interna da Vercel, protegida por `CRON_SECRET`.
+| Rota | Descrição |
+| ---- | --------- |
+| `POST /login` | Matrícula e senha validadas no SUAP; devolve `access_token` |
+| `POST /login/oauth` | Troca a identidade já sincronizada pelo callback OAuth por um JWT. Exige `X-SUAP-Sync-Secret` |
+| `POST /login/master` | Admin Master (`ADMIN_USERNAME`/`ADMIN_PASSWORD`) |
+| `POST /users/suap` | Sincroniza o perfil SUAP. Exige `X-SUAP-Sync-Secret` |
 
-Os endpoints e suas regras de autorização devem ser confirmados nos routers em `routes/`, que são a fonte de verdade junto à documentação OpenAPI gerada pelo FastAPI.
+O JWT expira em 8 horas e é enviado como `Authorization: Bearer <token>`. O frontend o guarda em cookie de sessão HttpOnly e o repassa pelo proxy `/api/backend/*`.
 
-## Documentação
+**Recursos**
 
-Veja [ARCHITECTURE.md](ARCHITECTURE.md) para o fluxo da aplicação, responsabilidades dos módulos e pontos de extensão.
+| Rota | Acesso |
+| ---- | ------ |
+| `GET /tags`, `GET /tags/{id}` | público |
+| `POST/PUT/DELETE /tags` | admin |
+| `GET /posts/public` (`page`, `per_page`, `q`, `tag_id`), `GET /posts/public/{slug}` | público |
+| `GET/POST /posts`, `GET/PUT/DELETE /posts/{id}`, `GET /posts/dashboard`, `GET /posts/trash`, `POST /posts/{id}/restore` | admin |
+| `GET /users`, `PUT /users/{id}/role` | admin |
+| `GET /users/{id}` | o próprio usuário ou admin |
+| `GET/POST /ombudsman/questions`, `GET/PUT/DELETE /ombudsman/questions/{id}` | logado (aluno vê só as suas; admin vê todas) |
+| `GET/POST /ombudsman/questions/{id}/messages`, `GET/PUT/DELETE /ombudsman/messages/{id}` | dono da pergunta ou admin |
+| `/images` | admin (sem upload por enquanto) |
+| `GET /maintenance/purge-expired-posts` | cron da Vercel, com `CRON_SECRET` |
+
+## Regras importantes
+
+- Respostas são JSON sem envelope. Erros vêm como `{"error": "..."}` ou `{"errors": [{"msg": "..."}]}`; alguns 403 vêm sem corpo.
+- Listagem pública: `page` começa em 1 e a resposta traz `items`, `page`, `per_page`, `total` e `has_next`. Posts fixados vêm primeiro.
+- Só post `PUBLICADO` pode ser fixado. Voltar para rascunho apaga a data de publicação.
+- `DELETE /posts/{id}` envia o post para a lixeira (`deleted_at`). `restore` o devolve como rascunho. Posts na lixeira há mais de 60 dias são apagados pelo cron.
+- `PUT /posts/{id}` troca tags e imagens inteiras quando elas são enviadas.
+- `DELETE` em uma pergunta da Ouvidoria: admin encerra (`FECHADO`); aluno oculta.
+- O Admin Master tem papel `ADMIN` mas não tem linha em `User`: não pode publicar nem usar a Ouvidoria.
+- Datas em UTC (ISO 8601).
+
+Veja [ARCHITECTURE.md](ARCHITECTURE.md) para a estrutura do código.
