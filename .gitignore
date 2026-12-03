@@ -1,2 +1,7 @@
 # hide instances by frontend/backend
 instance/*
+
+.vscode/*
+
+.venv/*
+venv/*
