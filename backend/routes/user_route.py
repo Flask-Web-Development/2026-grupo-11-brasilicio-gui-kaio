@@ -6,14 +6,12 @@ from sqlalchemy.orm import Session
 from ..schemas.user import (
     SuapUserSync,
     UserResponse,
-    UserUpdate,
     UserRoleUpdate
 )
 from ..services.user_service import (
     get_user,
     list_users,
     sync_suap_user,
-    update_user,
     update_user_role
 )
 
@@ -65,30 +63,6 @@ async def post_suap_user(request: Request, session: Session = Depends(get_db)):
         user = sync_suap_user(sync_data, session=session)
     except ValueError as error:
         return JSONResponse({"error": str(error)}, status_code=409)
-    return JSONResponse(object_user_serialize(user), status_code=200)
-
-@router.put("/{user_id}")
-async def put_user(
-    user_id: str,
-    request: Request,
-    current_user: User = Depends(get_current_user),
-    session: Session = Depends(get_db),
-):
-    if not is_authorized(user_id, current_user):
-        return Response(status_code=403)
-    try:
-        put_body = await request.json()
-        put_data = UserUpdate.model_validate(put_body)
-    except ValidationError as error:
-        return validation_error_response(error)
-    except (ValueError, UnicodeDecodeError):
-        return JSONResponse({"errors": []}, status_code=400)
-
-    user = get_user(user_id, session=session)
-    if user is None:
-        return JSONResponse({"error": "User not found"}, status_code=404)
-
-    user = update_user(user, put_data, session=session)
     return JSONResponse(object_user_serialize(user), status_code=200)
 
 @router.put("/{user_id}/role", dependencies=[Depends(require_admin)])

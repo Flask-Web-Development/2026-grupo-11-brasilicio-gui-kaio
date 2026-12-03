@@ -51,8 +51,6 @@ def object_message_serialize(message):
 def validation_error_response(error: ValidationError):
     return JSONResponse({"errors": error.errors(include_context=False)}, status_code=400)
 
-
-@router.get("/question")
 @router.get("/questions")
 def get_questions(
     current_user: CurrentPrincipal = Depends(get_current_user),
@@ -69,7 +67,6 @@ def get_questions(
         status_code=200,
     )
 
-@router.post("/question")
 @router.post("/questions")
 async def post_question(
     request: Request,
@@ -91,7 +88,6 @@ async def post_question(
     question = create_question(question_data, current_user.user_id, session)
     return JSONResponse(object_question_serialize(question), status_code=201)
 
-@router.get("/question/{question_id}")
 @router.get("/questions/{question_id}")
 def get_question_by_id(
     question_id: UUID,
@@ -105,7 +101,6 @@ def get_question_by_id(
         return Response(status_code=403)
     return JSONResponse(object_question_serialize(question), status_code=200)
 
-@router.put("/question/{question_id}")
 @router.put("/questions/{question_id}")
 async def put_question(
     question_id: UUID,
@@ -131,7 +126,6 @@ async def put_question(
         return JSONResponse({"error": str(error)}, status_code=400)
     return JSONResponse(object_question_serialize(question), status_code=200)
 
-@router.delete("/question/{question_id}")
 @router.delete("/questions/{question_id}")
 def delete_question(
     question_id: UUID,
@@ -149,7 +143,6 @@ def delete_question(
         hide_question(question, session)
     return Response(status_code=204)
 
-@router.get("/question/{question_id}/message")
 @router.get("/questions/{question_id}/messages")
 def get_question_messages(
     question_id: UUID,
@@ -171,7 +164,6 @@ def get_question_messages(
         status_code=200,
     )
 
-@router.post("/question/{question_id}/message")
 @router.post("/questions/{question_id}/messages")
 async def post_question_message(
     question_id: UUID,
@@ -204,7 +196,6 @@ async def post_question_message(
     )
     return JSONResponse(object_message_serialize(message), status_code=201)
 
-@router.get("/message/{message_id}")
 @router.get("/messages/{message_id}")
 def get_message_by_id(
     message_id: UUID,
@@ -221,7 +212,6 @@ def get_message_by_id(
         return Response(status_code=403)
     return JSONResponse(object_message_serialize(message), status_code=200)
 
-@router.put("/message/{message_id}")
 @router.put("/messages/{message_id}")
 async def put_message(
     message_id: UUID,
@@ -247,7 +237,6 @@ async def put_message(
     message = update_message(message, message_data, session)
     return JSONResponse(object_message_serialize(message), status_code=200)
 
-@router.delete("/message/{message_id}")
 @router.delete("/messages/{message_id}")
 def delete_message(
     message_id: UUID,

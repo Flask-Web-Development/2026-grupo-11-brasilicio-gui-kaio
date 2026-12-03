@@ -15,6 +15,7 @@ from ..schemas.post import (
     PostPageResponse,
     PostPublicResponse,
     PostResponse,
+    PostSummaryResponse,
     PostUpdate,
 )
 from ..services.post_service import (
@@ -83,7 +84,7 @@ def get_public_post_list(request: Request, session: Session = Depends(get_db)):
     query = request.query_params.get("q", "").strip() or None
     posts, total = get_public_posts(session, page, per_page, query, tag_id)
     response = PostPageResponse(
-        items=[PostPublicResponse.model_validate(post) for post in posts],
+        items=[PostSummaryResponse.model_validate(post) for post in posts],
         page=page,
         per_page=per_page,
         total=total,

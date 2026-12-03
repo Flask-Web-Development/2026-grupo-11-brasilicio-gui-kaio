@@ -1,8 +1,10 @@
 import os
 import secrets
 from dotenv import load_dotenv
+load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
@@ -14,7 +16,6 @@ from .auth import (
 )
 from .database import create_db, get_db
 from .models.user import User
-from .models.post_tag import post_tags
 from .routes.image_route import router as image_router
 from .routes.ombudsman_route import router as ombudsman_router
 from .routes.post_route import router as post_router
@@ -23,8 +24,6 @@ from .routes.tag_route import router as tag_router
 from .routes.user_route import router as user_router
 from .services.post_service import purge_expired_posts
 from .services.user_service import authenticate_admin_master, authenticate_suap_user
-
-load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
 app = FastAPI()
 
@@ -59,7 +58,8 @@ async def _request_json(request: Request):
 async def login(request: Request, session: Session = Depends(get_db)):
     try:
         login_request = LoginSuap.model_validate(await _request_json(request))
-        user = authenticate_suap_user(
+        user = await run_in_threadpool(
+            authenticate_suap_user,
             login_request.username,
             login_request.password.get_secret_value(),
             session=session,
@@ -150,14 +150,9 @@ def purge_expired_posts_route(
         )
     return {"purged_posts": purge_expired_posts(session=session)}
 
-
-@app.on_event("startup")
 def on_startup():
-    if os.getenv("VERCEL") and (
-        len(os.getenv("SECRET_KEY", "dev")) < 32
-        or len(os.getenv("JWT_SECRET_KEY", "super-secret")) < 32
-    ):
-        raise RuntimeError(
-            "SECRET_KEY and JWT_SECRET_KEY must contain at least 32 characters"
-        )
+    if os.getenv("VERCEL") and len(os.getenv("JWT_SECRET_KEY", "")) < 32:
+        raise RuntimeError("JWT_SECRET_KEY must contain at least 32 characters")
     create_db()
+
+on_startup()

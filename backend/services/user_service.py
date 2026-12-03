@@ -8,11 +8,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..models.user import User
-from ..schemas.user import SuapUserSync, UserCreate, UserRoleUpdate, UserUpdate
+from ..schemas.user import SuapUserSync, UserRoleUpdate
 
 
 def list_users(session: Session) -> list[User]:
-    return list(session.scalars(select(User)).all())
+    return list(session.scalars(select(User).order_by(User.name.asc())).all())
 
 
 def get_user(user_id: str, session: Session) -> User | None:
@@ -26,14 +26,6 @@ def authenticate_admin_master(username: str, password: str) -> bool:
     username_matches = secrets.compare_digest(username, expected_username)
     password_matches = secrets.compare_digest(password, expected_password)
     return username_matches and password_matches
-
-
-def create_user(data: UserCreate, session: Session) -> User:
-    user = User(**data.model_dump())
-    session.add(user)
-    session.commit()
-    return user
-
 
 def sync_suap_user(data: SuapUserSync, session: Session) -> User:
     user = session.get(User, data.user_id)
@@ -113,14 +105,6 @@ def authenticate_suap_user(
         "campus": identity.get("campus"),
     }
     return sync_suap_user(SuapUserSync.model_validate(profile), session=session)
-
-
-def update_user(user: User, data: UserUpdate, session: Session) -> User:
-    values = data.model_dump(exclude_unset=True)
-    for field, value in values.items():
-        setattr(user, field, value)
-    session.commit()
-    return user
 
 
 def update_user_role(

@@ -19,6 +19,3 @@ class Tag(Base):
     name: Mapped[str] = mapped_column(String, unique=True, nullable=False)
 
     posts: Mapped[list["Post"]] = relationship(secondary="Mapping_Post_Tag", back_populates="tags")
-
-    def get_tag_id(self) -> UUID:
-        return self.tag_id

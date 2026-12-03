@@ -1,7 +1,7 @@
-PyJWT
-sqlalchemy
-python-dotenv
-pydantic[email]
-psycopg[binary]
-fastapi[standard]
-uvicorn[standard]
+PyJWT==2.15.1
+SQLAlchemy==2.1.9
+python-dotenv==1.2.4
+pydantic[email]==2.14.4
+psycopg[binary]==3.3.9
+fastapi[standard]==0.165.0
+uvicorn[standard]==0.55.0

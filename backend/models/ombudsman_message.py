@@ -28,6 +28,3 @@ class OmbudsmanMessage(Base):
     question: Mapped["OmbudsmanQuestion"] = relationship(back_populates="messages")
 
     user: Mapped["User"] = relationship(back_populates="ombudsman_messages")
-
-    def get_ombudsman_message_id(self) -> UUID:
-        return self.ombudsman_message_id

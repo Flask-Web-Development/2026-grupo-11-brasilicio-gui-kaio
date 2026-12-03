@@ -16,20 +16,8 @@ class UserBase(BaseModel):
     course: str | None = None
     campus: str | None = None
 
-class UserCreate(UserBase):
-    '''Dados cadastrais obtidos após autenticação bem-sucedida no SUAP.'''
-
 class SuapUserSync(UserBase):
     '''Dados usados para sincronizar o cadastro local com o SUAP.'''
-
-class UserUpdate(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    name: str | None = None
-    email: EmailStr | None = None
-    photo: str | None = None
-    course: str | None = None
-    campus: str | None = None
 
 class UserRoleUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")

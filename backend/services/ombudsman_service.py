@@ -15,7 +15,7 @@ def list_questions(
     user_id: str | None = None,
     include_deleted: bool = False,
 ) -> list[OmbudsmanQuestion]:
-    statement = select(OmbudsmanQuestion)
+    statement = select(OmbudsmanQuestion).order_by(OmbudsmanQuestion.created_at.desc())
     if not include_deleted:
         statement = statement.where(OmbudsmanQuestion.deleted_at.is_(None))
     if user_id is not None:
@@ -25,7 +25,7 @@ def list_questions(
 def list_messages(
     session: Session, question_id: UUID, include_deleted: bool = False
 ) -> list[OmbudsmanMessage]:
-    statement = select(OmbudsmanMessage).where(OmbudsmanMessage.ombudsman_question_id == question_id)
+    statement = select(OmbudsmanMessage).order_by(OmbudsmanMessage.created_at.asc()).where(OmbudsmanMessage.ombudsman_question_id == question_id)
     if not include_deleted:
         statement = statement.where(OmbudsmanMessage.deleted_at.is_(None))
     return list(session.scalars(statement).all())
@@ -49,7 +49,11 @@ def create_message(
         user_id=user_id,
         **data.model_dump(),
     )
-    question.status = Status.RESPONDIDO if role == Role.ADMIN else Status.PENDENTE
+    if role == Role.ADMIN:
+        if question.status != Status.FECHADO:
+            question.status = Status.RESPONDIDO
+    else:
+        question.status = Status.PENDENTE
     session.add(message)
     session.commit()
     return message

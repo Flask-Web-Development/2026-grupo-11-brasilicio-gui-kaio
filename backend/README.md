@@ -23,16 +23,22 @@ Ative o ambiente virtual:
 source .venv/bin/activate
 ```
 
-Instale as dependências e gere o `backend/.env`:
+Instale as dependências e gere os arquivos `.env` (backend e frontend):
 
 ```bash
 pip install -r backend/requirements.txt
 python backend/create_env.py
 ```
 
-O script cria `backend/.env` a partir de `backend/.env.example` e gera valores aleatórios para as variáveis marcadas com `generate`. Se o `.env` já existe, os segredos existentes são mantidos; para trocá-los, apague a variável do `.env` e rode o script de novo.
+O `requirements.txt` fixa só as dependências diretas; o pip resolve o resto. Para atualizar uma versão, altere o número no `requirements.txt`, reinstale, teste e gere o lock de novo com `pip freeze > backend/requirements.lock.txt` (arquivo será gerado apenas para validação; apagar ele depois).
 
-Edite o `backend/.env` e preencha `ADMIN_USERNAME` e `ADMIN_PASSWORD` (Admin Master). Depois copie o valor de `SUAP_SYNC_SECRET` para `frontend/.env.local`.
+O script cria `backend/.env` (a partir de `backend/.env.example`) e também `frontend/.env.local` (a partir de `frontend/.env.example`), já com os segredos preenchidos, sem copiar e colar. Ele vale **só para desenvolvimento**.
+
+- **Backend:** as variáveis marcadas com `generate` (`JWT_SECRET_KEY`, `SUAP_SYNC_SECRET` e `CRON_SECRET`) são **regeneradas a cada execução**. As demais (`DATABASE_URL`, `ADMIN_USERNAME` etc.) são mantidas se o `.env` já existe.
+- **Frontend:** o `SUAP_SYNC_SECRET` recebe o mesmo valor do backend a cada execução. O `SESSION_SECRET` só é gerado se ainda estiver com o texto de exemplo. As outras variáveis do `.env.local` são mantidas.
+- Ao rodar de novo, reinicie backend e frontend: os tokens e as sessões antigos deixam de valer.
+
+Depois do script, preencha à mão `ADMIN_USERNAME` e `ADMIN_PASSWORD` em `backend/.env` (Admin Master) e `OAUTH2_CLIENT_ID` e `OAUTH2_CLIENT_SECRET` em `frontend/.env.local`.
 
 (Opcional) Dados de teste:
 
@@ -70,6 +76,14 @@ A API fica em `http://127.0.0.1:8000` e a documentação interativa (OpenAPI) em
 3. Configure as demais variáveis da tabela acima. `SUAP_SYNC_SECRET` deve ser idêntico ao do frontend.
 4. Crie as tabelas rodando uma vez `python -m backend.scripts.db_seed create` (ou apenas a criação das tabelas) apontando para o banco de produção.
 
+### Variáveis em produção
+
+O `create_env.py` **não vale para produção**: `.env` e `.env.local` não vão para o Git nem para a Vercel. Em produção as variáveis são cadastradas **à mão** no painel de cada projeto (Settings → Environment Variables).
+
+- Gere valores novos, sem reaproveitar os de desenvolvimento: `python -c "import secrets; print(secrets.token_urlsafe(64))"`.
+- Backend: `JWT_SECRET_KEY`, `SUAP_SYNC_SECRET`, `CRON_SECRET`, `DATABASE_URL`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` e `CORS_ORIGINS`.
+- Frontend: `SESSION_SECRET`, `SUAP_SYNC_SECRET` (o **mesmo valor** do backend), `BACKEND_API_URL`, `OAUTH2_CLIENT_ID`, `OAUTH2_CLIENT_SECRET` e `OAUTH2_REDIRECT_URI`.
+
 ## API
 
 Documentação completa e sempre atualizada: `/docs`. Resumo:
@@ -103,7 +117,7 @@ O JWT expira em 8 horas e é enviado como `Authorization: Bearer <token>`. O fro
 ## Regras importantes
 
 - Respostas são JSON sem envelope. Erros vêm como `{"error": "..."}` ou `{"errors": [{"msg": "..."}]}`; alguns 403 vêm sem corpo.
-- Listagem pública: `page` começa em 1 e a resposta traz `items`, `page`, `per_page`, `total` e `has_next`. Posts fixados vêm primeiro.
+- Listagem pública: `page` começa em 1 e a resposta traz `items`, `page`, `per_page`, `total` e `has_next`. Posts fixados vêm primeiro. Os itens são resumos: não trazem `content`, trazem `excerpt` (até 160 caracteres, sem HTML). O `content` completo só vem em `GET /posts/public/{slug}`.
 - Só post `PUBLICADO` pode ser fixado. Voltar para rascunho apaga a data de publicação.
 - `DELETE /posts/{id}` envia o post para a lixeira (`deleted_at`). `restore` o devolve como rascunho. Posts na lixeira há mais de 60 dias são apagados pelo cron.
 - `PUT /posts/{id}` troca tags e imagens inteiras quando elas são enviadas.

@@ -14,7 +14,7 @@ backend/
 ├── services/             # Regras de negócio e acesso ao banco
 ├── __main__.py           # `python -m backend` (uvicorn com reload)
 ├── auth.py               # JWT, usuário atual e verificações de permissão
-├── create_env.py         # Gera backend/.env com segredos aleatórios
+├── create_env.py         # Gera backend/.env e frontend/.env.local (só desenvolvimento)
 ├── database.py           # Engine, sessão, tipo de data UTC, create_db
 ├── main.py               # Aplicação, CORS, login e rotina de manutenção
 ├── requirements.txt
@@ -64,7 +64,7 @@ HTTP ──> routes/ ──> auth.py        (JWT e papel)
 
 - Endpoint novo: adicione ao router do recurso em `routes/` e registre-o em `main.py` se for um recurso novo.
 - Validação de payload em `schemas/`; regra de negócio e consultas em `services/`.
-- Endpoints que lêem o corpo com `await request.json()` não podem fazer chamadas bloqueantes; prefira `def` simples para trabalho síncrono.
+- Endpoints que lêem o corpo usam `async def` + `await request.json()`. Chamadas bloqueantes (como as ao SUAP) vão dentro de `await run_in_threadpool(...)`. Endpoints sem corpo podem ser `def` simples.
 - Listagens devem ter `order_by` explícito.
 - Mensagens de erro em inglês, no formato `{"error": "..."}`.
 - Novas entidades ficam em `models/` e precisam ser importadas antes de `create_db()`.

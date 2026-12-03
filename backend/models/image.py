@@ -14,6 +14,3 @@ class Image(Base):
 
     # FK com post
     post_images: Mapped[list["PostImage"]] = relationship(back_populates="image")
-
-    def get_image_id(self) -> UUID:
-        return self.image_id

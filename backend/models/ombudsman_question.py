@@ -46,6 +46,3 @@ class OmbudsmanQuestion(Base):
     messages: Mapped[list["OmbudsmanMessage"]] = relationship(back_populates="question", cascade="save-update, merge")
 
     user: Mapped["User"] = relationship(back_populates="ombudsman_questions")
-
-    def get_ombudsman_question_id(self) -> UUID:
-        return self.ombudsman_question_id

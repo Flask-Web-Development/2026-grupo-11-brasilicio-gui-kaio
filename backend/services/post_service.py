@@ -3,7 +3,7 @@ from datetime import timedelta
 
 from sqlalchemy import select, func, or_
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from ..database import utc_now
 from ..models.image import Image
@@ -12,6 +12,14 @@ from ..models.post_image import PostImage
 from ..models.tag import Tag
 from ..schemas.post_image import PostImageCreate
 from ..schemas.post import PostCreate, PostUpdate
+
+# Carrega tags, imagens e autores junto com os posts (evita uma consulta extra por post).
+PUBLIC_POST_LOAD_OPTIONS = (
+    selectinload(Post.tags),
+    selectinload(Post.post_images),
+    joinedload(Post.publisher),
+    joinedload(Post.updater),
+)
 
 def get_post(post_id: UUID, session: Session) -> Post | None:
     return session.get(Post, post_id)
@@ -41,7 +49,7 @@ def create_post(data: PostCreate, published_by: str | None, session: Session) ->
     if data.status == Status.PUBLICADO and published_by is None:
         raise ValueError("Publishing requires a persisted SUAP user")
     if slug_in_use(data.slug, session):
-        raise ValueError("Slug alread in use")
+        raise ValueError("Slug already in use")
     tags = get_tags(data.tags, session)
     post_images = get_post_images(data.images, session)
     post = Post(**data.model_dump(exclude={"tags", "images"}))
@@ -72,7 +80,7 @@ def list_deleted_posts(session: Session) -> list[Post]:
     statement = (
         select(Post)
         .where(Post.deleted_at.is_not(None))
-        .order_by(Post.published_at.desc())
+        .order_by(Post.deleted_at.desc())
     )
     return list(session.scalars(statement).all())
 
@@ -105,6 +113,7 @@ def get_public_posts(
     ) or 0
     statement = (
         select(Post)
+        .options(*PUBLIC_POST_LOAD_OPTIONS)
         .where(*conditions)
         .order_by(
             Post.is_fixed.desc(),
@@ -117,7 +126,7 @@ def get_public_posts(
     return list(session.scalars(statement).all()), total
 
 def get_public_post_by_slug(slug: str, session: Session) -> Post | None:
-    statement = select(Post).where(
+    statement = select(Post).options(*PUBLIC_POST_LOAD_OPTIONS).where(
         Post.slug == slug,
         Post.status == Status.PUBLICADO,
         Post.deleted_at.is_(None),
@@ -208,7 +217,7 @@ def update_post(
             raise ValueError(f"{field} cannot be null")
 
     if "slug" in values and slug_in_use(values["slug"], session, post.post_id):
-        raise ValueError("Slug alread in use")
+        raise ValueError("Slug already in use")
 
     next_status = values.get("status", post.status)
     next_is_fixed = values.get("is_fixed", post.is_fixed)

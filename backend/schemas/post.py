@@ -71,11 +71,26 @@ class PostPublicResponse(BaseModel):
     published_by_name: str | None = None
     updated_at: AwareDatetime | None = None
     updated_by_name: str | None = None
-    deleted_at: AwareDatetime | None = None
-    deleted_by_name: str | None = None
+
+class PostSummaryResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    post_id: UUID
+    slug: str
+    title: str
+    subtitle: str | None = None
+    excerpt: str
+    is_fixed: bool
+    status: Status
+    tags: list[TagResponse] = Field(default_factory=list)
+    post_images: list[PostImageResponse] = Field(default_factory=list)
+    published_at: AwareDatetime | None = None
+    published_by_name: str | None = None
+    updated_at: AwareDatetime | None = None
+    updated_by_name: str | None = None
 
 class PostPageResponse(BaseModel):
-    items: list[PostPublicResponse]
+    items: list[PostSummaryResponse]
     page: int
     per_page: int
     total: int

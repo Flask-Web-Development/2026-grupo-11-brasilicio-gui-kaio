@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import html
+import re
 from typing import TYPE_CHECKING
 
 from sqlalchemy import ForeignKey, Enum, Boolean, CheckConstraint, String, Text, Uuid, text
@@ -55,9 +57,6 @@ class Post(Base):
     updater: Mapped[User | None] = relationship(foreign_keys=[updated_by], back_populates="updated_posts")
     deleter: Mapped[User | None] = relationship(foreign_keys=[deleted_by], back_populates="deleted_posts")
 
-    def get_post_id(self) -> UUID:
-        return self.post_id
-
     @property
     def published_by_name(self) -> str | None:
         return self.publisher.name if self.publisher else None
@@ -69,3 +68,9 @@ class Post(Base):
     @property
     def deleted_by_name(self) -> str | None:
         return self.deleter.name if self.deleter else None
+
+    @property
+    def excerpt(self) -> str:
+        text = re.sub(r"<[^>]+>", " ", self.content or "")
+        text = " ".join(html.unescape(text).split())
+        return text if len(text) <= 160 else text[:160].rstrip() + "…"

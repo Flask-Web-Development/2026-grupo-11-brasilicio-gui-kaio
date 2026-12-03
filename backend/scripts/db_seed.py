@@ -249,8 +249,6 @@ def remove_seed_data(session):
 
     session.commit()
 
-    # Create three posts
-
 if __name__ == "__main__":
     import argparse
 

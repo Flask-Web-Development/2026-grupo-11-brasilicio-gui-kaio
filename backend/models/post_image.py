@@ -38,4 +38,3 @@ class PostImage(Base):
     image: Mapped[Image | None] = relationship(back_populates="post_images")
 
 post_image = PostImage.__table__
-post_thumbnail = post_image

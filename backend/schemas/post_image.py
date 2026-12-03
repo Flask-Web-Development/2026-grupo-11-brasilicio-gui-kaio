@@ -15,13 +15,6 @@ class PostImageBase(BaseModel):
 class PostImageCreate(PostImageBase):
     image_id: UUID
 
-class PostImageUpdate(BaseModel):
-    usage_type: UsageType | None = None
-    position: int | None = Field(default=None)
-    width: int | None = Field(default=None)
-    height: int | None = Field(default=None)
-    alt: str | None = None
-
 class PostImageResponse(PostImageBase):
     model_config = ConfigDict(from_attributes=True)
 

@@ -67,12 +67,12 @@ cd 2026-grupo-11-brasilicio-gui-kaio
 ```
 
 1. Backend (na raiz do repositório): siga o passo a passo de [backend/README.md](backend/README.md). Ele sobe em `http://127.0.0.1:8000`.
-2. Copie o `SUAP_SYNC_SECRET` gerado em `backend/.env` para `frontend/.env.local`.
+2. O `python backend/create_env.py` já preenche o `backend/.env` e o `frontend/.env.local`, incluindo o `SUAP_SYNC_SECRET` compartilhado. Falta só informar `ADMIN_USERNAME`/`ADMIN_PASSWORD` (backend) e `OAUTH2_CLIENT_ID`/`OAUTH2_CLIENT_SECRET` (frontend).
 3. Frontend: siga [frontend/README.md](frontend/README.md). Ele sobe em `http://localhost:3000`.
 
 ## Deploy
 
-Backend e frontend são dois projetos separados na Vercel (Root Directory `backend` e `frontend`). As variáveis de cada um estão nos respectivos READMEs. Em produção o backend exige um banco PostgreSQL.
+Backend e frontend são dois projetos separados na Vercel (Root Directory `backend` e `frontend`). As variáveis de cada um estão nos respectivos READMEs e são cadastradas à mão no painel da Vercel; o `create_env.py` é só para desenvolvimento. Em produção o backend exige um banco PostgreSQL.
 
 ## Decisões de projeto
 
