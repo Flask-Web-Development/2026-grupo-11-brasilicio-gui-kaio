@@ -10,7 +10,7 @@ import enum
 
 from uuid import UUID, uuid4
 
-from ..database import db, UTCDateTime, utc_now
+from ..database import Base, UTCDateTime, utc_now
 from .post_image import post_image
 from .image import Image
 from .post_image import PostImage
@@ -23,7 +23,7 @@ class Status(enum.StrEnum):
     RASCUNHO = "RASCUNHO"
     PUBLICADO = "PUBLICADO"
 
-class Post(db.Model):
+class Post(Base):
     __tablename__ = "Post"
     __table_args__ = (
         CheckConstraint("is_fixed = false OR (status = 'PUBLICADO' AND deleted_at IS NULL)", "post_fixed_check").ddl_if("postgresql"),

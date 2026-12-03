@@ -3,9 +3,9 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from uuid import UUID
 
-from ..database import db
+from ..database import Base
 
-class PostTag(db.Model):
+class PostTag(Base):
     __tablename__ = "Mapping_Post_Tag"
 
     post_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("Post.post_id", ondelete="CASCADE", onupdate="CASCADE"), primary_key=True)

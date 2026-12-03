@@ -1,13 +1,32 @@
-from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy.orm import DeclarativeBase
+import os
+from pathlib import Path
+
+from sqlalchemy.orm import DeclarativeBase, sessionmaker
 from sqlalchemy.types import TypeDecorator
-from sqlalchemy import DateTime
+from sqlalchemy import DateTime, create_engine
 from datetime import datetime, timezone
+
+database_url = os.getenv("DATABASE_URL")
+if not database_url:
+    if os.getenv("VERCEL"):
+        database_url = "sqlite:////tmp/ifpar.db"
+    else:
+        instance_directory = Path(__file__).resolve().parent.parent / "instance"
+        instance_directory.mkdir(parents=True, exist_ok=True)
+        database_url = f"sqlite:///{instance_directory / 'db.sqlite'}"
+if database_url.startswith("postgres://"):
+    database_url = database_url.replace("postgres://", "postgresql+psycopg://", 1)
+elif database_url.startswith("postgresql://"):
+    database_url = database_url.replace(
+        "postgresql://", "postgresql+psycopg://", 1
+    )
 
 class Base(DeclarativeBase):
     pass
 
-db = SQLAlchemy(model_class=Base)
+engine = create_engine(database_url)
+SessionLocal = sessionmaker(bind=engine, autoflush=False)
+
 
 class UTCDateTime(TypeDecorator[datetime]):
     impl = DateTime
@@ -36,3 +55,13 @@ class UTCDateTime(TypeDecorator[datetime]):
 
 def utc_now() -> datetime:
     return datetime.now(timezone.utc)
+
+def create_db():
+    Base.metadata.create_all(bind=engine, checkfirst=True)
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()

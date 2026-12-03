@@ -1,7 +1,5 @@
-# deixar para testes de módulo
-# apagar posteriormente quando houver endpoints
+import uvicorn
 
-from . import test_user_instance
 
 if __name__ == "__main__":
-  test_user_instance()
+    uvicorn.run("backend.main:app", host="127.0.0.1", port=8000, reload=True)

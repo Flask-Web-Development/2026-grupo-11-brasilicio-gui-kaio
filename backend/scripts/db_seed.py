@@ -2,7 +2,7 @@ from sqlalchemy import select
 from datetime import datetime, timezone
 from uuid import UUID
 
-from backend.database import db
+from backend.database import SessionLocal, create_db
 
 from backend.models.user import User, Role
 from backend.models.post import Post, Status
@@ -33,9 +33,9 @@ TEST_POST_IDS = {
 TEST_QUESTION_ID = UUID("30000000-0000-0000-0000-000000000001")
 TEST_MESSAGE_ID = UUID("40000000-0000-0000-0000-000000000001")
 
-def create_seed_data():
+def create_seed_data(session):
     # Create user estudante
-    test_student = db.session.get(User, TEST_STUDENT_ID)
+    test_student = session.get(User, TEST_STUDENT_ID)
     if test_student is None:
         test_student = User(user_id=TEST_STUDENT_ID)
     test_student.name = "Brasilicio Guilherme Kaio"
@@ -45,7 +45,7 @@ def create_seed_data():
     test_student.role = Role.STUDENT
 
     # Create user admin
-    test_admin = db.session.get(User, TEST_ADMIN_ID)
+    test_admin = session.get(User, TEST_ADMIN_ID)
     if test_admin is None:
         test_admin = User(user_id=TEST_ADMIN_ID)
     test_admin.name = "Brasilicio Guilherme Kaio ADMIN"
@@ -54,22 +54,22 @@ def create_seed_data():
     test_admin.campus = "Parnamirim"
     test_admin.role = Role.ADMIN
 
-    db.session.add_all([test_student, test_admin])
-    db.session.flush()
+    session.add_all([test_student, test_admin])
+    session.flush()
 
     # Create tags
     tags: dict[str, Tag] = {}
     for tag_name, tag_id in TEST_TAG_IDS.items():
-        tag = db.session.get(Tag, tag_id)
+        tag = session.get(Tag, tag_id)
         if tag is None:
-            tag = db.session.scalar(select(Tag).where(Tag.name == tag_name))
+            tag = session.scalar(select(Tag).where(Tag.name == tag_name))
         if tag is None:
             tag = Tag(tag_id=tag_id, name=tag_name)
         else:
             tag.name = tag_name
-        db.session.add(tag)
+        session.add(tag)
         tags[tag_name] = tag
-    db.session.flush()
+    session.flush()
 
     post_specs = [
         {
@@ -107,9 +107,9 @@ Além da diversão, o evento reforçou a importância de valorizar as tradiçõe
     ]
 
     for spec in post_specs:
-        post = db.session.get(Post, TEST_POST_IDS[spec["slug"]])
+        post = session.get(Post, TEST_POST_IDS[spec["slug"]])
         if post is None:
-            post = db.session.scalar(select(Post).where(Post.slug == spec["slug"]))
+            post = session.scalar(select(Post).where(Post.slug == spec["slug"]))
         if post is None:
             post = Post(post_id=TEST_POST_IDS[spec["slug"]], slug=spec["slug"])
         else:
@@ -127,12 +127,12 @@ Além da diversão, o evento reforçou a importância de valorizar as tradiçõe
         post.deleted_at = None
         post.deleted_by = None
         post.tags = [tags[tag_name] for tag_name in spec["tag_names"]]
-        db.session.add(post)
+        session.add(post)
 
     # Create test ombudsman question and admin response
-    question = db.session.get(OmbudsmanQuestion, TEST_QUESTION_ID)
+    question = session.get(OmbudsmanQuestion, TEST_QUESTION_ID)
     if question is None:
-        question = db.session.scalar(
+        question = session.scalar(
             select(OmbudsmanQuestion).where(
                 OmbudsmanQuestion.user_id == TEST_STUDENT_ID,
                 OmbudsmanQuestion.title == "Teste",
@@ -149,12 +149,12 @@ Além da diversão, o evento reforçou a importância de valorizar as tradiçõe
     question.type = OmbudsmanType.DUVIDA
     question.status = OmbudsmanStatus.RESPONDIDO
     question.deleted_at = None
-    db.session.add(question)
-    db.session.flush()
+    session.add(question)
+    session.flush()
 
-    message = db.session.get(OmbudsmanMessage, TEST_MESSAGE_ID)
+    message = session.get(OmbudsmanMessage, TEST_MESSAGE_ID)
     if message is None:
-        message = db.session.scalar(
+        message = session.scalar(
             select(OmbudsmanMessage).where(
                 OmbudsmanMessage.ombudsman_question_id == question.ombudsman_question_id,
                 OmbudsmanMessage.user_id == TEST_ADMIN_ID,
@@ -174,15 +174,15 @@ Além da diversão, o evento reforçou a importância de valorizar as tradiçõe
         "avisos publicados nas redes oficiais."
     )
     message.deleted_at = None
-    db.session.add(message)
+    session.add(message)
 
-    db.session.commit()
+    session.commit()
 
 
-def remove_seed_data():
+def remove_seed_data(session):
     # Remove test posts and their tag mappings
     test_posts = list(
-        db.session.scalars(
+        session.scalars(
             select(Post).where(
                 (Post.post_id.in_(list(TEST_POST_IDS.values())))
                 | (Post.slug.in_(list(TEST_POST_IDS.keys())))
@@ -191,16 +191,16 @@ def remove_seed_data():
     )
     test_post_ids = [post.post_id for post in test_posts]
     if test_post_ids:
-        db.session.execute(
+        session.execute(
             PostTag.__table__.delete().where(PostTag.post_id.in_(test_post_ids))
         )
         for post in test_posts:
-            db.session.delete(post)
-    db.session.flush()
+            session.delete(post)
+    session.flush()
 
     # Remove test ombudsman messages and question
     test_messages = list(
-        db.session.scalars(
+        session.scalars(
             select(OmbudsmanMessage).where(
                 (OmbudsmanMessage.ombudsman_message_id == TEST_MESSAGE_ID)
                 | (
@@ -211,10 +211,10 @@ def remove_seed_data():
         ).all()
     )
     for message in test_messages:
-        db.session.delete(message)
+        session.delete(message)
 
     test_questions = list(
-        db.session.scalars(
+        session.scalars(
             select(OmbudsmanQuestion).where(
                 (OmbudsmanQuestion.ombudsman_question_id == TEST_QUESTION_ID)
                 | (
@@ -225,12 +225,12 @@ def remove_seed_data():
         ).all()
     )
     for question in test_questions:
-        db.session.delete(question)
-    db.session.flush()
+        session.delete(question)
+    session.flush()
 
     # Remove only tags that do not remain attached to another post
     test_tags = list(
-        db.session.scalars(
+        session.scalars(
             select(Tag).where(
                 (Tag.tag_id.in_(list(TEST_TAG_IDS.values())))
                 | (Tag.name.in_(list(TEST_TAG_IDS.keys())))
@@ -239,21 +239,20 @@ def remove_seed_data():
     )
     for tag in test_tags:
         if not tag.posts:
-            db.session.delete(tag)
+            session.delete(tag)
 
-    test_student = db.session.get(User, TEST_STUDENT_ID)
-    test_admin = db.session.get(User, TEST_ADMIN_ID)
+    test_student = session.get(User, TEST_STUDENT_ID)
+    test_admin = session.get(User, TEST_ADMIN_ID)
     for user in (test_student, test_admin):
         if user is not None:
-            db.session.delete(user)
+            session.delete(user)
 
-    db.session.commit()
+    session.commit()
 
     # Create three posts
 
 if __name__ == "__main__":
     import argparse
-    from backend.app import app
 
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -263,10 +262,14 @@ if __name__ == "__main__":
     )
     args = parser.parse_args()
 
-    with app.app_context():
+    create_db()
+    session = SessionLocal()
+    try:
         if args.action == "create":
-            create_seed_data()
+            create_seed_data(session)
             print("Dados de teste cadastrados!")
         elif args.action == "remove":
-            remove_seed_data()
+            remove_seed_data(session)
             print("Dados de teste removidos!")
+    finally:
+        session.close()

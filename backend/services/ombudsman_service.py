@@ -1,33 +1,46 @@
 from uuid import UUID
 
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
-from ..database import db, utc_now
+from ..database import utc_now
 from ..models.ombudsman_message import OmbudsmanMessage
 from ..models.ombudsman_question import OmbudsmanQuestion, Status
 from ..models.user import Role
 from ..schemas.ombudsman_message import OmbudsmanMessageCreate, OmbudsmanMessageUpdate
 from ..schemas.ombudsman_question import OmbudsmanQuestionCreate, OmbudsmanQuestionUpdate
 
-def list_questions(user_id: str | None = None, include_deleted: bool = False) -> list[OmbudsmanQuestion]:
+def list_questions(
+    session: Session,
+    user_id: str | None = None,
+    include_deleted: bool = False,
+) -> list[OmbudsmanQuestion]:
     statement = select(OmbudsmanQuestion)
     if not include_deleted:
         statement = statement.where(OmbudsmanQuestion.deleted_at.is_(None))
     if user_id is not None:
         statement = statement.where(OmbudsmanQuestion.user_id == user_id)
-    return list(db.session.scalars(statement).all())
+    return list(session.scalars(statement).all())
 
-def list_messages(question_id: UUID, include_deleted: bool = False) -> list[OmbudsmanMessage]:
+def list_messages(
+    session: Session, question_id: UUID, include_deleted: bool = False
+) -> list[OmbudsmanMessage]:
     statement = select(OmbudsmanMessage).where(OmbudsmanMessage.ombudsman_question_id == question_id)
     if not include_deleted:
         statement = statement.where(OmbudsmanMessage.deleted_at.is_(None))
-    return list(db.session.scalars(statement).all())
+    return list(session.scalars(statement).all())
 
-def get_message(message_id: UUID) -> OmbudsmanMessage | None:
-    return db.session.get(OmbudsmanMessage, message_id)
+def get_message(message_id: UUID, session: Session) -> OmbudsmanMessage | None:
+    return session.get(OmbudsmanMessage, message_id)
 
-def create_message(data: OmbudsmanMessageCreate, question_id: UUID, user_id: str, role: Role) -> OmbudsmanMessage:
-    question = db.session.get(OmbudsmanQuestion, question_id)
+def create_message(
+    data: OmbudsmanMessageCreate,
+    question_id: UUID,
+    user_id: str,
+    role: Role,
+    session: Session,
+) -> OmbudsmanMessage:
+    question = session.get(OmbudsmanQuestion, question_id)
     if question is None or question.deleted_at is not None:
         raise ValueError("Question not found")
 
@@ -37,43 +50,49 @@ def create_message(data: OmbudsmanMessageCreate, question_id: UUID, user_id: str
         **data.model_dump(),
     )
     question.status = Status.RESPONDIDO if role == Role.ADMIN else Status.PENDENTE
-    db.session.add(message)
-    db.session.commit()
+    session.add(message)
+    session.commit()
     return message
 
-def remove_message(message: OmbudsmanMessage) -> None:
+def remove_message(message: OmbudsmanMessage, session: Session) -> None:
     message.deleted_at = utc_now()
-    db.session.commit()
+    session.commit()
     return None
 
-def update_message(message: OmbudsmanMessage, data: OmbudsmanMessageUpdate) -> OmbudsmanMessage:
+def update_message(
+    message: OmbudsmanMessage, data: OmbudsmanMessageUpdate, session: Session
+) -> OmbudsmanMessage:
     values = data.model_dump(exclude_unset=True)
 
     if "content" in values:
         message.content = values["content"]
 
-    db.session.commit()
+    session.commit()
 
     return message
 
-def get_question(question_id: UUID) -> OmbudsmanQuestion | None:
-    return db.session.get(OmbudsmanQuestion, question_id)
+def get_question(question_id: UUID, session: Session) -> OmbudsmanQuestion | None:
+    return session.get(OmbudsmanQuestion, question_id)
 
-def create_question(data: OmbudsmanQuestionCreate, user_id: str) -> OmbudsmanQuestion:
+def create_question(
+    data: OmbudsmanQuestionCreate, user_id: str, session: Session
+) -> OmbudsmanQuestion:
     question = OmbudsmanQuestion(**data.model_dump(), user_id=user_id)
 
-    db.session.add(question)
-    db.session.commit()
+    session.add(question)
+    session.commit()
 
     return question
 
-def hide_question(question: OmbudsmanQuestion) -> None:
+def hide_question(question: OmbudsmanQuestion, session: Session) -> None:
     question.status = Status.FECHADO
     question.deleted_at = utc_now()
-    db.session.commit()
+    session.commit()
     return None
 
-def update_question(question: OmbudsmanQuestion, data: OmbudsmanQuestionUpdate) -> OmbudsmanQuestion:
+def update_question(
+    question: OmbudsmanQuestion, data: OmbudsmanQuestionUpdate, session: Session
+) -> OmbudsmanQuestion:
     values = data.model_dump(exclude_unset=True)
 
     for field in ("title", "content", "type"):
@@ -87,11 +106,11 @@ def update_question(question: OmbudsmanQuestion, data: OmbudsmanQuestionUpdate) 
     if "type" in values:
         question.type = values["type"]
 
-    db.session.commit()
+    session.commit()
 
     return question
 
-def close_question(question: OmbudsmanQuestion) -> None:
+def close_question(question: OmbudsmanQuestion, session: Session) -> None:
     question.status = Status.FECHADO
-    db.session.commit()
+    session.commit()
     return None

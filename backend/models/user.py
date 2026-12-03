@@ -4,7 +4,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from datetime import datetime
 import enum
 
-from ..database import db, UTCDateTime, utc_now
+from ..database import Base, UTCDateTime, utc_now
 from .ombudsman_message import OmbudsmanMessage
 from .ombudsman_question import OmbudsmanQuestion
 from .post import Post
@@ -13,7 +13,7 @@ class Role(enum.StrEnum):
     STUDENT = "STUDENT"
     ADMIN = "ADMIN"
 
-class User(db.Model):
+class User(Base):
     __tablename__ = "User"
     __table_args__ = (
         CheckConstraint("user_id ~ '^[A-Za-z0-9]+$'", "user_check_user_id_format").ddl_if("postgresql"),
