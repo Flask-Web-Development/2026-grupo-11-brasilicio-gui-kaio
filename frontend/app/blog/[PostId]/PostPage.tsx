@@ -39,9 +39,23 @@ const longDate = (date: string | null) =>
       })
     : null;
 
-// o tipo PublicPost ainda não tem imagem: lê image_url se existir
-const imageOf = (post: PublicPost) =>
-  (post as PublicPost & { image_url?: string | null }).image_url ?? null;
+// Estilo do HTML do TipTap na página pública. O Tailwind zera listas e títulos,
+// então eles são restaurados aqui; imagens e vídeos nunca passam da largura.
+const contentClass = [
+  "[&_p]:my-4",
+  "[&_h1]:mt-8 [&_h1]:mb-3 [&_h1]:text-3xl [&_h1]:font-bold [&_h1]:text-green-950",
+  "[&_h2]:mt-8 [&_h2]:mb-3 [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-green-950",
+  "[&_h3]:mt-6 [&_h3]:mb-2 [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:text-green-950",
+  "[&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-6",
+  "[&_ol]:my-4 [&_ol]:list-decimal [&_ol]:pl-6",
+  "[&_blockquote]:my-6 [&_blockquote]:border-l-4 [&_blockquote]:border-slate-300 [&_blockquote]:pl-4 [&_blockquote]:text-slate-600",
+  "[&_a]:text-green-800 [&_a]:underline [&_a]:underline-offset-2",
+  // imagens: respeitam a largura escolhida no editor, mas nunca estouram a coluna
+  "[&_img]:inline-block [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-lg [&_img]:align-middle",
+  // vídeo do YouTube: ocupa a largura toda em 16:9 (o iframe vem com 640x360 fixo)
+  "[&_div[data-youtube-video]]:my-6",
+  "[&_iframe]:aspect-video [&_iframe]:h-auto [&_iframe]:w-full [&_iframe]:rounded-xl",
+].join(" ");
 
 // O conteúdo é HTML gerado pelo TipTap. Sanitiza antes de renderizar e só deixa
 // passar <iframe> de vídeo do YouTube (o resto dos iframes é removido).
@@ -167,7 +181,7 @@ export default function PostPage({ id }: { id?: string }) {
   const author = post.updated_by_name ?? post.published_by_name;
   const published = longDate(post.published_at);
   const edited = longDate(post.updated_at);
-  const image = imageOf(post);
+  const image = post.thumbnail_url;
 
   return (
     <div className={shell}>
@@ -267,13 +281,17 @@ export default function PostPage({ id }: { id?: string }) {
             <img
               src={image}
               alt=""
-              className="mb-8 aspect-video w-full rounded-xl object-cover"
+              className="mb-8 aspect-video w-full rounded-xl bg-slate-100 object-cover"
+              onError={(e) => {
+                // link quebrado: some com a capa em vez de mostrar o ícone de erro
+                e.currentTarget.hidden = true;
+              }}
             />
           )}
 
-          {/* content é HTML do TipTap (sanitizado). O dev front estiliza títulos, listas, citação, links e imagens. */}
+          {/* content é HTML do TipTap (sanitizado); contentClass estiliza títulos, listas, imagens e vídeos */}
           <div
-            className={`${reading.className} max-w-prose text-lg leading-8 text-slate-700 sm:text-xl sm:leading-9`}
+            className={`${reading.className} ${contentClass} max-w-prose text-lg leading-8 text-slate-700 sm:text-xl sm:leading-9`}
             dangerouslySetInnerHTML={{ __html: sanitizeContent(post.content) }}
           />
 

@@ -1,15 +1,34 @@
 from pydantic import (
     AwareDatetime,
     BaseModel,
+    BeforeValidator,
     ConfigDict,
     Field,
 )
 
+from typing import Annotated
 from uuid import UUID
 
 from ..models.post import Status
 from .post_image import PostImageCreate, PostImageResponse
 from .tag import TagResponse
+
+def clean_thumbnail_url(value: object) -> str | None:
+    """Aceita só URL http(s); string vazia vira None (remove a capa)."""
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ValueError("thumbnail_url must be a string")
+    value = value.strip()
+    if not value:
+        return None
+    if len(value) > 2048:
+        raise ValueError("thumbnail_url is too long")
+    if not value.lower().startswith(("http://", "https://")):
+        raise ValueError("thumbnail_url must start with http:// or https://")
+    return value
+
+ThumbnailUrl = Annotated[str | None, BeforeValidator(clean_thumbnail_url)]
 
 class PostBase(BaseModel):
     slug: str = Field(min_length=1)
@@ -24,6 +43,8 @@ class PostCreate(PostBase):
     status: Status = Status.RASCUNHO
     tags: list[UUID] = Field(default_factory=list)
     images: list[PostImageCreate] = Field(default_factory=list)
+    # Atalho para a capa: cria/reaproveita a Image pelo path e liga como THUMBNAIL.
+    thumbnail_url: ThumbnailUrl = None
 
 class PostUpdate(BaseModel):
     slug: str | None = Field(default=None, min_length=1)
@@ -34,6 +55,8 @@ class PostUpdate(BaseModel):
     status: Status | None = None
     tags: list[UUID] | None = None
     images: list[PostImageCreate] | None = None
+    # Enviar null ou "" remove a capa; omitir o campo mantém a atual.
+    thumbnail_url: ThumbnailUrl = None
 
 class PostResponse(PostBase):
     model_config = ConfigDict(from_attributes=True)
@@ -42,6 +65,7 @@ class PostResponse(PostBase):
     status: Status
     tags: list[TagResponse] = Field(default_factory=list)
     post_images: list[PostImageResponse] = Field(default_factory=list)
+    thumbnail_url: str | None = None
 
     published_at: AwareDatetime | None = None
     published_by: str | None = None
@@ -67,6 +91,7 @@ class PostPublicResponse(BaseModel):
     status: Status
     tags: list[TagResponse] = Field(default_factory=list)
     post_images: list[PostImageResponse] = Field(default_factory=list)
+    thumbnail_url: str | None = None
     published_at: AwareDatetime | None = None
     published_by_name: str | None = None
     updated_at: AwareDatetime | None = None
@@ -84,6 +109,7 @@ class PostSummaryResponse(BaseModel):
     status: Status
     tags: list[TagResponse] = Field(default_factory=list)
     post_images: list[PostImageResponse] = Field(default_factory=list)
+    thumbnail_url: str | None = None
     published_at: AwareDatetime | None = None
     published_by_name: str | None = None
     updated_at: AwareDatetime | None = None

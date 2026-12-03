@@ -51,6 +51,7 @@ export default function EditPostPage({ PostId }: { PostId: string }) {
             status: post.status,
             isFixed: post.is_fixed,
             tags: post.tags.map((t) => t.tag_id),
+            thumbnailUrl: post.thumbnail_url ?? "",
           },
           allTags: tags ?? post.tags,
           tagsFailed: tags === null,

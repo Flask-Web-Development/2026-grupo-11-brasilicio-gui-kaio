@@ -25,6 +25,7 @@ export type PostFormValues = {
   status: PostStatus;
   isFixed: boolean;
   tags: string[];
+  thumbnailUrl: string;
 };
 
 // corpo enviado para createPost / updatePost
@@ -37,7 +38,19 @@ export const toPayload = (v: PostFormValues) => ({
   is_fixed: v.isFixed,
   status: v.status,
   tags: v.tags,
+  // sempre enviado: "" vira null e remove a capa no backend
+  thumbnail_url: v.thumbnailUrl || null,
 });
+
+// só aceita endereço http(s) completo; devolve null se for inválido
+export function parseImageUrl(value: string): string | null {
+  try {
+    const url = new URL(value.trim());
+    return ["http:", "https:"].includes(url.protocol) ? url.href : null;
+  } catch {
+    return null;
+  }
+}
 
 const EMPTY: PostFormValues = {
   title: "",
@@ -47,6 +60,7 @@ const EMPTY: PostFormValues = {
   status: PostStatus.RASCUNHO,
   isFixed: false,
   tags: [],
+  thumbnailUrl: "",
 };
 
 const bandInput =
@@ -114,12 +128,16 @@ export default function PostForm({
   const [status, setStatus] = useState<PostStatus>(start.status);
   const [isFixed, setIsFixed] = useState(start.isFixed);
   const [selectedTags, setSelectedTags] = useState<string[]>(start.tags);
+  const [thumbnailUrl, setThumbnailUrl] = useState(start.thumbnailUrl);
+  // URL cuja imagem falhou ao carregar no preview (aviso, não bloqueia salvar)
+  const [brokenThumbnail, setBrokenThumbnail] = useState("");
   const [localError, setLocalError] = useState("");
 
   const published = status === PostStatus.PUBLICADO;
   const fixedPreview = isFixed && published;
   const revertingToDraft = start.status === PostStatus.PUBLICADO && !published;
   const formError = localError || error;
+  const thumbnailPreview = thumbnailUrl.trim() ? parseImageUrl(thumbnailUrl) : null;
 
   function changeTitle(value: string) {
     setTitle(value);
@@ -152,6 +170,14 @@ export default function PostForm({
       return;
     }
 
+    const thumbnail = thumbnailUrl.trim();
+    const parsedThumbnail = thumbnail ? parseImageUrl(thumbnail) : "";
+    if (parsedThumbnail === null) {
+      setLocalError("A URL da imagem de capa precisa começar com http:// ou https://.");
+      document.getElementById("post-thumbnail")?.focus();
+      return;
+    }
+
     if (!content.trim()) {
       setLocalError("Escreva o conteúdo da publicação.");
       editorRef.current?.commands.focus();
@@ -166,6 +192,7 @@ export default function PostForm({
       status,
       isFixed: isFixed && published,
       tags: selectedTags,
+      thumbnailUrl: parsedThumbnail,
     });
   }
 
@@ -330,6 +357,52 @@ export default function PostForm({
                   )}
                 </div>
               </fieldset>
+
+              <div className="py-4">
+                <label htmlFor="post-thumbnail" className="text-sm text-slate-500">
+                  Imagem de capa (opcional)
+                </label>
+                <input
+                  id="post-thumbnail"
+                  type="url"
+                  inputMode="url"
+                  value={thumbnailUrl}
+                  onChange={(e) => setThumbnailUrl(e.target.value)}
+                  placeholder="https://..."
+                  aria-describedby="post-thumbnail-help"
+                  className={`${ui.input} mt-2 text-sm`}
+                />
+                {thumbnailPreview && (
+                  <div className="mt-3 aspect-video w-full overflow-hidden rounded-lg border border-slate-300 bg-slate-100">
+                    {brokenThumbnail === thumbnailPreview ? (
+                      <p className="flex size-full items-center justify-center p-3 text-center text-sm text-red-700">
+                        Não foi possível carregar a imagem deste endereço.
+                      </p>
+                    ) : (
+                      <img
+                        key={thumbnailPreview}
+                        src={thumbnailPreview}
+                        alt="Prévia da imagem de capa"
+                        className="size-full object-cover"
+                        onError={() => setBrokenThumbnail(thumbnailPreview)}
+                      />
+                    )}
+                  </div>
+                )}
+                <p id="post-thumbnail-help" className="mt-2 text-sm text-slate-500">
+                  Aparece no card do blog e no topo do post. Sem capa, o card
+                  mostra só o texto.
+                </p>
+                {thumbnailUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setThumbnailUrl("")}
+                    className={`${ui.secondaryBtn} mt-3 w-full`}
+                  >
+                    Remover capa
+                  </button>
+                )}
+              </div>
 
               <div className="py-4">
                 <label htmlFor="post-slug" className="text-sm text-slate-500">

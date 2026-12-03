@@ -121,6 +121,7 @@ O JWT expira em 8 horas e é enviado como `Authorization: Bearer <token>`. O fro
 - Só post `PUBLICADO` pode ser fixado. Voltar para rascunho apaga a data de publicação.
 - `DELETE /posts/{id}` envia o post para a lixeira (`deleted_at`). `restore` o devolve como rascunho. Posts na lixeira há mais de 60 dias são apagados pelo cron.
 - `PUT /posts/{id}` troca tags e imagens inteiras quando elas são enviadas.
+- Capa do post: `POST`/`PUT /posts` aceitam `thumbnail_url` (URL http/https). A API cria ou reaproveita a `Image` com esse `path` e a liga ao post como `THUMBNAIL`. No `PUT`, mandar `null` ou `""` remove a capa e omitir o campo mantém a atual. Todas as respostas de post trazem `thumbnail_url` (ou `null`).
 - `DELETE` em uma pergunta da Ouvidoria: admin encerra (`FECHADO`); aluno oculta.
 - O Admin Master tem papel `ADMIN` mas não tem linha em `User`: não pode publicar nem usar a Ouvidoria.
 - Datas em UTC (ISO 8601).

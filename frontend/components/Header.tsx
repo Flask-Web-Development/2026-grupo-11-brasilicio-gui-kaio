@@ -17,12 +17,6 @@ import {
 
 const display = Bricolage_Grotesque({ subsets: ["latin"] });
 
-const NAV_LINKS = [
-  { label: "Início", href: "/" },
-  { label: "Posts", href: "/blog" },
-  { label: "Ouvidoria", href: "/ouvidoria" },
-];
-
 const focus =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700";
 
@@ -72,6 +66,17 @@ export default function Header() {
     }
   };
 
+  const NAV_LINKS = user?.isAdmin ? [
+    { label: "Início", href: "/" },
+    { label: "Posts", href: "/blog" },
+    { label: "Ouvidoria", href: "/ouvidoria" }, 
+    { label: "Painel", href: "/admin/dashboard" }
+  ] : [
+    { label: "Início", href: "/" },
+    { label: "Posts", href: "/blog" },
+    { label: "Ouvidoria", href: "/ouvidoria" }
+  ];
+
   return (
     <header
       className={`${display.className} relative h-full border-b border-slate-300 bg-white`}
@@ -109,7 +114,7 @@ export default function Header() {
           {/* Desktop: links + Entrar */}
           <nav
             aria-label="Principal"
-            className="hidden h-full items-center md:flex"
+            className="hidden h-full items-center lg:flex"
           >
             {NAV_LINKS.map((link) => {
               const active = isActive(pathname, link.href);
@@ -131,16 +136,10 @@ export default function Header() {
           </nav>
 
           {user ? (
-            <div className="ml-3 hidden items-center gap-3 md:flex">
-              {user.isAdmin && (
-                <Link
-                  href="/admin/dashboard"
-                  className={`text-sm font-semibold text-slate-600 hover:text-green-900 ${focus}`}
-                >
-                  Painel
-                </Link>
-              )}
-              <span className="text-sm text-slate-600">{displayName}</span>
+            <div className="hidden ml-3 items-center gap-3 lg:flex">
+              <span className="text-sm text-slate-600 bg-slate-100 px-2 py-2 rounded-full">
+                {displayName}
+              </span>
               <button
                 type="button"
                 onClick={exitAccount}
@@ -152,7 +151,7 @@ export default function Header() {
           ) : userLoaded ? (
             <Link
               href="/auth"
-              className={`ml-3 hidden items-center gap-2 rounded-full bg-green-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-green-800 md:inline-flex ${focus}`}
+              className={`ml-3 hidden items-center gap-2 rounded-full bg-green-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-green-800 lg:inline-flex ${focus}`}
             >
               <FaUserCircle className="size-5" aria-hidden />
               Entrar
@@ -165,7 +164,7 @@ export default function Header() {
             aria-controls="menu-mobile"
             aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}
             onClick={() => setMenuOpen((v) => !v)}
-            className={`inline-flex rounded-lg border border-slate-300 p-2 text-slate-700 transition-colors hover:bg-slate-100 md:hidden ${focus} ${
+            className={`inline-flex rounded-lg border border-slate-300 p-2 text-slate-700 transition-colors hover:bg-slate-100 lg:hidden ${focus} ${
               menuOpen ? "bg-slate-100" : ""
             }`}
           >
@@ -176,7 +175,7 @@ export default function Header() {
 
       {/* Menu mobile: links + Entrar */}
       {menuOpen && (
-        <div className="absolute inset-x-0 top-full border-b border-slate-300 bg-white px-4 pb-4 pt-2 md:hidden">
+        <div className="absolute inset-x-0 top-full border-b border-slate-300 bg-white px-4 pb-4 pt-2 lg:hidden">
           <nav aria-label="Principal" className="flex flex-col">
             {NAV_LINKS.map((link) => {
               const active = isActive(pathname, link.href);
@@ -204,15 +203,6 @@ export default function Header() {
                 <span className="px-3 text-sm text-slate-600">
                   {displayName}
                 </span>
-                {user.isAdmin && (
-                  <Link
-                    href="/admin/dashboard"
-                    onClick={() => setMenuOpen(false)}
-                    className={`rounded-lg px-3 py-3 text-base font-semibold text-slate-600 hover:bg-slate-100 hover:text-green-900 ${focus}`}
-                  >
-                    Painel
-                  </Link>
-                )}
                 <button
                   type="button"
                   onClick={exitAccount}

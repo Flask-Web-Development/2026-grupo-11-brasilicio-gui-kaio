@@ -77,7 +77,7 @@ Backend e frontend são dois projetos separados na Vercel (Root Directory `backe
 ## Decisões de projeto
 
 - Conteúdo dos posts: HTML gerado pelo TipTap, sanitizado antes de ser exibido.
-- Imagens: por enquanto só por URL colada no editor; não há upload.
+- Imagens: só por URL, tanto as do meio do post (editor) quanto a de capa (campo "Imagem de capa"); não há upload.
 - Autoria: o post mostra o nome de quem publicou e, se foi editado, de quem editou.
 - Slug: editável no formulário; mudar o slug quebra os links antigos.
 - Identidade: o SUAP é a fonte dos dados do usuário (nome, e-mail, foto, curso e campus são atualizados a cada login).

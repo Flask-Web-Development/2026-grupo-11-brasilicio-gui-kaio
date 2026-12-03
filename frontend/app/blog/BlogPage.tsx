@@ -12,15 +12,8 @@ import type { Tag } from "@/types/tag";
 const display = Bricolage_Grotesque({ subsets: ["latin"] });
 const reading = Source_Serif_4({ subsets: ["latin"] });
 
-const LOGO_URL =
-  "https://ead.ifrn.edu.br/portal/wp-content/uploads/2023/02/ifrn-logo.png";
-
 const POSTS_PER_PAGE = 9;
 const SEARCH_DEBOUNCE_MS = 400;
-
-// o tipo PublicPost ainda não tem imagem: lê image_url se existir
-const imageOf = (post: PostSummary) =>
-  (post as PostSummary & { image_url?: string | null }).image_url ?? null;
 
 const longDate = (date: string | null) =>
   date
@@ -240,7 +233,7 @@ export default function BlogView() {
           {posts.length > 0 && (
             <ul className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-300 bg-white">
               {posts.map((post) => {
-                const image = imageOf(post);
+                const image = post.thumbnail_url;
                 return (
                   <li key={post.post_id}>
                     <Link
@@ -251,18 +244,17 @@ export default function BlogView() {
                           : "border-transparent"
                       }`}
                     >
-                      <div className="flex aspect-video w-full items-center justify-center overflow-hidden rounded-xl bg-slate-100 sm:w-56 sm:shrink-0 sm:self-start">
-                        {image ? (
+                      {/* sem capa, o card fica só com o texto */}
+                      {image && (
+                        <div className="aspect-video w-full overflow-hidden rounded-xl bg-slate-100 sm:w-56 sm:shrink-0 sm:self-start">
                           <img
                             src={image}
                             alt=""
                             loading="lazy"
                             className="size-full object-cover"
                           />
-                        ) : (
-                          <img src={LOGO_URL} alt="" className="size-14" />
-                        )}
-                      </div>
+                        </div>
+                      )}
 
                       <div className="min-w-0 flex-1">
                         {post.is_fixed && (

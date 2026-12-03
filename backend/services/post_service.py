@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 from ..database import utc_now
 from ..models.image import Image
 from ..models.post import Post, Status
-from ..models.post_image import PostImage
+from ..models.post_image import PostImage, UsageType
 from ..models.tag import Tag
 from ..schemas.post_image import PostImageCreate
 from ..schemas.post import PostCreate, PostUpdate
@@ -16,7 +16,7 @@ from ..schemas.post import PostCreate, PostUpdate
 # Carrega tags, imagens e autores junto com os posts (evita uma consulta extra por post).
 PUBLIC_POST_LOAD_OPTIONS = (
     selectinload(Post.tags),
-    selectinload(Post.post_images),
+    selectinload(Post.post_images).joinedload(PostImage.image),
     joinedload(Post.publisher),
     joinedload(Post.updater),
 )
@@ -45,6 +45,35 @@ def get_post_images(image_data: list[PostImageCreate], session: Session) -> list
         raise ValueError("One or more images were not found")
     return [PostImage(**image.model_dump()) for image in image_data]
 
+def get_or_create_image(path: str, session: Session) -> Image:
+    # no_autoflush: a busca não deve gravar o post no meio da montagem
+    with session.no_autoflush:
+        image = session.scalar(select(Image).where(Image.path == path))
+    if image is None:
+        image = Image(path=path)
+        session.add(image)
+    return image
+
+def set_thumbnail(post: Post, url: str | None, session: Session) -> None:
+    """Define (ou remove, se url for None) a capa do post.
+
+    Reaproveita o vínculo THUMBNAIL existente em vez de apagar e criar outro,
+    para não esbarrar no índice único "um thumbnail por post" durante o flush.
+    """
+    current = next(
+        (pi for pi in post.post_images if pi.usage_type == UsageType.THUMBNAIL),
+        None,
+    )
+    if url is None:
+        if current is not None:
+            post.post_images.remove(current)
+        return
+    image = get_or_create_image(url, session)
+    if current is None:
+        post.post_images.append(PostImage(usage_type=UsageType.THUMBNAIL, image=image))
+    else:
+        current.image = image
+
 def create_post(data: PostCreate, published_by: str | None, session: Session) -> Post:
     if data.status == Status.PUBLICADO and published_by is None:
         raise ValueError("Publishing requires a persisted SUAP user")
@@ -52,14 +81,16 @@ def create_post(data: PostCreate, published_by: str | None, session: Session) ->
         raise ValueError("Slug already in use")
     tags = get_tags(data.tags, session)
     post_images = get_post_images(data.images, session)
-    post = Post(**data.model_dump(exclude={"tags", "images"}))
+    post = Post(**data.model_dump(exclude={"tags", "images", "thumbnail_url"}))
     if post.status == Status.PUBLICADO:
         post.published_at = utc_now()
         post.published_by = published_by
     post.tags = tags
     post.post_images = post_images
-
     session.add(post)
+    if data.thumbnail_url is not None:
+        set_thumbnail(post, data.thumbnail_url, session)
+
     try:
         session.commit()
     except IntegrityError as error:
@@ -249,6 +280,15 @@ def update_post(
         post.tags = get_tags(values["tags"], session)
     if "images" in values:
         post.post_images = get_post_images(data.images or [], session)
+        # grava a troca antes de mexer na capa (o índice único de THUMBNAIL
+        # quebraria se o insert do novo vínculo rodasse antes do delete do antigo)
+        try:
+            session.flush()
+        except IntegrityError as error:
+            session.rollback()
+            raise ValueError("Post violates a database constraint") from error
+    if "thumbnail_url" in values:
+        set_thumbnail(post, values["thumbnail_url"], session)
     if values:
         post.updated_by = updated_by
 

@@ -70,7 +70,7 @@ O escopo OAuth pedido ao SUAP é `identificacao email`.
 
 ## Conteúdo dos posts
 
-O editor (TipTap, `components/Tippytappy.tsx`) grava HTML. Ao exibir, o HTML é sanitizado antes de ser renderizado; nunca use `dangerouslySetInnerHTML` com conteúdo sem sanitizar. Imagens entram por URL no editor.
+O editor (TipTap, `components/Tippytappy.tsx`) grava HTML. Ao exibir, o HTML é sanitizado antes de ser renderizado; nunca use `dangerouslySetInnerHTML` com conteúdo sem sanitizar. Imagens e vídeos do YouTube entram por URL no editor e ficam dentro do HTML do post. A capa (thumbnail) é um campo separado do formulário (`thumbnail_url`): aparece no card do blog e no topo do post, e sem capa o card mostra só o texto.
 
 ## Deploy
 
