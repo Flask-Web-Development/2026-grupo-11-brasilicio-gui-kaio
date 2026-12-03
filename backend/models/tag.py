@@ -1,18 +1,21 @@
-from sqlalchemy import String
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from sqlalchemy import String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from ..database import db
+from uuid import UUID, uuid4
 
-from .post_tag import post_tags
+from ..database import Base
 
-class Tag(db.Model):
-    __tablename__ = "tags"
+if TYPE_CHECKING:
+    from .post import Post
 
-    id: Mapped[int] = mapped_column(primary_key=True)
-    name: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
-    importance: Mapped[int] = mapped_column(nullable=False)
+class Tag(Base):
+    __tablename__ = "Tag"
 
-    posts: Mapped[list["Post"]] = relationship(
-        secondary=post_tags,
-        back_populates="tags",
-    )
+    tag_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4, nullable=False)
+    name: Mapped[str] = mapped_column(String, unique=True, nullable=False)
+
+    posts: Mapped[list["Post"]] = relationship(secondary="Mapping_Post_Tag", back_populates="tags")

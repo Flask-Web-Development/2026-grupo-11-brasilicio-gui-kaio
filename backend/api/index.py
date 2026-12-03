@@ -13,6 +13,6 @@ if "backend" not in sys.modules:
     backend_package.__path__ = [str(backend_directory)]
     sys.modules["backend"] = backend_package
 
-from backend.app import app
+from backend.main import app
 
 __all__ = ["app"]

@@ -8,7 +8,7 @@ import { FaEye } from "react-icons/fa";
 import { FaEyeSlash } from "react-icons/fa";
 import { ImSpinner8 } from "react-icons/im";
 
-import { loginTraditional } from "@/lib/api/endpoints/auth";
+import { loginAdminMaster } from "@/lib/api/endpoints/auth";
 
 export default function AdminLogin() {
   const router = useRouter();
@@ -56,7 +56,7 @@ export default function AdminLogin() {
               setCarregando(true);
 
               try {
-                await loginTraditional({ username, password });
+                await loginAdminMaster({ username, password });
                 router.push("/");
               } catch {
                 setErro(
@@ -95,12 +95,6 @@ export default function AdminLogin() {
                 >
                   Senha
                 </label>
-                <Link
-                  href="#"
-                  className="text-xs font-medium text-[#0F3D2E] hover:underline"
-                >
-                  Esqueci a senha
-                </Link>
               </div>
               <div className="flex items-center gap-2 rounded-lg border border-[#ddd3bd] bg-white px-3 py-2.5 focus-within:border-[#0F3D2E] focus-within:ring-2 focus-within:ring-[#0F3D2E]/20">
                 <input

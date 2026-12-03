@@ -24,3 +24,55 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* Container da imagem redimensionável */
+[data-resize-container] {
+  position: relative;
+  display: inline-block;
+  box-sizing: border-box;
+  border: 1px dashed #16a34a;
+  border-radius: 3px;
+  line-height: 0;
+}
+
+
+/* Imagem */
+[data-resize-container] img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+}
+
+/* Alças de redimensionamento */
+[data-resize-handle] {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #16a34a;
+  box-shadow: 0 0 0 1px #15803d;
+  z-index: 20;
+  box-sizing: border-box;
+  touch-action: none;
+}
+
+/* Hover */
+[data-resize-handle]:hover {
+  background: #15803d;
+  transform: scale(1.25);
+}
+
+/* Durante o redimensionamento */
+[data-resize-state="resizing"] {
+  cursor: nwse-resize;
+}
+
+/* Evita seleção acidental */
+[data-resize-container] img {
+  -webkit-user-drag: none;
+  max-width: 100%;
+  box-sizing: border-box;
+}

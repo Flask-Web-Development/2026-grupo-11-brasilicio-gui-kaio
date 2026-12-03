@@ -9,11 +9,15 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "@types/passport": "^1.0.17",
-    "@types/passport-oauth2": "^1.8.0",
+    "@tiptap/extension-image": "^3.35.1",
+    "@tiptap/extension-text-align": "^3.35.1",
+    "@tiptap/extension-text-style": "^3.35.1",
+    "@tiptap/extension-youtube": "^3.35.1",
+    "@tiptap/pm": "^3.35.1",
+    "@tiptap/react": "^3.35.1",
+    "@tiptap/starter-kit": "^3.35.1",
+    "dompurify": "^3.5.1",
     "next": "^16.3.6",
-    "passport": "^0.7.0",
-    "passport-oauth2": "^1.8.0",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "react-icons": "^5.7.0"

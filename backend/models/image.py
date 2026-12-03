@@ -1,21 +1,16 @@
-from sqlalchemy import Integer
+from sqlalchemy import Text, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from .post_image import post_image, post_thumbnail
-from ..database import db
+from uuid import UUID, uuid4
 
-class Image(db.Model):
-    __tablename__ = "images"
+from ..database import Base
+from .post_image import PostImage
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    path: Mapped[str] = mapped_column(nullable=False)
+class Image(Base):
+    __tablename__ = "Image"
 
-    posts: Mapped[list["Post"]] = relationship(
-        secondary=post_image,
-        back_populates="images",
-    )
+    image_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4, nullable=False)
+    path: Mapped[str] = mapped_column(Text, unique=True, nullable=False)
 
-    thumbnail_post: Mapped[list["Post"]] = relationship(
-        secondary=post_thumbnail,
-        back_populates="thumbnail"
-    )
+    # FK com post
+    post_images: Mapped[list["PostImage"]] = relationship(back_populates="image")

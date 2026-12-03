@@ -1,69 +1,94 @@
-from flask import Blueprint, jsonify, request
-from flask_jwt_extended import jwt_required
-from pydantic import ValidationError
+from uuid import UUID
 
+from fastapi import APIRouter, Depends, Request, Response
+from fastapi.responses import JSONResponse
+from pydantic import ValidationError
+from sqlalchemy.orm import Session
+
+from ..auth import require_admin
+from ..database import get_db
 from ..schemas.tag import TagCreate, TagResponse, TagUpdate
 from ..services.tag_service import (
-    list_tags,
-    get_tag,
     create_tag,
+    get_tag,
+    list_tags,
     remove_tag,
-    update_tag
+    update_tag,
 )
 
-from ..auth import is_authorized, admin_required
+router = APIRouter(prefix="/tags", tags=["tags"])
 
-route_tag = Blueprint("tags", __name__, url_prefix="/tags")
 
 def object_tag_serialize(tag):
-    return TagResponse.model_validate(tag).model_dump()
+    return TagResponse.model_validate(tag).model_dump(mode="json")
 
-@route_tag.get("")
-@admin_required
-def get_tags():
-    return jsonify([object_tag_serialize(tag) for tag in list_tags()]), 200
 
-@route_tag.get("/<int:id>")
-@admin_required
-def get_tag_by_id(id: int):
-    tag = get_tag(id)
+@router.get("")
+def get_tags(session: Session = Depends(get_db)):
+    return JSONResponse(
+        [object_tag_serialize(tag) for tag in list_tags(session=session)],
+        status_code=200,
+    )
+
+
+@router.get("/{tag_id}")
+def get_tag_by_id(tag_id: UUID, session: Session = Depends(get_db)):
+    tag = get_tag(tag_id, session=session)
     if tag is None:
-        return jsonify({"error": "Tag not found"}), 404
-    return jsonify(object_tag_serialize(tag)), 200
+        return JSONResponse({"error": "Tag not found"}, status_code=404)
+    return JSONResponse(object_tag_serialize(tag), status_code=200)
 
-@route_tag.post("")
-@admin_required
-def post_tag():
+
+@router.post("", dependencies=[Depends(require_admin)])
+async def post_tag(request: Request, session: Session = Depends(get_db)):
     try:
-        post_body = request.get_json()
-        tag_data = TagCreate.model_validate(post_body)
+        tag_data = TagCreate.model_validate(await request.json())
     except ValidationError as error:
-        return jsonify({"errors": error.errors()}), 400
+        return JSONResponse(
+            {"errors": error.errors(include_context=False)},
+            status_code=400,
+        )
+    except (ValueError, UnicodeDecodeError):
+        return JSONResponse({"errors": []}, status_code=400)
 
-    tag = create_tag(tag_data)
-    return jsonify(object_tag_serialize(tag)), 201
-
-@route_tag.delete("/<int:id>")
-@admin_required
-def delete_tag(id: int):
-    tag = get_tag(id)
-    if tag is None:
-        return jsonify({"error": "Tag not found"}), 404
-    remove_tag(tag)
-    return "", 204
-
-@route_tag.put("/<int:id>")
-@admin_required
-def put_tag(id: int):
     try:
-        put_body = request.get_json()
-        tag_data = TagUpdate.model_validate(put_body)
-    except ValidationError as error:
-        return jsonify({"errors": error.errors()}), 400
+        tag = create_tag(tag_data, session=session)
+    except ValueError as error:
+        return JSONResponse({"error": str(error)}, status_code=409)
+    return JSONResponse(object_tag_serialize(tag), status_code=201)
 
-    tag = get_tag(id)
+
+@router.delete("/{tag_id}", dependencies=[Depends(require_admin)])
+def delete_tag(tag_id: UUID, session: Session = Depends(get_db)):
+    tag = get_tag(tag_id, session=session)
     if tag is None:
-        return jsonify({"error": "Tag not found"}), 404
+        return JSONResponse({"error": "Tag not found"}, status_code=404)
+    remove_tag(tag, session=session)
+    return Response(status_code=204)
 
-    tag = update_tag(tag, tag_data)
-    return jsonify(object_tag_serialize(tag)), 200
+
+@router.put("/{tag_id}", dependencies=[Depends(require_admin)])
+async def put_tag(
+    tag_id: UUID,
+    request: Request,
+    session: Session = Depends(get_db),
+):
+    try:
+        tag_data = TagUpdate.model_validate(await request.json())
+    except ValidationError as error:
+        return JSONResponse(
+            {"errors": error.errors(include_context=False)},
+            status_code=400,
+        )
+    except (ValueError, UnicodeDecodeError):
+        return JSONResponse({"errors": []}, status_code=400)
+
+    tag = get_tag(tag_id, session=session)
+    if tag is None:
+        return JSONResponse({"error": "Tag not found"}, status_code=404)
+
+    try:
+        tag = update_tag(tag, tag_data, session=session)
+    except ValueError as error:
+        return JSONResponse({"error": str(error)}, status_code=409)
+    return JSONResponse(object_tag_serialize(tag), status_code=200)

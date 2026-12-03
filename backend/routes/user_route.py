@@ -1,124 +1,91 @@
-from flask import Blueprint, jsonify, request
-from flask_jwt_extended import jwt_required, current_user
+from fastapi import APIRouter, Depends, Request, Response
+from fastapi.responses import JSONResponse
 from pydantic import ValidationError
+from sqlalchemy.orm import Session
 
 from ..schemas.user import (
-    SuapPasswordUpdate,
     SuapUserSync,
-    UserCreate,
     UserResponse,
-    UserUpdate,
+    UserRoleUpdate
 )
 from ..services.user_service import (
-    create_user,
     get_user,
     list_users,
-    remove_user,
     sync_suap_user,
-    set_user_password,
-    update_user,
+    update_user_role
 )
 
-from ..auth import is_authorized, admin_required, suap_sync_required
+from ..auth import get_current_user, is_authorized, require_admin, require_suap_sync_secret
+from ..database import get_db
+from ..models.user import User
 
-route_user = Blueprint("users", __name__, url_prefix="/users")
+router = APIRouter(prefix="/users", tags=["users"])
 
 def object_user_serialize(user):
-    return UserResponse.model_validate(user).model_dump()
+    return UserResponse.model_validate(user).model_dump(mode="json")
 
 def validation_error_response(error: ValidationError):
-    return jsonify({"errors": error.errors()}), 400
+    return JSONResponse({"errors": error.errors(include_context=False)}, status_code=400)
 
-@route_user.get("")
-@admin_required
-def get_users():
-    return jsonify([object_user_serialize(user) for user in list_users()]), 200
+@router.get("", dependencies=[Depends(require_admin)])
+def get_users(session: Session = Depends(get_db)):
+    return JSONResponse(
+        [object_user_serialize(user) for user in list_users(session=session)],
+        status_code=200,
+    )
 
-@route_user.get("/<int:id>")
-@jwt_required()
-def get_user_by_id(id: int):
-    if not is_authorized(id):
-        return "", 403
-    user = get_user(id)
+@router.get("/{user_id}")
+def get_user_by_id(
+    user_id: str,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_db),
+):
+    if not is_authorized(user_id, current_user):
+        return Response(status_code=403)
+    user = get_user(user_id, session=session)
     if user is None:
-        return jsonify({"error": "User not found"}), 404
-    return jsonify(object_user_serialize(user)), 200
+        return JSONResponse({"error": "User not found"}, status_code=404)
+    return JSONResponse(object_user_serialize(user), status_code=200)
 
-@route_user.post("")
-def post_user():
+@router.post("/suap", dependencies=[Depends(require_suap_sync_secret)])
+async def post_suap_user(request: Request, session: Session = Depends(get_db)):
     try:
-        post_body = request.get_json(silent=True)
-        user_data = UserCreate.model_validate(post_body)
+        sync_body = await request.json()
+        if isinstance(sync_body, dict) and "user_id" not in sync_body:
+            sync_body["user_id"] = sync_body.pop("username", None)
+        sync_data = SuapUserSync.model_validate(sync_body)
     except ValidationError as error:
         return validation_error_response(error)
+    except (ValueError, UnicodeDecodeError):
+        return JSONResponse({"errors": []}, status_code=400)
 
     try:
-        user = create_user(user_data)
+        user = sync_suap_user(sync_data, session=session)
     except ValueError as error:
-        return jsonify({"error": str(error)}), 409
-    return jsonify(object_user_serialize(user)), 201
+        return JSONResponse({"error": str(error)}, status_code=409)
+    return JSONResponse(object_user_serialize(user), status_code=200)
 
-@route_user.post("/suap")
-@suap_sync_required
-def post_suap_user():
+@router.put("/{user_id}/role", dependencies=[Depends(require_admin)])
+async def put_user_role(
+    user_id: str,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_db),
+):
     try:
-        sync_data = SuapUserSync.model_validate(request.get_json(silent=True))
+        role_data = UserRoleUpdate.model_validate(await request.json())
     except ValidationError as error:
         return validation_error_response(error)
+    except (ValueError, UnicodeDecodeError):
+        return JSONResponse({"errors": []}, status_code=400)
 
+    user = get_user(user_id, session=session)
+    if user is None:
+        return JSONResponse({"error": "User not found"}, status_code=404)
     try:
-        user = sync_suap_user(sync_data.username, sync_data.email)
-    except ValueError as error:
-        return jsonify({"error": str(error)}), 409
-    return jsonify(object_user_serialize(user)), 200
-
-@route_user.post("/suap/password")
-@suap_sync_required
-def post_suap_password():
-    try:
-        password_data = SuapPasswordUpdate.model_validate(
-            request.get_json(silent=True)
+        user = update_user_role(
+            user, role_data, current_user.user_id, session=session
         )
-    except ValidationError as error:
-        return validation_error_response(error)
-
-    user = get_user(password_data.user_id)
-    if user is None:
-        return jsonify({"error": "User not found"}), 404
-
-    set_user_password(user, password_data.password.get_secret_value())
-    return jsonify(object_user_serialize(user)), 200
-
-@route_user.delete("/<int:id>")
-@jwt_required()
-def delete_user(id: int):
-    if not is_authorized(id):
-        return "", 403
-    user = get_user(id)
-    if user is None:
-        return jsonify({"error": "User not found"}), 404
-    remove_user(user)
-    return "", 204
-
-@route_user.put("/<int:id>")
-@jwt_required()
-def put_user(id: int):
-    if not is_authorized(id):
-        return "", 403
-    try:
-        put_body = request.get_json(silent=True)
-        put_data = UserUpdate.model_validate(put_body)
-    except ValidationError as error:
-        return validation_error_response(error)
-
-    user = get_user(id)
-    if user is None:
-        return jsonify({"error": "User not found"}), 404
-
-    try:
-        user = update_user(user, put_data, current_user)
-    except PermissionError as error:
-        return jsonify({"error": str(error)}), 403
     except ValueError as error:
-        return jsonify({"error": str(error)}), 409
-    return jsonify(object_user_serialize(user)), 200
+        return JSONResponse({"error": str(error)}, status_code=403)
+    return JSONResponse(object_user_serialize(user), status_code=200)

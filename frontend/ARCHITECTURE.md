@@ -1,79 +1,71 @@
 # Arquitetura do frontend
 
-## Estrutura de Pastas
+## Estrutura de pastas
 
 ```text
 frontend/
-├── app/                         # Páginas e rotas da aplicação
-│   ├── admin/                   # Área administrativa
-│   ├── blog/                    # Área pública de publicações
-│   │   └── [postId]/            # Rota dinâmica de uma publicação
-│   ├── LandingPage.tsx          # Conteúdo da página inicial
-│   ├── globals.css              # Estilos globais
-│   ├── layout.tsx               # Layout raiz
-│   └── page.tsx                 # Rota inicial
-├── components/                  # Componentes compartilhados entre rotas
-├── lib/                         # Lógica reutilizável da aplicação
-│   ├── api/                     # Comunicação com o backend
-│   │   └── endpoints/           # Operações organizadas por recurso da API
-│   └── hooks/                   # Hooks reutilizáveis
-├── public/                      # Arquivos estáticos
-└── types/                       # Tipos compartilhados do frontend
+├── app/
+│   ├── page.tsx, LandingPage.tsx       # Página inicial
+│   ├── blog/                           # Lista pública e post por slug (blog/[PostId])
+│   ├── ouvidoria/                      # Ouvidoria do usuário (lista e conversa)
+│   ├── auth/                           # Login, início do OAuth (suap/) e callback/
+│   ├── admin/                          # Login do Admin Master e painel
+│   │   └── dashboard/                  # posts, newpost, edit, trash, tags, users, ouvidoria
+│   ├── api/
+│   │   ├── auth/                       # traditional, admin-master, current-user, logout
+│   │   └── backend/[...path]/          # Proxy para o backend FastAPI
+│   ├── globals.css
+│   └── layout.tsx
+├── components/
+│   ├── Header.tsx                      # Cabeçalho com navegação, entrar e sair
+│   ├── Tippytappy.tsx                  # Editor de texto (TipTap)
+│   ├── admin/                          # AdminShell (layout do painel) e PostForm
+│   └── ombudsman/labels.tsx            # Rótulos de tipo e status da Ouvidoria
+├── lib/
+│   ├── api/
+│   │   ├── client.ts                   # apiFetch, internalFetch e ApiError
+│   │   └── endpoints/                  # Uma função por rota, agrupadas por recurso
+│   ├── auth/                           # Sessão (cookie) e configuração do SUAP
+│   ├── server/backend.ts               # fetch ao backend (somente servidor)
+│   └── slug.ts
+├── types/                              # Tipos que espelham os schemas do backend
+├── proxy.ts                            # Guarda das rotas protegidas
+└── public/
 ```
 
-## Aliases
+Cada rota de `app/` tem um `page.tsx` fino (cabeçalho e layout) que renderiza um componente de tela (`*Page.tsx`) ao lado dele.
 
-| Alias | Caminho | Descrição |
-| ----- | ------- | --------- |
-| `@/*` | `./*` | Acesso a arquivos do diretório raiz do frontend |
-
-## Módulos
-
-### `app/`
-
-É o módulo de rotas do Next.js e usa o App Router. As pastas `admin/`, `blog/` e `blog/[postId]/` representam as áreas e rotas atuais da aplicação. `layout.tsx` define a estrutura global e `page.tsx` é a entrada da página inicial.
-
-### `components/`
-
-Contém componentes reutilizáveis entre diferentes rotas. Atualmente, o principal componente compartilhado é o cabeçalho da aplicação.
-
-### `lib/api/`
-
-É a fronteira de comunicação com a API Flask. O cliente HTTP, a configuração da URL base e os endpoints de posts, tags e usuários ficam organizados neste módulo.
-
-### `lib/hooks/`
-
-Agrupa hooks reutilizáveis para comportamentos como carregamento e controle do estado de requisições.
-
-### `types/`
-
-Define os tipos TypeScript usados pela interface e pelos dados trocados com o backend.
-
-### `public/`
-
-Armazena arquivos estáticos utilizados pela interface.
-
-## Fluxo atual de dados
+## Fluxo de dados
 
 ```text
-Página em app/
-      |
-      v
-Componentes da página
-      |
-      +--> lib/hooks/             controla comportamentos reutilizáveis
-      +--> lib/api/endpoints/     escolhe a operação da API
-      +--> lib/api/               envia a requisição
-      |
-      v
-Backend Flask
+Tela (*Page.tsx)
+   │  chama
+   ▼
+lib/api/endpoints/*  ──>  apiFetch (client.ts)
+                              │  fetch /api/backend/<rota>
+                              ▼
+                  app/api/backend/[...path]/route.ts
+                     │  lê a sessão (lib/auth/session.ts)
+                     │  adiciona Authorization: Bearer <JWT>
+                     ▼
+                  lib/server/backend.ts  ──>  Backend FastAPI
 ```
+
+## Autenticação e sessão
+
+- `lib/auth/session.ts` cria, lê e apaga o cookie `ifpar_session` (HttpOnly, AES-256-GCM, 8 horas) com o JWT do backend, o papel e o nome.
+- `lib/auth/suap.ts` guarda as URLs e o escopo do OAuth do SUAP.
+- `app/auth/suap` inicia o OAuth (state em cookie) e `app/auth/callback` conclui: troca o código, lê o perfil, chama `POST /users/suap` e `POST /login/oauth` no backend e cria a sessão.
+- `app/api/auth/traditional` e `app/api/auth/admin-master` criam a sessão pelos outros dois logins.
+- `app/api/auth/current-user` (GET) informa à interface quem está logado, sem expor o token; `app/api/auth/logout` (POST) apaga a sessão.
+- `proxy.ts` redireciona para `/auth` quem não tem sessão nas rotas protegidas e quem não é admin em `/admin/dashboard/**`. A autorização real é sempre do backend.
 
 ## Convenções
 
-- Rotas devem permanecer em `app/`, seguindo a convenção do App Router.
-- Componentes específicos devem ficar próximos da rota que os utiliza.
-- Componentes compartilhados devem ficar em `components/`.
-- O acesso ao backend deve ficar em `lib/api/`.
-- Tipos compartilhados devem ficar em `types/` e seguem o seu respectivo model no backend.
-- A árvore deve ser atualizada quando novos módulos forem incorporados ao projeto.
+- Rotas ficam em `app/`; componentes usados só por uma rota ficam ao lado dela; compartilhados ficam em `components/`.
+- Chamadas ao backend passam por `lib/api/endpoints/`; telas não usam `fetch` direto.
+- Tipos em `types/` devem acompanhar os schemas do backend.
+- `lib/server/` só pode ser importado por código executado no servidor.
+- Segredos nunca em variáveis `NEXT_PUBLIC_*`.
+- Conteúdo HTML de posts só é renderizado depois de sanitizado.
+- Atualize esta árvore quando criar ou remover módulos.
