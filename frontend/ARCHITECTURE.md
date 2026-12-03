@@ -30,7 +30,6 @@ frontend/
 │   └── slug.ts
 ├── types/                              # Tipos que espelham os schemas do backend
 ├── proxy.ts                            # Guarda das rotas protegidas
-├── create_env.ts                       # Gera .env.local
 └── public/
 ```
 

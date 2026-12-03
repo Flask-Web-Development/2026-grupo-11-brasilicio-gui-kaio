@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
 
 // Devolve só o que a interface precisa saber (nunca o accessToken).
-export async function GETCurretUser() {
+export async function GET() {
   const session = await getSession();
 
   if (!session)

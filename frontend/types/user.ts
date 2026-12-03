@@ -14,10 +14,6 @@ export type User = {
   joined_at: string;
 };
 
-export type UserUpdate = Partial<
-  Pick<User, "name" | "email" | "photo" | "course" | "campus">
->;
-
 export type UserRoleUpdate = {
   role: UserRole;
 };

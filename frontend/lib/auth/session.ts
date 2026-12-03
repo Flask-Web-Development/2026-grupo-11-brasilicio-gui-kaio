@@ -2,9 +2,7 @@ import {
   createCipheriv,
   createDecipheriv,
   createHash,
-  createHmac,
   randomBytes,
-  timingSafeEqual,
 } from "node:crypto";
 import { cookies } from "next/headers";
 
@@ -19,7 +17,6 @@ export type AuthSession = {
   name?: string;
   isAdmin: boolean;
   isAdminMaster?: boolean;
-  needsPasswordSetup?: boolean;
   expiresAt: number;
 };
 
@@ -43,12 +40,6 @@ function getSessionSecret() {
   return secret;
 }
 
-function sign(value: string) {
-  return createHmac("sha256", getSessionSecret())
-    .update(value)
-    .digest("base64url");
-}
-
 function getEncryptionKey() {
   return createHash("sha256").update(getSessionSecret()).digest();
 }
@@ -69,7 +60,7 @@ function encode(session: AuthSession) {
   ].join(".");
 }
 
-function decode(value: string): AuthSession | null {
+export function decode(value: string): AuthSession | null {
   const parts = value.split(".");
   if (parts[0] === "v2" && parts.length === 4) {
     try {
@@ -89,20 +80,7 @@ function decode(value: string): AuthSession | null {
     }
   }
 
-  const [payload, signature] = value.split(".");
-  if (!payload || !signature) return null;
-
-  const expected = sign(payload);
-  const actualBuffer = Buffer.from(signature);
-  const expectedBuffer = Buffer.from(expected);
-  if (
-    actualBuffer.length !== expectedBuffer.length ||
-    !timingSafeEqual(actualBuffer, expectedBuffer)
-  ) {
-    return null;
-  }
-
-  return parseSession(Buffer.from(payload, "base64url").toString("utf8"));
+  return null;
 }
 
 function parseSession(payload: string): AuthSession | null {

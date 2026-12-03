@@ -9,12 +9,10 @@ Pré-requisitos: Node.js 20+ e o backend rodando (veja [../backend/README.md](..
 ```bash
 cd frontend
 npm install
-npm run create-env
 ```
 
-`npm run create-env` cria `.env.local` a partir de `.env.example` e gera o `SESSION_SECRET`. Se o `.env.local` já existe, o segredo é mantido. Depois edite o `.env.local`:
+As variáveis ficam em `frontend/.env.local`. Quem cria esse arquivo é o `python backend/create_env.py` (veja o [README do backend](../backend/README.md)): ele já preenche o `SUAP_SYNC_SECRET` (igual ao do backend) e o `SESSION_SECRET`. Rode-o antes de subir o frontend. Depois edite o `.env.local`:
 
-- `SUAP_SYNC_SECRET`: copie de `backend/.env`. Não gere outro valor.
 - `OAUTH2_CLIENT_ID` e `OAUTH2_CLIENT_SECRET`: credenciais da sua aplicação no SUAP.
 - `BACKEND_API_URL`: `http://127.0.0.1:8000` em desenvolvimento.
 
@@ -77,7 +75,7 @@ O editor (TipTap, `components/Tippytappy.tsx`) grava HTML. Ao exibir, o HTML é 
 ## Deploy
 
 1. Crie um projeto Vercel com `frontend` como Root Directory.
-2. Configure as variáveis da tabela acima.
+2. Configure as variáveis da tabela acima **à mão** no painel da Vercel (Settings → Environment Variables). O `create_env.py` só vale para desenvolvimento. Use valores novos; `SUAP_SYNC_SECRET` deve ser idêntico ao do backend.
 3. Cadastre no SUAP a mesma `OAUTH2_REDIRECT_URI`.
 4. Confirme que `CORS_ORIGINS` e `SUAP_SYNC_SECRET` do backend correspondem a este projeto.
 

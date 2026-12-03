@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound, useParams } from "next/navigation";
 import { Bricolage_Grotesque, Source_Serif_4 } from "next/font/google";
 import { FiChevronLeft } from "react-icons/fi";
+import DOMPurify from "dompurify";
 
 import { getPublicPost } from "@/lib/api/endpoints/posts";
 import type { PublicPost } from "@/types/post";
@@ -42,9 +43,35 @@ const longDate = (date: string | null) =>
 const imageOf = (post: PublicPost) =>
   (post as PublicPost & { image_url?: string | null }).image_url ?? null;
 
+// O conteúdo é HTML gerado pelo TipTap. Sanitiza antes de renderizar e só deixa
+// passar <iframe> de vídeo do YouTube (o resto dos iframes é removido).
+let youtubeHookAdded = false;
+function sanitizeContent(html: string) {
+  if (!youtubeHookAdded) {
+    DOMPurify.addHook("afterSanitizeAttributes", (node: Node) => {
+      if (
+        node instanceof HTMLIFrameElement &&
+        !/^https:\/\/(www\.)?youtube(-nocookie)?\.com\/embed\//.test(
+          node.getAttribute("src") ?? "",
+        )
+      ) {
+        node.remove();
+      }
+    });
+    youtubeHookAdded = true;
+  }
+  return DOMPurify.sanitize(html, {
+    ADD_TAGS: ["iframe"],
+    ADD_ATTR: ["allow", "allowfullscreen", "frameborder"],
+  });
+}
+
 function PostSkeleton() {
   return (
-    <div className={`${shell} animate-pulse motion-reduce:animate-none`} role="status">
+    <div
+      className={`${shell} animate-pulse motion-reduce:animate-none`}
+      role="status"
+    >
       <span className="sr-only">Carregando publicação</span>
 
       <div className="bg-green-950">
@@ -73,7 +100,11 @@ function PostSkeleton() {
 
 // "id" agora recebe o SLUG da URL. Se o page.tsx não passar nada, lê da rota.
 export default function PostPage({ id }: { id?: string }) {
-  const params = useParams<{ slug?: string; postId?: string; PostId?: string }>();
+  const params = useParams<{
+    slug?: string;
+    postId?: string;
+    PostId?: string;
+  }>();
   const slug = id ?? params.slug ?? params.postId ?? params.PostId ?? "";
 
   const [post, setPost] = useState<PublicPost | null>(null);
@@ -146,7 +177,7 @@ export default function PostPage({ id }: { id?: string }) {
             href="/blog"
             className="inline-flex items-center place-content-center gap-2 rounded-full border border-green-100/40 bg-green-900 px-4 py-2 text-sm font-semibold text-white transition-colors hover:border-green-100 hover:bg-green-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
           >
-            <FiChevronLeft size={20}/> 
+            <FiChevronLeft size={20} />
             Voltar para publicações
           </Link>
 
@@ -193,7 +224,9 @@ export default function PostPage({ id }: { id?: string }) {
               <dt className="text-sm text-slate-500">Publicado em</dt>
               <dd className="mt-1 font-semibold text-green-950">
                 {published ? (
-                  <time dateTime={post.published_at ?? undefined}>{published}</time>
+                  <time dateTime={post.published_at ?? undefined}>
+                    {published}
+                  </time>
                 ) : (
                   "Data não informada"
                 )}
@@ -238,12 +271,11 @@ export default function PostPage({ id }: { id?: string }) {
             />
           )}
 
-          {/* content sem formatação: é aqui que entra o HTML do TipTap depois */}
+          {/* content é HTML do TipTap (sanitizado). O dev front estiliza títulos, listas, citação, links e imagens. */}
           <div
-            className={`${reading.className} max-w-prose whitespace-pre-line text-lg leading-8 text-slate-700 sm:text-xl sm:leading-9`}
-          >
-            {post.content}
-          </div>
+            className={`${reading.className} max-w-prose text-lg leading-8 text-slate-700 sm:text-xl sm:leading-9`}
+            dangerouslySetInnerHTML={{ __html: sanitizeContent(post.content) }}
+          />
 
           <div className="mt-10 border-t border-slate-200 pt-6">
             <Link href="/blog" className={`inline-flex ${secondaryButton}`}>

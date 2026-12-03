@@ -7,6 +7,7 @@ type BackendUser = {
   username?: unknown;
   user_id?: unknown;
   email?: unknown;
+  name?: unknown;
   role?: unknown;
 };
 
@@ -97,6 +98,7 @@ export async function POST(request: Request) {
     email: typeof user.email === "string" ? user.email : undefined,
     isAdmin: user.role === "ADMIN",
     isAdminMaster: false,
+    name: typeof user.name === "string" ? user.name : undefined,
   });
   return NextResponse.json({ ok: true });
 }

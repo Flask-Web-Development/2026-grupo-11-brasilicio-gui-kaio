@@ -6,7 +6,7 @@ import { Bricolage_Grotesque, Source_Serif_4 } from "next/font/google";
 
 import { getPublicPosts } from "@/lib/api/endpoints/posts";
 import { getTags } from "@/lib/api/endpoints/tags";
-import type { PublicPost } from "@/types/post";
+import type { PostSummary } from "@/types/post";
 import type { Tag } from "@/types/tag";
 
 const display = Bricolage_Grotesque({ subsets: ["latin"] });
@@ -19,8 +19,8 @@ const POSTS_PER_PAGE = 9;
 const SEARCH_DEBOUNCE_MS = 400;
 
 // o tipo PublicPost ainda não tem imagem: lê image_url se existir
-const imageOf = (post: PublicPost) =>
-  (post as PublicPost & { image_url?: string | null }).image_url ?? null;
+const imageOf = (post: PostSummary) =>
+  (post as PostSummary & { image_url?: string | null }).image_url ?? null;
 
 const longDate = (date: string | null) =>
   date
@@ -42,7 +42,7 @@ const chipClass = (active: boolean) =>
   }`;
 
 export default function BlogView() {
-  const [posts, setPosts] = useState<PublicPost[]>([]);
+  const [posts, setPosts] = useState<PostSummary[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
   const [total, setTotal] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -113,7 +113,7 @@ export default function BlogView() {
         }
       }
     },
-    [q, tagId]
+    [q, tagId],
   );
 
   // Carga inicial e sempre que busca/tag mudam. O requestRef já protege do
@@ -145,7 +145,7 @@ export default function BlogView() {
           load(false);
         }
       },
-      { root: null, rootMargin: "300px", threshold: 0 }
+      { root: null, rootMargin: "300px", threshold: 0 },
     );
 
     observer.observe(self);
@@ -246,7 +246,9 @@ export default function BlogView() {
                     <Link
                       href={`/blog/${encodeURIComponent(post.slug)}`}
                       className={`group flex flex-col gap-4 border-l-4 p-5 transition-colors hover:bg-slate-50 focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-green-700 sm:flex-row sm:gap-6 sm:p-6 ${
-                        post.is_fixed ? "border-amber-400" : "border-transparent"
+                        post.is_fixed
+                          ? "border-amber-400"
+                          : "border-transparent"
                       }`}
                     >
                       <div className="flex aspect-video w-full items-center justify-center overflow-hidden rounded-xl bg-slate-100 sm:w-56 sm:shrink-0 sm:self-start">
@@ -276,11 +278,14 @@ export default function BlogView() {
                         <p
                           className={`${reading.className} mt-2 line-clamp-2 max-w-prose text-lg leading-relaxed text-slate-600`}
                         >
-                          {post.subtitle || post.content}
+                          {post.subtitle || post.excerpt}
                         </p>
 
                         {post.tags.length > 0 && (
-                          <ul className="mt-3 flex flex-wrap gap-2" aria-label="Tags">
+                          <ul
+                            className="mt-3 flex flex-wrap gap-2"
+                            aria-label="Tags"
+                          >
                             {post.tags.map((t) => {
                               const active = tagId === String(t.tag_id);
                               return (

@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { getPublicPosts } from "@/lib/api/endpoints/posts";
 import { getTags } from "@/lib/api/endpoints/tags";
-import type { PublicPost } from "@/types/post";
+import type { PostSummary } from "@/types/post";
 import type { Tag } from "@/types/tag";
 
 const PER_PAGE = 9;
@@ -20,7 +20,7 @@ const fmt = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString("pt-BR") : "-";
 
 export default function BlogPageCopia() {
-  const [posts, setPosts] = useState<PublicPost[]>([]);
+  const [posts, setPosts] = useState<PostSummary[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
   const [total, setTotal] = useState<number | null>(null);
   const [nextPage, setNextPage] = useState(1);
@@ -109,7 +109,7 @@ export default function BlogPageCopia() {
 
           <p>tags: {p.tags.map((t) => t.name).join(", ") || "-"}</p>
 
-          <p>resumo (conteúdo cru): {p.content.slice(0, 120)}</p>
+          <p>resumo: {p.excerpt}</p>
           <hr />
         </div>
       ))}

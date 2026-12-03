@@ -87,12 +87,26 @@ export type PublicPost = Pick<
   | "published_by_name"
   | "updated_at"
   | "updated_by_name"
-  | "deleted_at"
-  | "deleted_by_name"
 >;
 
+export type PostSummary = {
+  post_id: string;
+  slug: string;
+  title: string;
+  subtitle: string | null;
+  excerpt: string;
+  is_fixed: boolean;
+  status: PostStatus;
+  tags: Tag[];
+  post_images: PostImage[];
+  published_at: string | null;
+  published_by_name: string | null;
+  updated_at: string | null;
+  updated_by_name: string | null;
+};
+
 export type PostPage = {
-  items: PublicPost[];
+  items: PostSummary[];
   page: number;
   per_page: number;
   total: number;

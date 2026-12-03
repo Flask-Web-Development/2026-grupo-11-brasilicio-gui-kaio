@@ -28,7 +28,7 @@ export type CurrentUser = {
 
 // Quem está logado (lê a sessão no servidor) - null se não houver sessão.
 export async function getCurrentUser(): Promise<CurrentUser | null> {
-  const response = await fetch("/api/auth/me");
+  const response = await fetch("/api/auth/current-user");
   if (!response.ok) return null;
   return (await response.json()) as CurrentUser;
 }

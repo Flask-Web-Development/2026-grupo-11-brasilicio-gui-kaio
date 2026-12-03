@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createSession } from "@/lib/auth/session";
-import { getSuapStrategy } from "@/lib/auth/passport";
+import { exchangeCode, loadProfile } from "@/lib/auth/suap";
 
 import { fetchBackend } from "@/lib/server/backend";
 
@@ -32,13 +32,11 @@ export async function GET(request: Request) {
   }
   if (!code) return errorResponse("Authorization code is missing");
 
-  let stage = "strategy";
+  let stage = "token";
   try {
-    const strategy = getSuapStrategy();
-    stage = "token";
-    const accessToken = await strategy.exchangeCode(code);
+    const accessToken = await exchangeCode(code);
     stage = "profile";
-    const identity = await strategy.loadProfile(accessToken);
+    const identity = await loadProfile(accessToken);
     const subject =
       stringValue(identity.identificacao) ??
       stringValue(identity.matricula) ??
@@ -118,12 +116,6 @@ export async function GET(request: Request) {
       name,
       isAdmin: user.role === "ADMIN",
       isAdminMaster: false,
-    });
-    console.info("[SUAP] authenticated user", {
-      id: user.id,
-      username: persistedUsername,
-      email: stringValue(user.email) ?? email,
-      role: user.role,
     });
     return NextResponse.redirect(new URL("/", request.url));
   } catch (error) {

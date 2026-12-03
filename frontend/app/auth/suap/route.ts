@@ -1,14 +1,14 @@
 import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { getSuapStrategy } from "@/lib/auth/passport";
+import { buildAuthorizationUrl } from "@/lib/auth/suap";
 
 const STATE_COOKIE = "suap_oauth_state";
 
 export async function GET(request: Request) {
   try {
     const state = randomBytes(32).toString("base64url");
-    const authorizationUrl = getSuapStrategy().buildAuthorizationUrl(state);
+    const authorizationUrl = buildAuthorizationUrl(state);
 
     (await cookies()).set(STATE_COOKIE, state, {
       httpOnly: true,
