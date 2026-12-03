@@ -17,6 +17,7 @@ from .post_image import post_image
 from .image import Image
 from .post_image import PostImage
 from .tag import Tag
+from .post_tag import PostTag 
 
 if TYPE_CHECKING:
     from .user import User
