@@ -6,7 +6,6 @@ load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from .auth import (
@@ -47,24 +46,16 @@ app.include_router(post_router)
 app.include_router(ombudsman_router)
 
 
-async def _request_json(request: Request):
-    try:
-        return await request.json()
-    except (ValueError, UnicodeDecodeError):
-        return None
-
-
 @app.post("/login")
-async def login(request: Request, session: Session = Depends(get_db)):
+async def login(login_request: LoginSuap, session: Session = Depends(get_db)):
     try:
-        login_request = LoginSuap.model_validate(await _request_json(request))
         user = await run_in_threadpool(
             authenticate_suap_user,
             login_request.username,
             login_request.password.get_secret_value(),
             session=session,
         )
-    except (ValueError, ValidationError):
+    except ValueError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Wrong username or password",
@@ -76,18 +67,10 @@ async def login(request: Request, session: Session = Depends(get_db)):
 
 @app.post("/login/oauth")
 async def login_suap_oauth(
-    request: Request,
+    login_request: SuapOAuthLogin,
     _: None = Depends(require_suap_sync_secret),
     session: Session = Depends(get_db),
 ):
-    try:
-        login_request = SuapOAuthLogin.model_validate(await _request_json(request))
-    except ValidationError as error:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail={"errors": error.errors(include_context=False)},
-        ) from error
-
     user = session.get(User, login_request.user_id)
     if user is None:
         raise HTTPException(
@@ -99,15 +82,7 @@ async def login_suap_oauth(
 
 
 @app.post("/login/master")
-async def login_admin_master(request: Request):
-    try:
-        login_request = LoginMaster.model_validate(await _request_json(request))
-    except ValidationError as error:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail={"errors": error.errors(include_context=False)},
-        ) from error
-
+async def login_admin_master(login_request: LoginMaster):
     try:
         authenticated = authenticate_admin_master(
             login_request.username,

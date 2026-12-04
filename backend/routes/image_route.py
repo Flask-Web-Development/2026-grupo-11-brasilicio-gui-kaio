@@ -1,8 +1,7 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Response
 from fastapi.responses import JSONResponse
-from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from ..auth import require_admin
@@ -37,16 +36,7 @@ def get_image_by_id(image_id: UUID, session: Session = Depends(get_db)):
     return JSONResponse(object_image_serialize(image), status_code=200)
 
 @router.post("", dependencies=[Depends(require_admin)])
-async def post_image(request: Request, session: Session = Depends(get_db)):
-    try:
-        image_data = ImageCreate.model_validate(await request.json())
-    except ValidationError as error:
-        return JSONResponse(
-            {"errors": error.errors(include_context=False)}, status_code=400
-        )
-    except (ValueError, UnicodeDecodeError):
-        return JSONResponse({"errors": []}, status_code=400)
-
+def post_image(image_data: ImageCreate, session: Session = Depends(get_db)):
     try:
         image = create_image(image_data, session=session)
     except ValueError as error:
@@ -54,20 +44,11 @@ async def post_image(request: Request, session: Session = Depends(get_db)):
     return JSONResponse(object_image_serialize(image), status_code=201)
 
 @router.put("/{image_id}", dependencies=[Depends(require_admin)])
-async def put_image(
+def put_image(
     image_id: UUID,
-    request: Request,
+    image_data: ImageUpdate,
     session: Session = Depends(get_db),
 ):
-    try:
-        image_data = ImageUpdate.model_validate(await request.json())
-    except ValidationError as error:
-        return JSONResponse(
-            {"errors": error.errors(include_context=False)}, status_code=400
-        )
-    except (ValueError, UnicodeDecodeError):
-        return JSONResponse({"errors": []}, status_code=400)
-
     image = get_image(image_id, session=session)
     if image is None:
         return JSONResponse({"error": "Image not found"}, status_code=404)
@@ -80,14 +61,14 @@ async def put_image(
 @router.delete("/{image_id}", dependencies=[Depends(require_admin)])
 def delete_image(
     image_id: UUID,
-    request: Request,
+    confirm: bool = False,
     session: Session = Depends(get_db),
 ):
     image = get_image(image_id, session=session)
     if image is None:
         return JSONResponse({"error": "Image not found"}, status_code=404)
     usage_count = get_image_post_count(image_id, session=session)
-    if request.query_params.get("confirm", "").lower() != "true":
+    if not confirm:
         return JSONResponse(
             {
                 "error": "Confirmation required",

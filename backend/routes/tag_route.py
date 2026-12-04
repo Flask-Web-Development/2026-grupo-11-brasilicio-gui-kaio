@@ -1,8 +1,7 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Response
 from fastapi.responses import JSONResponse
-from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from ..auth import require_admin
@@ -40,17 +39,7 @@ def get_tag_by_id(tag_id: UUID, session: Session = Depends(get_db)):
 
 
 @router.post("", dependencies=[Depends(require_admin)])
-async def post_tag(request: Request, session: Session = Depends(get_db)):
-    try:
-        tag_data = TagCreate.model_validate(await request.json())
-    except ValidationError as error:
-        return JSONResponse(
-            {"errors": error.errors(include_context=False)},
-            status_code=400,
-        )
-    except (ValueError, UnicodeDecodeError):
-        return JSONResponse({"errors": []}, status_code=400)
-
+def post_tag(tag_data: TagCreate, session: Session = Depends(get_db)):
     try:
         tag = create_tag(tag_data, session=session)
     except ValueError as error:
@@ -68,21 +57,11 @@ def delete_tag(tag_id: UUID, session: Session = Depends(get_db)):
 
 
 @router.put("/{tag_id}", dependencies=[Depends(require_admin)])
-async def put_tag(
+def put_tag(
     tag_id: UUID,
-    request: Request,
+    tag_data: TagUpdate,
     session: Session = Depends(get_db),
 ):
-    try:
-        tag_data = TagUpdate.model_validate(await request.json())
-    except ValidationError as error:
-        return JSONResponse(
-            {"errors": error.errors(include_context=False)},
-            status_code=400,
-        )
-    except (ValueError, UnicodeDecodeError):
-        return JSONResponse({"errors": []}, status_code=400)
-
     tag = get_tag(tag_id, session=session)
     if tag is None:
         return JSONResponse({"error": "Tag not found"}, status_code=404)
