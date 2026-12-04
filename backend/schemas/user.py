@@ -1,4 +1,11 @@
-from pydantic import AwareDatetime, BaseModel, ConfigDict, EmailStr, Field
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    model_validator,
+)
 
 from typing import Annotated
 
@@ -18,6 +25,13 @@ class UserBase(BaseModel):
 
 class SuapUserSync(UserBase):
     '''Dados usados para sincronizar o cadastro local com o SUAP.'''
+
+    @model_validator(mode="before")
+    @classmethod
+    def add_user_id_from_username(cls, data):
+        if isinstance(data, dict) and "user_id" not in data:
+            data = {**data, "user_id": data.get("username")}
+        return data
 
 class UserRoleUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
