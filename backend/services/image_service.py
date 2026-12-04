@@ -1,7 +1,7 @@
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from ..models.image import Image
 from ..models.post_image import PostImage
@@ -12,6 +12,19 @@ def list_images(session: Session) -> list[Image]:
 
 def get_image(image_id: UUID, session: Session) -> Image | None:
     return session.get(Image, image_id)
+
+def create_uploaded_image(content: bytes, content_type: str, session: Session) -> Image:
+    image_id = uuid4()
+    image = Image(
+        image_id=image_id,
+        path=f"/api/backend/images/{image_id}/content",
+        data=content,
+        content_type=content_type,
+    )
+    session.add(image)
+    session.commit()
+    return image
+
 
 def create_image(data: ImageCreate, session: Session) -> Image:
     image = Image(**data.model_dump())
@@ -26,6 +39,7 @@ def create_image(data: ImageCreate, session: Session) -> Image:
 def remove_image(image: Image, session: Session) -> None:
     for post_image in image.post_images:
         post_image.image = None
+
     session.delete(image)
     session.commit()
 
@@ -35,6 +49,8 @@ def update_image(image: Image, data: ImageUpdate, session: Session) -> Image:
         raise ValueError("path cannot be null")
     if "path" in values:
         image.path = values["path"]
+        image.data = None
+        image.content_type = None
     try:
         session.commit()
     except IntegrityError as error:
