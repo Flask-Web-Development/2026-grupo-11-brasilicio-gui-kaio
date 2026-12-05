@@ -1,21 +1,13 @@
-
 "use client";
 
-import { useEffect, type ReactNode } from "react";
-import {
-  EditorContent,
-  useEditor,
-  type Editor,
-} from "@tiptap/react";
+import { useEffect, useState, type ReactNode } from "react";
+import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 
 import StarterKit from "@tiptap/starter-kit";
 import TextAlign from "@tiptap/extension-text-align";
 import Image from "@tiptap/extension-image";
 import Youtube from "@tiptap/extension-youtube";
-import {
-  TextStyle,
-  FontFamily,
-} from "@tiptap/extension-text-style";
+import { TextStyle, FontFamily } from "@tiptap/extension-text-style";
 
 import {
   LuUndo2,
@@ -34,8 +26,15 @@ import {
   LuQuote,
   LuEraser,
   LuImage,
+  LuImageUp,
   LuYoutube,
 } from "react-icons/lu";
+
+import {
+  parseImageSrc,
+  pickImageFile,
+  uploadImageFile,
+} from "@/lib/imageUpload";
 
 type Props = {
   value: string;
@@ -76,7 +75,7 @@ const pageClass = [
 const editorAttributes = (
   hasError: boolean,
   labelledBy?: string,
-  describedBy?: string
+  describedBy?: string,
 ) => ({
   id: "post-content",
   role: "textbox",
@@ -119,15 +118,12 @@ function ToolButton({
 }
 
 function Divider() {
-  return (
-    <span
-      aria-hidden
-      className="mx-1 h-6 w-px shrink-0 bg-slate-300"
-    />
-  );
+  return <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-slate-300" />;
 }
 
 function Toolbar({ editor }: { editor: Editor | null }) {
+  const [uploading, setUploading] = useState(false);
+
   if (!editor) return <div className="h-12" />;
 
   const active = {
@@ -150,7 +146,7 @@ function Toolbar({ editor }: { editor: Editor | null }) {
 
     align:
       ["left", "center", "right", "justify"].find((a) =>
-        editor.isActive({ textAlign: a })
+        editor.isActive({ textAlign: a }),
       ) ?? "left",
 
     font: editor.getAttributes("textStyle").fontFamily ?? "",
@@ -165,19 +161,18 @@ function Toolbar({ editor }: { editor: Editor | null }) {
     if (value === "p") {
       chain.setParagraph().run();
     } else {
-      chain.setHeading({
-        level: Number(value) as 1 | 2 | 3,
-      }).run();
+      chain
+        .setHeading({
+          level: Number(value) as 1 | 2 | 3,
+        })
+        .run();
     }
   };
 
   const setLink = () => {
     const previous = editor.getAttributes("link").href ?? "";
 
-    const input = window.prompt(
-      "Endereço do link:",
-      previous || "https://"
-    );
+    const input = window.prompt("Endereço do link:", previous || "https://");
 
     if (input === null) return;
 
@@ -190,7 +185,7 @@ function Toolbar({ editor }: { editor: Editor | null }) {
 
     try {
       const parsed = new URL(
-        /^https?:\/\//i.test(url) ? url : `https://${url}`
+        /^https?:\/\//i.test(url) ? url : `https://${url}`,
       );
 
       if (!["http:", "https:"].includes(parsed.protocol)) {
@@ -209,30 +204,48 @@ function Toolbar({ editor }: { editor: Editor | null }) {
   };
 
   const insertImage = () => {
-    const input = window.prompt("URL da imagem:");
+    const input = window.prompt(
+      "URL da imagem (ou endereço copiado da Galeria de imagens):",
+    );
 
     if (!input) return;
 
-    try {
-      const url = new URL(input.trim());
-
-      if (!["http:", "https:"].includes(url.protocol)) {
-        throw new Error("URL inválida");
-      }
-
-      editor.chain().focus().setImage({
-        src: url.href,
-        alt: "Imagem da publicação",
-      }).run();
-    } catch {
+    // aceita http(s) ou o path de uma imagem enviada (/api/backend/images/...)
+    const src = parseImageSrc(input);
+    if (!src) {
       window.alert("Informe uma URL de imagem válida.");
+      return;
+    }
+
+    editor
+      .chain()
+      .focus()
+      .setImage({
+        src,
+        alt: "Imagem da publicação",
+      })
+      .run();
+  };
+
+  const uploadAndInsertImage = async () => {
+    const file = await pickImageFile();
+    if (!file) return;
+
+    setUploading(true);
+    try {
+      const src = await uploadImageFile(file);
+      editor.chain().focus().setImage({ src, alt: "" }).run();
+    } catch (e) {
+      window.alert(
+        e instanceof Error ? e.message : "Falha ao enviar a imagem.",
+      );
+    } finally {
+      setUploading(false);
     }
   };
 
   const insertYoutube = () => {
-    const input = window.prompt(
-      "Cole o link do vídeo do YouTube:"
-    );
+    const input = window.prompt("Cole o link do vídeo do YouTube:");
 
     if (!input) return;
 
@@ -241,9 +254,7 @@ function Toolbar({ editor }: { editor: Editor | null }) {
 
       const host = url.hostname.toLowerCase().replace(/^www\./, "");
 
-      if (
-        !["youtube.com", "m.youtube.com", "youtu.be"].includes(host)
-      ) {
+      if (!["youtube.com", "m.youtube.com", "youtu.be"].includes(host)) {
         throw new Error("Link inválido");
       }
 
@@ -356,11 +367,7 @@ function Toolbar({ editor }: { editor: Editor | null }) {
         <LuStrikethrough size={19} />
       </ToolButton>
 
-      <ToolButton
-        label="Inserir link"
-        active={active.link}
-        onClick={setLink}
-      >
+      <ToolButton label="Inserir link" active={active.link} onClick={setLink}>
         <LuLink size={19} />
       </ToolButton>
 
@@ -432,17 +439,19 @@ function Toolbar({ editor }: { editor: Editor | null }) {
 
       {/* Mídia */}
 
-      <ToolButton
-        label="Inserir imagem"
-        onClick={insertImage}
-      >
+      <ToolButton label="Inserir imagem por URL" onClick={insertImage}>
         <LuImage size={19} />
       </ToolButton>
 
       <ToolButton
-        label="Inserir vídeo do YouTube"
-        onClick={insertYoutube}
+        label={uploading ? "Enviando imagem..." : "Enviar imagem do computador"}
+        disabled={uploading}
+        onClick={uploadAndInsertImage}
       >
+        <LuImageUp size={19} />
+      </ToolButton>
+
+      <ToolButton label="Inserir vídeo do YouTube" onClick={insertYoutube}>
         <LuYoutube size={19} />
       </ToolButton>
 
@@ -513,11 +522,7 @@ export default function RichTextEditor({
     content: value,
 
     editorProps: {
-      attributes: editorAttributes(
-        hasError,
-        labelledBy,
-        describedBy
-      ),
+      attributes: editorAttributes(hasError, labelledBy, describedBy),
     },
 
     onUpdate: ({ editor }) => {
@@ -543,11 +548,7 @@ export default function RichTextEditor({
   useEffect(() => {
     editor?.setOptions({
       editorProps: {
-        attributes: editorAttributes(
-          hasError,
-          labelledBy,
-          describedBy
-        ),
+        attributes: editorAttributes(hasError, labelledBy, describedBy),
       },
     });
   }, [editor, hasError, labelledBy, describedBy]);

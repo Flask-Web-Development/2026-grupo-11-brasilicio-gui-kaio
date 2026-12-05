@@ -9,6 +9,12 @@ import { Bricolage_Grotesque, Source_Serif_4 } from "next/font/google";
 
 import { ui } from "@/components/admin/AdminShell";
 import { slugify } from "@/lib/slug";
+import {
+  UPLOADED_IMAGE_PREFIX,
+  parseImageSrc,
+  pickImageFile,
+  uploadImageFile,
+} from "@/lib/imageUpload";
 import { PostStatus } from "@/types/post";
 import type { Tag } from "@/types/tag";
 
@@ -42,15 +48,8 @@ export const toPayload = (v: PostFormValues) => ({
   thumbnail_url: v.thumbnailUrl || null,
 });
 
-// só aceita endereço http(s) completo; devolve null se for inválido
-export function parseImageUrl(value: string): string | null {
-  try {
-    const url = new URL(value.trim());
-    return ["http:", "https:"].includes(url.protocol) ? url.href : null;
-  } catch {
-    return null;
-  }
-}
+// aceita URL http(s) completa ou path de imagem enviada; null se for inválido
+export const parseImageUrl = parseImageSrc;
 
 // slug: só letras minúsculas, números e hífen (ex.: "aviso-da-matricula-2026")
 const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -88,7 +87,10 @@ const bandInput =
 
 export function PostFormSkeleton() {
   return (
-    <div className={`${formShell} animate-pulse motion-reduce:animate-none`} role="status">
+    <div
+      className={`${formShell} animate-pulse motion-reduce:animate-none`}
+      role="status"
+    >
       <span className="sr-only">Carregando post</span>
 
       <div className="bg-green-950">
@@ -151,13 +153,38 @@ export default function PostForm({
   const [thumbnailUrl, setThumbnailUrl] = useState(start.thumbnailUrl);
   // URL cuja imagem falhou ao carregar no preview (aviso, não bloqueia salvar)
   const [brokenThumbnail, setBrokenThumbnail] = useState("");
+  const [uploadingThumbnail, setUploadingThumbnail] = useState(false);
+  const [thumbnailError, setThumbnailError] = useState("");
   const [localError, setLocalError] = useState("");
 
   const published = status === PostStatus.PUBLICADO;
   const fixedPreview = isFixed && published;
   const revertingToDraft = start.status === PostStatus.PUBLICADO && !published;
   const formError = localError || error;
-  const thumbnailPreview = thumbnailUrl.trim() ? parseImageUrl(thumbnailUrl) : null;
+  const thumbnailPreview = thumbnailUrl.trim()
+    ? parseImageUrl(thumbnailUrl)
+    : null;
+  // imagem do próprio sistema (upload ou galeria): não mostra o endereço interno
+  const thumbnailIsUploaded = thumbnailUrl
+    .trim()
+    .startsWith(UPLOADED_IMAGE_PREFIX);
+
+  async function uploadThumbnail() {
+    const file = await pickImageFile();
+    if (!file) return;
+    setThumbnailError("");
+    setUploadingThumbnail(true);
+    try {
+      setThumbnailUrl(await uploadImageFile(file));
+    } catch (e) {
+      setThumbnailError(
+        e instanceof Error ? e.message : "Falha ao enviar a imagem.",
+      );
+    } finally {
+      setUploadingThumbnail(false);
+    }
+  }
+
   const slugInvalid = slug.length > 0 && !SLUG_REGEX.test(slug);
 
   function changeTitle(value: string) {
@@ -173,7 +200,7 @@ export default function PostForm({
 
   function toggleTag(id: string) {
     setSelectedTags((prev) =>
-      prev.includes(id) ? prev.filter((t) => t !== id) : [...prev, id]
+      prev.includes(id) ? prev.filter((t) => t !== id) : [...prev, id],
     );
   }
 
@@ -202,7 +229,9 @@ export default function PostForm({
     const thumbnail = thumbnailUrl.trim();
     const parsedThumbnail = thumbnail ? parseImageUrl(thumbnail) : "";
     if (parsedThumbnail === null) {
-      setLocalError("A URL da imagem de capa precisa começar com http:// ou https://.");
+      setLocalError(
+        "A imagem de capa precisa ser um endereço http:// ou https:// (ou uma imagem enviada).",
+      );
       document.getElementById("post-thumbnail")?.focus();
       return;
     }
@@ -270,7 +299,10 @@ export default function PostForm({
                   </span>
                 )}
 
-                <label htmlFor="post-title" className="block text-sm text-green-100/80">
+                <label
+                  htmlFor="post-title"
+                  className="block text-sm text-green-100/80"
+                >
                   Título
                 </label>
                 <input
@@ -388,19 +420,29 @@ export default function PostForm({
               </fieldset>
 
               <div className="py-4">
-                <label htmlFor="post-thumbnail" className="text-sm text-slate-500">
+                <label
+                  htmlFor="post-thumbnail"
+                  className="text-sm text-slate-500"
+                >
                   Imagem de capa (opcional)
                 </label>
-                <input
-                  id="post-thumbnail"
-                  type="url"
-                  inputMode="url"
-                  value={thumbnailUrl}
-                  onChange={(e) => setThumbnailUrl(e.target.value)}
-                  placeholder="https://..."
-                  aria-describedby="post-thumbnail-help"
-                  className={`${ui.input} mt-2 text-sm`}
-                />
+                {thumbnailIsUploaded ? (
+                  <p className="mt-2 text-sm font-medium text-green-900">
+                    Imagem enviada. Para usar outra, remova a capa ou envie um
+                    novo arquivo.
+                  </p>
+                ) : (
+                  <input
+                    id="post-thumbnail"
+                    type="text"
+                    inputMode="url"
+                    value={thumbnailUrl}
+                    onChange={(e) => setThumbnailUrl(e.target.value)}
+                    placeholder="https://..."
+                    aria-describedby="post-thumbnail-help"
+                    className={`${ui.input} mt-2 text-sm`}
+                  />
+                )}
                 {thumbnailPreview && (
                   <div className="mt-3 aspect-video w-full overflow-hidden rounded-lg border border-slate-300 bg-slate-100">
                     {brokenThumbnail === thumbnailPreview ? (
@@ -418,9 +460,25 @@ export default function PostForm({
                     )}
                   </div>
                 )}
-                <p id="post-thumbnail-help" className="mt-2 text-sm text-slate-500">
-                  Aparece no card do blog e no topo do post. Sem capa, o card
-                  mostra só o texto.
+                <button
+                  type="button"
+                  onClick={uploadThumbnail}
+                  disabled={uploadingThumbnail}
+                  className={`${ui.secondaryBtn} mt-3 w-full`}
+                >
+                  {uploadingThumbnail ? "Enviando..." : "Enviar do computador"}
+                </button>
+                {thumbnailError && (
+                  <p role="alert" className="mt-2 text-sm text-red-700">
+                    {thumbnailError}
+                  </p>
+                )}
+                <p
+                  id="post-thumbnail-help"
+                  className="mt-2 text-sm text-slate-500"
+                >
+                  Cole um endereço ou envie um arquivo (JPEG, PNG, WebP ou GIF,
+                  até 4 MB). Aparece no card do blog e no topo do post.
                 </p>
                 {thumbnailUrl && (
                   <button
@@ -509,11 +567,19 @@ export default function PostForm({
                 editorRef={editorRef}
                 hasError={Boolean(localError && !content.trim())}
                 labelledBy="post-content-label"
-                describedBy={localError && !content.trim() ? "post-content-error" : undefined}
+                describedBy={
+                  localError && !content.trim()
+                    ? "post-content-error"
+                    : undefined
+                }
               />
 
               {localError && !content.trim() && (
-                <p id="post-content-error" role="alert" className="mt-2 text-sm text-red-700">
+                <p
+                  id="post-content-error"
+                  role="alert"
+                  className="mt-2 text-sm text-red-700"
+                >
                   Escreva o conteúdo da publicação.
                 </p>
               )}
@@ -524,7 +590,11 @@ export default function PostForm({
                   </p>
                 )}
                 <div className="flex flex-wrap gap-3">
-                  <button type="submit" className={ui.primaryBtn}>
+                  <button
+                    type="submit"
+                    disabled={uploadingThumbnail}
+                    className={ui.primaryBtn}
+                  >
                     {submitLabel}
                   </button>
                   <Link href="/admin/dashboard" className={ui.secondaryBtn}>

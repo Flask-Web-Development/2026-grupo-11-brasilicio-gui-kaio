@@ -9,7 +9,8 @@ export type AdminSection =
   | "trash"
   | "tags"
   | "ombudsman"
-  | "users";
+  | "users"
+  | "images";
 
 const NAV: { key: AdminSection; label: string; href: string }[] = [
   { key: "posts", label: "Posts", href: "/admin/dashboard" },
@@ -17,6 +18,11 @@ const NAV: { key: AdminSection; label: string; href: string }[] = [
   { key: "tags", label: "Tags", href: "/admin/dashboard/tags" },
   { key: "ombudsman", label: "Ouvidoria", href: "/admin/dashboard/ouvidoria" },
   { key: "users", label: "Usuários", href: "/admin/dashboard/users" },
+  {
+    key: "images",
+    label: "Galeria de imagens",
+    href: "/admin/dashboard/images",
+  },
 ];
 
 const focus =
