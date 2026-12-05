@@ -26,6 +26,8 @@ def clean_thumbnail_url(value: object) -> str | None:
         raise ValueError("thumbnail_url is too long")
     if not value.lower().startswith(("http://", "https://")):
         raise ValueError("thumbnail_url must start with http:// or https://")
+    if not value.lower().startswith(("http://", "https://", "/api/backend/images/")):
+        raise ValueError("thumbnail_url must be an http(s) URL or an uploaded image path")
     return value
 
 ThumbnailUrl = Annotated[str | None, BeforeValidator(clean_thumbnail_url)]

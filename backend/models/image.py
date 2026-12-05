@@ -11,7 +11,7 @@ class Image(Base):
 
     image_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4, nullable=False)
     path: Mapped[str] = mapped_column(Text, unique=True, nullable=False)
-    data: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    data: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True, deferred=True)
     content_type: Mapped[str | None] = mapped_column(String(100), nullable=True)
 
     # FK com post

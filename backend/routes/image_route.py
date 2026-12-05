@@ -19,7 +19,7 @@ from ..services.image_service import (
 
 router = APIRouter(prefix="/images", tags=["images"])
 
-MAX_IMAGE_SIZE = 5 * 1024 * 1024
+MAX_IMAGE_SIZE = 4 * 1024 * 1024
 ALLOWED_IMAGE_TYPES = {
     "image/jpeg": ".jpg",
     "image/png": ".png",
@@ -78,7 +78,7 @@ async def upload_image(file: UploadFile = File(...), session: Session = Depends(
     content = await file.read(MAX_IMAGE_SIZE + 1)
     if len(content) > MAX_IMAGE_SIZE:
         return JSONResponse(
-            {"error": "Image exceeds the 5 MB upload limit"},
+            {"error": "Image exceeds the 4 MB upload limit"},
             status_code=413,
         )
     if not content or not has_image_signature(content, content_type):

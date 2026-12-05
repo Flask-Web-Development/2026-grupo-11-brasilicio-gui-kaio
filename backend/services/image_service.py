@@ -1,8 +1,9 @@
-from sqlalchemy import func, select
+from sqlalchemy import func, select, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from uuid import UUID, uuid4
 
+from ..models.post import Post
 from ..models.image import Image
 from ..models.post_image import PostImage
 from ..schemas.image import ImageCreate, ImageUpdate
@@ -60,7 +61,12 @@ def update_image(image: Image, data: ImageUpdate, session: Session) -> Image:
 
 def get_image_post_count(image_id: UUID, session: Session) -> int:
     return session.scalar(
-        select(func.count(func.distinct(PostImage.post_id))).where(
-            PostImage.image_id == image_id
+        select(func.count(func.distinct(Post.post_id))).where(
+            or_(
+                Post.post_id.in_(
+                    select(PostImage.post_id).where(PostImage.image_id == image_id)
+                ),
+                Post.content.contains(str(image_id)),
+            )
         )
     ) or 0
