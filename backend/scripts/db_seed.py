@@ -1,6 +1,5 @@
 from sqlalchemy import select
 from datetime import datetime, timezone
-from pathlib import Path
 from uuid import UUID
 
 from backend.database import SessionLocal, create_db
@@ -42,7 +41,6 @@ TEST_IMAGE_IDS = {
     "capa-monitoria": UUID("50000000-0000-0000-0000-000000000011"),
     "imagem-feira-projetos": UUID("50000000-0000-0000-0000-000000000012"),
 }
-SEED_IMAGES_DIR = Path(__file__).resolve().parent / "seed_images"
 
 TEST_QUESTION_ID = UUID("30000000-0000-0000-0000-000000000011")
 TEST_MESSAGE_ID = UUID("40000000-0000-0000-0000-000000000011")
@@ -62,16 +60,9 @@ LEGACY_QUESTION_ID = UUID("30000000-0000-0000-0000-000000000001")
 LEGACY_MESSAGE_ID = UUID("40000000-0000-0000-0000-000000000001")
 
 
-def image_path(image_id: UUID) -> str:
-    # mesmo formato usado pelo upload (create_uploaded_image)
-    return f"/api/backend/images/{image_id}/content"
-
-
-def load_seed_image(name: str) -> bytes:
-    file = SEED_IMAGES_DIR / f"{name}.jpg"
-    if not file.exists():
-        raise FileNotFoundError(f"Imagem do seed não encontrada: {file}")
-    return file.read_bytes()
+def image_path(name: str) -> str:
+    # arquivos servidos pelo frontend (frontend/public/seed/)
+    return f"/seed/{name}.jpg"
 
 
 def upsert_image(session, name: str) -> Image:
@@ -79,9 +70,7 @@ def upsert_image(session, name: str) -> Image:
     image = session.get(Image, image_id)
     if image is None:
         image = Image(image_id=image_id)
-    image.path = image_path(image_id)
-    image.data = load_seed_image(name)
-    image.content_type = "image/jpeg"
+    image.path = image_path(name)
     session.add(image)
     return image
 
@@ -161,7 +150,7 @@ def create_seed_data(session):
         tags[tag_name] = tag
     session.flush()
 
-    # Create images (guardadas no banco, como no upload do painel)
+    # Create images
     thumbnail_image = upsert_image(session, "capa-monitoria")
     content_image = upsert_image(session, "imagem-feira-projetos")
     session.flush()
@@ -195,7 +184,7 @@ def create_seed_data(session):
             "title": "Feira de Projetos Integradores reúne turmas de Informática no campus",
             "subtitle": "Estudantes apresentaram aplicativos, sites e protótipos desenvolvidos ao longo do ano letivo.",
             "content": f"""<p>O campus Parnamirim realizou a Feira de Projetos Integradores do curso de Informática, evento em que as turmas apresentam à comunidade escolar os trabalhos desenvolvidos durante o ano. Professores, colegas e visitantes puderam conhecer de perto as soluções criadas pelos estudantes.</p>
-<p><img src="{image_path(TEST_IMAGE_IDS['imagem-feira-projetos'])}" alt="Ilustração de telas de projetos e gráficos exibidos durante a feira"></p>
+<p><img src="{image_path('imagem-feira-projetos')}" alt="Ilustração de telas de projetos e gráficos exibidos durante a feira"></p>
 <h2>Projetos apresentados</h2>
 <p>Entre os trabalhos expostos, estiveram sistemas web para gestão de atividades escolares, aplicativos de apoio ao estudo e protótipos voltados a problemas reais da comunidade. Cada equipe apresentou o problema investigado, a solução desenvolvida e os resultados obtidos nos testes.</p>
 <h2>Aprendizados</h2>
