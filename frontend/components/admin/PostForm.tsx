@@ -51,6 +51,26 @@ export const toPayload = (v: PostFormValues) => ({
 // aceita URL http(s) completa ou path de imagem enviada; null se for inválido
 export const parseImageUrl = parseImageSrc;
 
+// slug: só letras minúsculas, números e hífen (ex.: "aviso-da-matricula-2026")
+const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+// usada enquanto a pessoa digita/cola: remove acentos, troca espaços por hífen,
+// descarta qualquer outro caractere e evita hífens repetidos.
+// Não apara hífens das pontas, senão não dá para digitar "meu-post" letra a letra.
+function sanitizeSlug(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "") // acentos: "ç" → "c", "ã" → "a"
+    .toLowerCase()
+    .replace(/\s+/g, "-")
+    .replace(/[^a-z0-9-]/g, "")
+    .replace(/-{2,}/g, "-");
+}
+
+// usada ao sair do campo, ao gerar do título e ao enviar: também remove hífens das pontas
+const finalizeSlug = (value: string) =>
+  sanitizeSlug(value).replace(/^-+|-+$/g, "");
+
 const EMPTY: PostFormValues = {
   title: "",
   slug: "",
@@ -165,10 +185,12 @@ export default function PostForm({
     }
   }
 
+  const slugInvalid = slug.length > 0 && !SLUG_REGEX.test(slug);
+
   function changeTitle(value: string) {
     setTitle(value);
     // no post novo o slug acompanha o título até a pessoa editar o slug na mão
-    if (!slugTouched) setSlug(slugify(value));
+    if (!slugTouched) setSlug(finalizeSlug(slugify(value)));
   }
 
   function changeStatus(next: PostStatus) {
@@ -191,8 +213,16 @@ export default function PostForm({
       return;
     }
 
-    if (!slug.trim()) {
+    const finalSlug = finalizeSlug(slug);
+    if (!finalSlug) {
       setLocalError("O slug é obrigatório.");
+      document.getElementById("post-slug")?.focus();
+      return;
+    }
+
+    if (!SLUG_REGEX.test(finalSlug)) {
+      setLocalError("O slug só pode ter letras minúsculas, números e hífen.");
+      document.getElementById("post-slug")?.focus();
       return;
     }
 
@@ -214,7 +244,7 @@ export default function PostForm({
 
     onSubmit({
       title: title.trim(),
-      slug: slug.trim(),
+      slug: finalSlug,
       subtitle: subtitle.trim(),
       content: content.trim(),
       status,
@@ -469,18 +499,28 @@ export default function PostForm({
                   id="post-slug"
                   value={slug}
                   onChange={(e) => {
-                    setSlug(e.target.value);
+                    setSlug(sanitizeSlug(e.target.value));
                     setSlugTouched(true);
                   }}
+                  onBlur={() => setSlug((s) => finalizeSlug(s))}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  aria-invalid={slugInvalid}
+                  aria-describedby="post-slug-help"
                   className={`${ui.input} mt-2 text-sm`}
                 />
+                <p id="post-slug-help" className="mt-2 text-sm text-slate-500">
+                  Use apenas letras minúsculas, números e hífen (-). Espaços
+                  viram hífen.
+                </p>
                 <p className="mt-2 break-all text-sm text-slate-500">
                   /blog/{slug || "…"}
                 </p>
                 <button
                   type="button"
                   onClick={() => {
-                    setSlug(slugify(title));
+                    setSlug(finalizeSlug(slugify(title)));
                     setSlugTouched(false);
                   }}
                   className={`${ui.secondaryBtn} mt-3 w-full`}
