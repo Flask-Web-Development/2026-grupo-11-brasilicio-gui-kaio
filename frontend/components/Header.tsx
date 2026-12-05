@@ -102,7 +102,7 @@ export default function Header() {
             className={`flex flex-col gap-1 rounded-md leading-none ${focus}`}
           >
             <span className="text-xl font-extrabold tracking-tight text-green-950 sm:text-2xl">
-              Portal de Apoio Estudantil IF-PAR
+              Portal de Apoio Estudantil IFPAR
             </span>
             <span className="text-xs text-slate-500">
               IFRN campus Parnamirim

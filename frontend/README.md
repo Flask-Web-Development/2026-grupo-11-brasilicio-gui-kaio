@@ -1,4 +1,4 @@
-# Portal de Apoio ao Estudante - Frontend
+# Portal de Apoio Estudantil - Frontend
 
 Interface do portal em Next.js (App Router), React, TypeScript e Tailwind CSS. Fala com o backend FastAPI por um proxy no próprio Next.js.
 

@@ -1,4 +1,4 @@
-# Portal de Apoio ao Estudante - Backend
+# Portal de Apoio Estudantil - Backend
 
 API REST em FastAPI com SQLAlchemy, Pydantic e JWT. Responsável por autenticação, usuários, posts, tags, imagens e Ouvidoria.
 

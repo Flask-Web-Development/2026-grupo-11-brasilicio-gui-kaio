@@ -47,8 +47,8 @@ export default function ProfileLoginPage() {
           </h1>
           <div className="h-1 w-70 bg-[#E0A53C]" />
           <p className="mt-4 text-base leading-relaxed text-[#cfe3da]">
-            Faça login no para ver seus posts <br /> e se manter conectado com o
-            campus do IF-PAR.
+            Faça login para ver seus posts <br /> e se manter conectado com o
+            campus do IFPAR.
           </p>
         </div>
       </div>

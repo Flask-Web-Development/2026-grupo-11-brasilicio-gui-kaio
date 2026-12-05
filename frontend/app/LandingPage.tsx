@@ -11,7 +11,7 @@ export default function LandingPage() {
           </span>
 
           <h1 className="mt-5 max-w-lg font-serif text-4xl font-bold leading-[1.1] tracking-tight text-white sm:text-5xl">
-            O blog do IF-PAR: pesquisa, extensão e histórias de quem
+            O blog do IFPAR: pesquisa, extensão e histórias de quem
             faz parte do campus.
           </h1>
 

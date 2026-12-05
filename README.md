@@ -1,4 +1,4 @@
-# Portal de Apoio ao Estudante - IFPAR
+# Portal de Apoio Estudantil - IFPAR
 
 Plataforma web que centraliza as informações do IFRN Campus Parnamirim em um só lugar: avisos, tutoriais, FAQ, calendário, eventos e a Ouvidoria estudantil. O foco é a experiência em celulares (mobile first).
 
