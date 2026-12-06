@@ -9,6 +9,12 @@ import { Bricolage_Grotesque, Source_Serif_4 } from "next/font/google";
 
 import { ui } from "@/components/admin/AdminShell";
 import { slugify } from "@/lib/slug";
+import {
+  UPLOADED_IMAGE_PREFIX,
+  parseImageSrc,
+  pickImageFile,
+  uploadImageFile,
+} from "@/lib/imageUpload";
 import { PostStatus } from "@/types/post";
 import type { Tag } from "@/types/tag";
 
@@ -25,6 +31,8 @@ export type PostFormValues = {
   status: PostStatus;
   isFixed: boolean;
   tags: string[];
+  thumbnailUrl: string;
+  thumbnailAlt: string;
 };
 
 // corpo enviado para createPost / updatePost
@@ -37,7 +45,33 @@ export const toPayload = (v: PostFormValues) => ({
   is_fixed: v.isFixed,
   status: v.status,
   tags: v.tags,
+  // sempre enviado: "" vira null e remove a capa no backend
+  thumbnail_url: v.thumbnailUrl || null,
+  thumbnail_alt: v.thumbnailUrl ? v.thumbnailAlt || null : null,
 });
+
+// aceita URL http(s) completa ou path de imagem enviada; null se for inválido
+export const parseImageUrl = parseImageSrc;
+
+// slug: só letras minúsculas, números e hífen (ex.: "aviso-da-matricula-2026")
+const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+// usada enquanto a pessoa digita/cola: remove acentos, troca espaços por hífen,
+// descarta qualquer outro caractere e evita hífens repetidos.
+// Não apara hífens das pontas, senão não dá para digitar "meu-post" letra a letra.
+function sanitizeSlug(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "") // acentos: "ç" → "c", "ã" → "a"
+    .toLowerCase()
+    .replace(/\s+/g, "-")
+    .replace(/[^a-z0-9-]/g, "")
+    .replace(/-{2,}/g, "-");
+}
+
+// usada ao sair do campo, ao gerar do título e ao enviar: também remove hífens das pontas
+const finalizeSlug = (value: string) =>
+  sanitizeSlug(value).replace(/^-+|-+$/g, "");
 
 const EMPTY: PostFormValues = {
   title: "",
@@ -47,6 +81,8 @@ const EMPTY: PostFormValues = {
   status: PostStatus.RASCUNHO,
   isFixed: false,
   tags: [],
+  thumbnailUrl: "",
+  thumbnailAlt: "",
 };
 
 const bandInput =
@@ -54,7 +90,10 @@ const bandInput =
 
 export function PostFormSkeleton() {
   return (
-    <div className={`${formShell} animate-pulse motion-reduce:animate-none`} role="status">
+    <div
+      className={`${formShell} animate-pulse motion-reduce:animate-none`}
+      role="status"
+    >
       <span className="sr-only">Carregando post</span>
 
       <div className="bg-green-950">
@@ -114,17 +153,48 @@ export default function PostForm({
   const [status, setStatus] = useState<PostStatus>(start.status);
   const [isFixed, setIsFixed] = useState(start.isFixed);
   const [selectedTags, setSelectedTags] = useState<string[]>(start.tags);
+  const [thumbnailUrl, setThumbnailUrl] = useState(start.thumbnailUrl);
+  const [thumbnailAlt, setThumbnailAlt] = useState(start.thumbnailAlt);
+  // URL cuja imagem falhou ao carregar no preview (aviso, não bloqueia salvar)
+  const [brokenThumbnail, setBrokenThumbnail] = useState("");
+  const [uploadingThumbnail, setUploadingThumbnail] = useState(false);
+  const [thumbnailError, setThumbnailError] = useState("");
   const [localError, setLocalError] = useState("");
 
   const published = status === PostStatus.PUBLICADO;
   const fixedPreview = isFixed && published;
   const revertingToDraft = start.status === PostStatus.PUBLICADO && !published;
   const formError = localError || error;
+  const thumbnailPreview = thumbnailUrl.trim()
+    ? parseImageUrl(thumbnailUrl)
+    : null;
+  // imagem do próprio sistema (upload ou galeria): não mostra o endereço interno
+  const thumbnailIsUploaded = thumbnailUrl
+    .trim()
+    .startsWith(UPLOADED_IMAGE_PREFIX);
+
+  async function uploadThumbnail() {
+    const file = await pickImageFile();
+    if (!file) return;
+    setThumbnailError("");
+    setUploadingThumbnail(true);
+    try {
+      setThumbnailUrl(await uploadImageFile(file));
+    } catch (e) {
+      setThumbnailError(
+        e instanceof Error ? e.message : "Falha ao enviar a imagem.",
+      );
+    } finally {
+      setUploadingThumbnail(false);
+    }
+  }
+
+  const slugInvalid = slug.length > 0 && !SLUG_REGEX.test(slug);
 
   function changeTitle(value: string) {
     setTitle(value);
     // no post novo o slug acompanha o título até a pessoa editar o slug na mão
-    if (!slugTouched) setSlug(slugify(value));
+    if (!slugTouched) setSlug(finalizeSlug(slugify(value)));
   }
 
   function changeStatus(next: PostStatus) {
@@ -134,7 +204,7 @@ export default function PostForm({
 
   function toggleTag(id: string) {
     setSelectedTags((prev) =>
-      prev.includes(id) ? prev.filter((t) => t !== id) : [...prev, id]
+      prev.includes(id) ? prev.filter((t) => t !== id) : [...prev, id],
     );
   }
 
@@ -147,8 +217,26 @@ export default function PostForm({
       return;
     }
 
-    if (!slug.trim()) {
+    const finalSlug = finalizeSlug(slug);
+    if (!finalSlug) {
       setLocalError("O slug é obrigatório.");
+      document.getElementById("post-slug")?.focus();
+      return;
+    }
+
+    if (!SLUG_REGEX.test(finalSlug)) {
+      setLocalError("O slug só pode ter letras minúsculas, números e hífen.");
+      document.getElementById("post-slug")?.focus();
+      return;
+    }
+
+    const thumbnail = thumbnailUrl.trim();
+    const parsedThumbnail = thumbnail ? parseImageUrl(thumbnail) : "";
+    if (parsedThumbnail === null) {
+      setLocalError(
+        "A imagem de capa precisa ser um endereço http:// ou https:// (ou uma imagem enviada).",
+      );
+      document.getElementById("post-thumbnail")?.focus();
       return;
     }
 
@@ -160,12 +248,14 @@ export default function PostForm({
 
     onSubmit({
       title: title.trim(),
-      slug: slug.trim(),
+      slug: finalSlug,
       subtitle: subtitle.trim(),
       content: content.trim(),
       status,
       isFixed: isFixed && published,
       tags: selectedTags,
+      thumbnailUrl: parsedThumbnail,
+      thumbnailAlt: thumbnailAlt.trim(),
     });
   }
 
@@ -214,7 +304,10 @@ export default function PostForm({
                   </span>
                 )}
 
-                <label htmlFor="post-title" className="block text-sm text-green-100/80">
+                <label
+                  htmlFor="post-title"
+                  className="block text-sm text-green-100/80"
+                >
                   Título
                 </label>
                 <input
@@ -332,6 +425,100 @@ export default function PostForm({
               </fieldset>
 
               <div className="py-4">
+                <label
+                  htmlFor="post-thumbnail"
+                  className="text-sm text-slate-500"
+                >
+                  Imagem de capa (opcional)
+                </label>
+                {thumbnailIsUploaded ? (
+                  <p className="mt-2 text-sm font-medium text-green-900">
+                    Imagem enviada. Para usar outra, remova a capa ou envie um
+                    novo arquivo.
+                  </p>
+                ) : (
+                  <input
+                    id="post-thumbnail"
+                    type="text"
+                    inputMode="url"
+                    value={thumbnailUrl}
+                    onChange={(e) => setThumbnailUrl(e.target.value)}
+                    placeholder="https://..."
+                    aria-describedby="post-thumbnail-help"
+                    className={`${ui.input} mt-2 text-sm`}
+                  />
+                )}
+                {thumbnailPreview && (
+                  <div className="mt-3 aspect-video w-full overflow-hidden rounded-lg border border-slate-300 bg-slate-100">
+                    {brokenThumbnail === thumbnailPreview ? (
+                      <p className="flex size-full items-center justify-center p-3 text-center text-sm text-red-700">
+                        Não foi possível carregar a imagem deste endereço.
+                      </p>
+                    ) : (
+                      <img
+                        key={thumbnailPreview}
+                        src={thumbnailPreview}
+                        alt="Prévia da imagem de capa"
+                        className="size-full object-cover"
+                        onError={() => setBrokenThumbnail(thumbnailPreview)}
+                      />
+                    )}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={uploadThumbnail}
+                  disabled={uploadingThumbnail}
+                  className={`${ui.secondaryBtn} mt-3 w-full`}
+                >
+                  {uploadingThumbnail ? "Enviando..." : "Enviar do computador"}
+                </button>
+                {thumbnailError && (
+                  <p role="alert" className="mt-2 text-sm text-red-700">
+                    {thumbnailError}
+                  </p>
+                )}
+                <p
+                  id="post-thumbnail-help"
+                  className="mt-2 text-sm text-slate-500"
+                >
+                  Cole um endereço ou envie um arquivo (JPEG, PNG, WebP ou GIF,
+                  até 4 MB). Aparece no card do blog e no topo do post.
+                </p>
+                {thumbnailPreview && (
+                  <>
+                    <label className="mt-4 block text-sm text-slate-500">
+                      Descrição da imagem de capa
+                    </label>
+                    <textarea
+                      rows={2}
+                      maxLength={500}
+                      value={thumbnailAlt}
+                      onChange={(e) => setThumbnailAlt(e.target.value)}
+                      placeholder="Ex.: Estudantes na quadra do campus durante os jogos internos"
+                      className={`${ui.input} mt-2 py-2 text-sm`}
+                    />
+                    <p className="mt-1 text-sm text-slate-500">
+                      Lida por leitores de tela no topo do post. Descreva o que
+                      a imagem mostra; deixe vazio se for só decorativa.
+                    </p>
+                  </>
+                )}
+                {thumbnailUrl && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setThumbnailUrl("");
+                      setThumbnailAlt("");
+                    }}
+                    className={`${ui.secondaryBtn} mt-3 w-full`}
+                  >
+                    Remover capa
+                  </button>
+                )}
+              </div>
+
+              <div className="py-4">
                 <label htmlFor="post-slug" className="text-sm text-slate-500">
                   Endereço (slug)
                 </label>
@@ -339,18 +526,28 @@ export default function PostForm({
                   id="post-slug"
                   value={slug}
                   onChange={(e) => {
-                    setSlug(e.target.value);
+                    setSlug(sanitizeSlug(e.target.value));
                     setSlugTouched(true);
                   }}
+                  onBlur={() => setSlug((s) => finalizeSlug(s))}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  aria-invalid={slugInvalid}
+                  aria-describedby="post-slug-help"
                   className={`${ui.input} mt-2 text-sm`}
                 />
+                <p id="post-slug-help" className="mt-2 text-sm text-slate-500">
+                  Use apenas letras minúsculas, números e hífen (-). Espaços
+                  viram hífen.
+                </p>
                 <p className="mt-2 break-all text-sm text-slate-500">
                   /blog/{slug || "…"}
                 </p>
                 <button
                   type="button"
                   onClick={() => {
-                    setSlug(slugify(title));
+                    setSlug(finalizeSlug(slugify(title)));
                     setSlugTouched(false);
                   }}
                   className={`${ui.secondaryBtn} mt-3 w-full`}
@@ -397,11 +594,19 @@ export default function PostForm({
                 editorRef={editorRef}
                 hasError={Boolean(localError && !content.trim())}
                 labelledBy="post-content-label"
-                describedBy={localError && !content.trim() ? "post-content-error" : undefined}
+                describedBy={
+                  localError && !content.trim()
+                    ? "post-content-error"
+                    : undefined
+                }
               />
 
               {localError && !content.trim() && (
-                <p id="post-content-error" role="alert" className="mt-2 text-sm text-red-700">
+                <p
+                  id="post-content-error"
+                  role="alert"
+                  className="mt-2 text-sm text-red-700"
+                >
                   Escreva o conteúdo da publicação.
                 </p>
               )}
@@ -412,7 +617,11 @@ export default function PostForm({
                   </p>
                 )}
                 <div className="flex flex-wrap gap-3">
-                  <button type="submit" className={ui.primaryBtn}>
+                  <button
+                    type="submit"
+                    disabled={uploadingThumbnail}
+                    className={ui.primaryBtn}
+                  >
                     {submitLabel}
                   </button>
                   <Link href="/admin/dashboard" className={ui.secondaryBtn}>

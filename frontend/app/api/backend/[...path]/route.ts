@@ -11,7 +11,9 @@ function isPublicRequest(path: string, method: string) {
     path === "tags" ||
     path.startsWith("tags/") ||
     path === "posts/public" ||
-    path.startsWith("posts/public/")
+    path.startsWith("posts/public/") ||
+    // imagens enviadas por upload aparecem nos posts para qualquer visitante
+    /^images\/[0-9a-f-]{36}\/content$/i.test(path)
   );
 }
 
@@ -57,6 +59,9 @@ async function proxyBackendRequest(request: Request, context: RouteContext) {
   if (responseContentType) {
     responseHeaders.set("Content-Type", responseContentType);
   }
+  // repassa o cache das imagens (o backend marca como immutable)
+  const cacheControl = backendResponse.headers.get("cache-control");
+  if (cacheControl) responseHeaders.set("Cache-Control", cacheControl);
   return new Response(responseBody, {
     status: backendResponse.status,
     headers: responseHeaders,

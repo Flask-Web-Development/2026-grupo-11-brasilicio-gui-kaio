@@ -38,6 +38,10 @@ export type PostCreate = {
   status?: PostStatus;
   tags?: string[];
   images?: PostImageCreate[];
+  /** URL http(s) da capa; null ou "" remove a capa. */
+  thumbnail_url?: string | null;
+  /** texto alternativo da capa; null ou "" apaga */
+  thumbnail_alt?: string | null;
 };
 
 export type PostUpdate = {
@@ -49,6 +53,10 @@ export type PostUpdate = {
   status?: PostStatus;
   tags?: string[];
   images?: PostImageCreate[];
+  /** URL http(s) da capa; null ou "" remove a capa. */
+  thumbnail_url?: string | null;
+  /** texto alternativo da capa; null ou "" apaga */
+  thumbnail_alt?: string | null;
 };
 
 export type Post = {
@@ -61,6 +69,8 @@ export type Post = {
   status: PostStatus;
   tags: Tag[];
   post_images: PostImage[];
+  thumbnail_url: string | null;
+  thumbnail_alt: string | null;
   published_at: string | null;
   published_by: string | null;
   published_by_name: string | null;
@@ -83,6 +93,8 @@ export type PublicPost = Pick<
   | "status"
   | "tags"
   | "post_images"
+  | "thumbnail_url"
+  | "thumbnail_alt"
   | "published_at"
   | "published_by_name"
   | "updated_at"
@@ -99,6 +111,8 @@ export type PostSummary = {
   status: PostStatus;
   tags: Tag[];
   post_images: PostImage[];
+  thumbnail_url: string | null;
+  thumbnail_alt: string | null;
   published_at: string | null;
   published_by_name: string | null;
   updated_at: string | null;

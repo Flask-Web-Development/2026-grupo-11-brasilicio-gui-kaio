@@ -15,7 +15,7 @@ from uuid import UUID, uuid4
 from ..database import Base, UTCDateTime, utc_now
 from .post_image import post_image
 from .image import Image
-from .post_image import PostImage
+from .post_image import PostImage, UsageType
 from .tag import Tag
 from .post_tag import PostTag 
 
@@ -69,6 +69,20 @@ class Post(Base):
     @property
     def deleted_by_name(self) -> str | None:
         return self.deleter.name if self.deleter else None
+
+    @property
+    def thumbnail_url(self) -> str | None:
+        for post_image in self.post_images:
+            if post_image.usage_type == UsageType.THUMBNAIL and post_image.image:
+                return post_image.image.path
+        return None
+
+    @property
+    def thumbnail_alt(self) -> str | None:
+        for post_image in self.post_images:
+            if post_image.usage_type == UsageType.THUMBNAIL and post_image.image:
+                return post_image.alt
+        return None
 
     @property
     def excerpt(self) -> str:

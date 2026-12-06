@@ -1,4 +1,4 @@
-# Portal de Apoio ao Estudante - IFPAR
+# Portal de Apoio Estudantil - IFPAR
 
 Plataforma web que centraliza as informações do IFRN Campus Parnamirim em um só lugar: avisos, tutoriais, FAQ, calendário, eventos e a Ouvidoria estudantil. O foco é a experiência em celulares (mobile first).
 
@@ -21,6 +21,7 @@ Plataforma web que centraliza as informações do IFRN Campus Parnamirim em um s
 - CRUD de posts com editor de texto formatado (TipTap), tags, fixação e rascunho/publicado.
 - Lixeira com restauração (posts removidos são apagados definitivamente após 60 dias).
 - Gerenciamento de tags.
+- Galeria de imagens: enviar imagens, copiar o endereço para usar no editor ou na capa e apagar (mostra em quantos posts a imagem é usada).
 - Atendimento da Ouvidoria (responder e encerrar).
 - Gerenciamento de usuários e promoção a administrador.
 
@@ -77,7 +78,8 @@ Backend e frontend são dois projetos separados na Vercel (Root Directory `backe
 ## Decisões de projeto
 
 - Conteúdo dos posts: HTML gerado pelo TipTap, sanitizado antes de ser exibido.
-- Imagens: por enquanto só por URL colada no editor; não há upload.
+- Imagens: por URL externa ou por upload (JPEG, PNG, WebP ou GIF, até 4 MB), no meio do post (editor) e na capa. Os arquivos enviados ficam no próprio banco (tabela `Image`) e são servidos em `/api/backend/images/<id>/content`. A Galeria de imagens lista só os uploads.
+- Texto alternativo: a capa tem um campo de descrição; as imagens do editor pedem a descrição ao inserir e podem ser editadas depois. Vazio significa imagem decorativa (`alt=""`).
 - Autoria: o post mostra o nome de quem publicou e, se foi editado, de quem editou.
 - Slug: editável no formulário; mudar o slug quebra os links antigos.
 - Identidade: o SUAP é a fonte dos dados do usuário (nome, e-mail, foto, curso e campus são atualizados a cada login).
@@ -86,4 +88,3 @@ Backend e frontend são dois projetos separados na Vercel (Root Directory `backe
 
 - Migrações de banco (Alembic): hoje as tabelas são criadas com `create_all`.
 - Testes automatizados e CI.
-- Upload de imagens.

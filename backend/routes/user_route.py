@@ -1,6 +1,5 @@
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Response
 from fastapi.responses import JSONResponse
-from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from ..schemas.user import (
@@ -24,9 +23,6 @@ router = APIRouter(prefix="/users", tags=["users"])
 def object_user_serialize(user):
     return UserResponse.model_validate(user).model_dump(mode="json")
 
-def validation_error_response(error: ValidationError):
-    return JSONResponse({"errors": error.errors(include_context=False)}, status_code=400)
-
 @router.get("", dependencies=[Depends(require_admin)])
 def get_users(session: Session = Depends(get_db)):
     return JSONResponse(
@@ -48,17 +44,7 @@ def get_user_by_id(
     return JSONResponse(object_user_serialize(user), status_code=200)
 
 @router.post("/suap", dependencies=[Depends(require_suap_sync_secret)])
-async def post_suap_user(request: Request, session: Session = Depends(get_db)):
-    try:
-        sync_body = await request.json()
-        if isinstance(sync_body, dict) and "user_id" not in sync_body:
-            sync_body["user_id"] = sync_body.pop("username", None)
-        sync_data = SuapUserSync.model_validate(sync_body)
-    except ValidationError as error:
-        return validation_error_response(error)
-    except (ValueError, UnicodeDecodeError):
-        return JSONResponse({"errors": []}, status_code=400)
-
+def post_suap_user(sync_data: SuapUserSync, session: Session = Depends(get_db)):
     try:
         user = sync_suap_user(sync_data, session=session)
     except ValueError as error:
@@ -66,19 +52,12 @@ async def post_suap_user(request: Request, session: Session = Depends(get_db)):
     return JSONResponse(object_user_serialize(user), status_code=200)
 
 @router.put("/{user_id}/role", dependencies=[Depends(require_admin)])
-async def put_user_role(
+def put_user_role(
     user_id: str,
-    request: Request,
+    role_data: UserRoleUpdate,
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_db),
 ):
-    try:
-        role_data = UserRoleUpdate.model_validate(await request.json())
-    except ValidationError as error:
-        return validation_error_response(error)
-    except (ValueError, UnicodeDecodeError):
-        return JSONResponse({"errors": []}, status_code=400)
-
     user = get_user(user_id, session=session)
     if user is None:
         return JSONResponse({"error": "User not found"}, status_code=404)

@@ -26,9 +26,8 @@ from ..services.ombudsman_service import (
     close_question,
     hide_question
 )
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Response
 from fastapi.responses import JSONResponse
-from pydantic import ValidationError
 from sqlalchemy.orm import Session
 from ..models.user import User
 
@@ -48,9 +47,6 @@ def object_question_serialize(question):
 def object_message_serialize(message):
     return OmbudsmanMessageResponse.model_validate(message).model_dump(mode="json")
 
-def validation_error_response(error: ValidationError):
-    return JSONResponse({"errors": error.errors(include_context=False)}, status_code=400)
-
 @router.get("/questions")
 def get_questions(
     current_user: CurrentPrincipal = Depends(get_current_user),
@@ -68,18 +64,11 @@ def get_questions(
     )
 
 @router.post("/questions")
-async def post_question(
-    request: Request,
+def post_question(
+    question_data: OmbudsmanQuestionCreate,
     current_user: CurrentPrincipal = Depends(get_current_user),
     session: Session = Depends(get_db),
 ):
-    try:
-        question_data = OmbudsmanQuestionCreate.model_validate(await request.json())
-    except ValidationError as error:
-        return validation_error_response(error)
-    except (ValueError, UnicodeDecodeError):
-        return JSONResponse({"errors": []}, status_code=400)
-
     if current_user.user_id is None:
         return JSONResponse(
             {"error": "A SUAP user is required to create a question"},
@@ -102,19 +91,12 @@ def get_question_by_id(
     return JSONResponse(object_question_serialize(question), status_code=200)
 
 @router.put("/questions/{question_id}")
-async def put_question(
+def put_question(
     question_id: UUID,
-    request: Request,
+    question_data: OmbudsmanQuestionUpdate,
     current_user: CurrentPrincipal = Depends(get_current_user),
     session: Session = Depends(get_db),
 ):
-    try:
-        question_data = OmbudsmanQuestionUpdate.model_validate(await request.json())
-    except ValidationError as error:
-        return validation_error_response(error)
-    except (ValueError, UnicodeDecodeError):
-        return JSONResponse({"errors": []}, status_code=400)
-
     question = get_question(question_id, session)
     if question is None or (question.deleted_at is not None and not is_admin(current_user)):
         return JSONResponse({"error": "Question not found"}, status_code=404)
@@ -165,19 +147,12 @@ def get_question_messages(
     )
 
 @router.post("/questions/{question_id}/messages")
-async def post_question_message(
+def post_question_message(
     question_id: UUID,
-    request: Request,
+    message_data: OmbudsmanMessageCreate,
     current_user: CurrentPrincipal = Depends(get_current_user),
     session: Session = Depends(get_db),
 ):
-    try:
-        message_data = OmbudsmanMessageCreate.model_validate(await request.json())
-    except ValidationError as error:
-        return validation_error_response(error)
-    except (ValueError, UnicodeDecodeError):
-        return JSONResponse({"errors": []}, status_code=400)
-
     question = get_question(question_id, session)
     if question is None or question.deleted_at is not None:
         return JSONResponse({"error": "Question not found"}, status_code=404)
@@ -213,19 +188,12 @@ def get_message_by_id(
     return JSONResponse(object_message_serialize(message), status_code=200)
 
 @router.put("/messages/{message_id}")
-async def put_message(
+def put_message(
     message_id: UUID,
-    request: Request,
+    message_data: OmbudsmanMessageUpdate,
     current_user: CurrentPrincipal = Depends(get_current_user),
     session: Session = Depends(get_db),
 ):
-    try:
-        message_data = OmbudsmanMessageUpdate.model_validate(await request.json())
-    except ValidationError as error:
-        return validation_error_response(error)
-    except (ValueError, UnicodeDecodeError):
-        return JSONResponse({"errors": []}, status_code=400)
-
     message = get_message(message_id, session)
     if message is None or message.deleted_at is not None:
         return JSONResponse({"error": "Message not found"}, status_code=404)

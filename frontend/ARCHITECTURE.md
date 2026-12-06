@@ -10,7 +10,7 @@ frontend/
 │   ├── ouvidoria/                      # Ouvidoria do usuário (lista e conversa)
 │   ├── auth/                           # Login, início do OAuth (suap/) e callback/
 │   ├── admin/                          # Login do Admin Master e painel
-│   │   └── dashboard/                  # posts, newpost, edit, trash, tags, users, ouvidoria
+│   │   └── dashboard/                  # posts, newpost, edit, trash, tags, users, ouvidoria, images
 │   ├── api/
 │   │   ├── auth/                       # traditional, admin-master, current-user, logout
 │   │   └── backend/[...path]/          # Proxy para o backend FastAPI
@@ -27,6 +27,7 @@ frontend/
 │   │   └── endpoints/                  # Uma função por rota, agrupadas por recurso
 │   ├── auth/                           # Sessão (cookie) e configuração do SUAP
 │   ├── server/backend.ts               # fetch ao backend (somente servidor)
+│   ├── imageUpload.ts                  # Seletor, validação e upload de imagens
 │   └── slug.ts
 ├── types/                              # Tipos que espelham os schemas do backend
 ├── proxy.ts                            # Guarda das rotas protegidas

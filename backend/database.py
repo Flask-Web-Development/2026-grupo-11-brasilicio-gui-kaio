@@ -59,6 +59,26 @@ def utc_now() -> datetime:
 def create_db():
     Base.metadata.create_all(bind=engine, checkfirst=True)
 
+    with engine.begin() as connection:
+        if engine.dialect.name == "sqlite":
+            columns = {
+                row[1]
+                for row in connection.exec_driver_sql('PRAGMA table_info("Image")')
+            }
+            if "data" not in columns:
+                connection.exec_driver_sql('ALTER TABLE "Image" ADD COLUMN data BLOB')
+            if "content_type" not in columns:
+                connection.exec_driver_sql(
+                    'ALTER TABLE "Image" ADD COLUMN content_type VARCHAR(100)'
+                )
+        elif engine.dialect.name == "postgresql":
+            connection.exec_driver_sql(
+                'ALTER TABLE "Image" ADD COLUMN IF NOT EXISTS data BYTEA'
+            )
+            connection.exec_driver_sql(
+                'ALTER TABLE "Image" ADD COLUMN IF NOT EXISTS content_type VARCHAR(100)'
+            )
+
 def get_db():
     db = SessionLocal()
     try:
