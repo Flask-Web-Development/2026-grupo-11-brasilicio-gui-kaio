@@ -280,7 +280,8 @@ export default function PostPage({ id }: { id?: string }) {
           {image && (
             <img
               src={image}
-              alt=""
+              // vazio = decorativa (o leitor de tela pula)
+              alt={post.thumbnail_alt ?? ""}
               className="mb-8 aspect-video w-full rounded-xl bg-slate-100 object-cover"
               onError={(e) => {
                 // link quebrado: some com a capa em vez de mostrar o ícone de erro

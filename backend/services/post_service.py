@@ -74,6 +74,13 @@ def set_thumbnail(post: Post, url: str | None, session: Session) -> None:
     else:
         current.image = image
 
+def set_thumbnail_alt(post: Post, alt: str | None) -> None:
+    """Grava o texto alternativo no vínculo THUMBNAIL (se o post tiver capa)."""
+    alt = " ".join(alt.split()) if alt else ""
+    for post_image in post.post_images:
+        if post_image.usage_type == UsageType.THUMBNAIL:
+            post_image.alt = alt or None
+
 def create_post(data: PostCreate, published_by: str | None, session: Session) -> Post:
     if data.status == Status.PUBLICADO and published_by is None:
         raise ValueError("Publishing requires a persisted SUAP user")
@@ -81,7 +88,7 @@ def create_post(data: PostCreate, published_by: str | None, session: Session) ->
         raise ValueError("Slug already in use")
     tags = get_tags(data.tags, session)
     post_images = get_post_images(data.images, session)
-    post = Post(**data.model_dump(exclude={"tags", "images", "thumbnail_url"}))
+    post = Post(**data.model_dump(exclude={"tags", "images", "thumbnail_url", "thumbnail_alt"}))
     if post.status == Status.PUBLICADO:
         post.published_at = utc_now()
         post.published_by = published_by
@@ -90,6 +97,7 @@ def create_post(data: PostCreate, published_by: str | None, session: Session) ->
     session.add(post)
     if data.thumbnail_url is not None:
         set_thumbnail(post, data.thumbnail_url, session)
+        set_thumbnail_alt(post, data.thumbnail_alt)
 
     try:
         session.commit()
@@ -289,6 +297,8 @@ def update_post(
             raise ValueError("Post violates a database constraint") from error
     if "thumbnail_url" in values:
         set_thumbnail(post, values["thumbnail_url"], session)
+    if "thumbnail_alt" in values:
+        set_thumbnail_alt(post, values["thumbnail_alt"])
     if values:
         post.updated_by = updated_by
 

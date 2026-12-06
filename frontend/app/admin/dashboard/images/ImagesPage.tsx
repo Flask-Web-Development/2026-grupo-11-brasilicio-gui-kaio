@@ -1,21 +1,28 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 
 import AdminShell, { ui } from "@/components/admin/AdminShell";
 import {
-  createImage,
   deleteImage,
   getImageUsageCount,
   getImages,
+  uploadImage,
 } from "@/lib/api/endpoints/image";
+import {
+  UPLOADED_IMAGE_PREFIX,
+  pickImageFile,
+  validateImageFile,
+} from "@/lib/imageUpload";
 import type { Image } from "@/types/image";
 
 const errorMessage = (e: unknown) =>
   e instanceof Error ? e.message : "Erro desconhecido";
 
 // "https://site.com/pasta/foto%20um.png?x=1" -> "foto um.png"
+// Imagens enviadas não guardam o nome original (o path termina em ".../content").
 const fileName = (path: string) => {
+  if (path.startsWith(UPLOADED_IMAGE_PREFIX)) return "Imagem enviada";
   const last = path.split("?")[0].split("/").filter(Boolean).pop() ?? path;
   try {
     return decodeURIComponent(last);
@@ -24,14 +31,11 @@ const fileName = (path: string) => {
   }
 };
 
-const isHttpUrl = (value: string) => {
-  try {
-    const { protocol } = new URL(value);
-    return protocol === "http:" || protocol === "https:";
-  } catch {
-    return false;
-  }
-};
+// A galeria mostra só imagens enviadas por upload. Imagens externas (URL colada
+// na capa ou no editor) não pertencem ao sistema: apagar o registro delas não
+// tira a imagem dos posts, então não faz sentido gerenciá-las aqui.
+const onlyUploaded = (list: Image[]) =>
+  list.filter((image) => image.path.startsWith(UPLOADED_IMAGE_PREFIX));
 
 function Thumb({ src }: { src: string }) {
   const [failed, setFailed] = useState(false);
@@ -60,32 +64,59 @@ export default function ImagesPage() {
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState("");
   const [copiedId, setCopiedId] = useState("");
+  const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const [url, setUrl] = useState("");
-  const [adding, setAdding] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [addError, setAddError] = useState("");
   const [notice, setNotice] = useState("");
 
-  const [toDelete, setToDelete] = useState<{ image: Image; count: number } | null>(
-    null
-  );
+  const [toDelete, setToDelete] = useState<{
+    image: Image;
+    count: number;
+  } | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
+  // botão que abriu o modal: recebe o foco de volta quando ele fecha
+  const deleteOpener = useRef<HTMLElement | null>(null);
+  const modalOpen = toDelete !== null;
 
-  const canAdd = images !== null && !adding;
+  const canAdd = images !== null && !uploading;
 
   const load = useCallback(async () => {
     setError("");
     try {
-      setImages(await getImages());
+      setImages(onlyUploaded(await getImages()));
     } catch (e) {
       setError(errorMessage(e));
     }
   }, []);
 
+  // carga inicial: só chama setState depois da resposta (regra react-hooks);
+  // o load() acima fica para o botão "Tentar novamente"
   useEffect(() => {
-    load();
-  }, [load]);
+    getImages()
+      .then((list) => setImages(onlyUploaded(list)))
+      .catch((e) => setError(errorMessage(e)));
+  }, []);
+
+  // limpa o timer do "Copiado" ao sair da página
+  useEffect(
+    () => () => {
+      if (copiedTimer.current) clearTimeout(copiedTimer.current);
+    },
+    [],
+  );
+
+  // modal aberto: trava a rolagem do fundo; ao fechar, devolve o foco
+  useEffect(() => {
+    if (!modalOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      deleteOpener.current?.focus();
+    };
+  }, [modalOpen]);
 
   // Esc fecha o modal de exclusão
   useEffect(() => {
@@ -97,34 +128,23 @@ export default function ImagesPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [toDelete, deleting]);
 
-  async function handleAdd() {
+  async function handleUpload() {
     setAddError("");
     setNotice("");
 
-    const value = url.trim();
+    const file = await pickImageFile();
+    if (!file) return;
 
-    if (!isHttpUrl(value)) {
-      setAddError(
-        "Informe um endereço completo, começando com http:// ou https://."
-      );
-      return;
-    }
-    if (images?.some((i) => i.path === value)) {
-      setAddError("Esta imagem já está na galeria.");
-      return;
-    }
-
-    setAdding(true);
+    setUploading(true);
     try {
-      // ATENÇÃO: assume que ImageCreate é { path }. Troque se o campo tiver outro nome.
-      const image = await createImage({ path: value });
+      validateImageFile(file);
+      const image = await uploadImage(file);
       setImages((prev) => [image, ...(prev ?? [])]);
-      setUrl("");
-      setNotice("Imagem adicionada à galeria.");
+      setNotice("Imagem enviada para a galeria.");
     } catch (e) {
       setAddError(errorMessage(e));
     } finally {
-      setAdding(false);
+      setUploading(false);
     }
   }
 
@@ -134,19 +154,18 @@ export default function ImagesPage() {
       if (!navigator.clipboard) throw new Error("Clipboard indisponível");
       await navigator.clipboard.writeText(image.path);
       setCopiedId(image.image_id);
-      setTimeout(
-        () => setCopiedId((current) => (current === image.image_id ? "" : current)),
-        2000
-      );
+      if (copiedTimer.current) clearTimeout(copiedTimer.current);
+      copiedTimer.current = setTimeout(() => setCopiedId(""), 2000);
     } catch {
       setError(
-        "Não foi possível copiar sozinho. Clique no endereço para selecioná-lo e copie manualmente."
+        "Não foi possível copiar sozinho. Clique no endereço para selecioná-lo e copie manualmente.",
       );
     }
   }
 
   // primeiro descobre em quantos posts a imagem é usada, depois pede confirmação
   async function askRemove(image: Image) {
+    deleteOpener.current = document.activeElement as HTMLElement | null;
     setError("");
     setBusyId(image.image_id);
     try {
@@ -167,7 +186,9 @@ export default function ImagesPage() {
     setDeleteError("");
     try {
       await deleteImage(id, true);
-      setImages((prev) => (prev ? prev.filter((i) => i.image_id !== id) : prev));
+      setImages((prev) =>
+        prev ? prev.filter((i) => i.image_id !== id) : prev,
+      );
       setToDelete(null);
     } catch (e) {
       setDeleteError(errorMessage(e));
@@ -182,47 +203,21 @@ export default function ImagesPage() {
       title="Galeria de imagens"
       description="Copie o endereço para usar no editor (botão de imagem por URL) ou no campo de capa."
     >
-      <form
-        noValidate
-        className={`${ui.panel} mb-6 p-5 sm:p-6`}
-        onSubmit={(e) => {
-          e.preventDefault();
-          handleAdd();
-        }}
-      >
-        <h2 className="text-lg font-bold text-green-950">
-          Adicionar imagem por endereço
-        </h2>
+      <section className={`${ui.panel} mb-6 p-5 sm:p-6`}>
+        <h2 className="text-lg font-bold text-green-950">Enviar imagem</h2>
         <p className="mt-1 text-sm text-slate-600">
-          Cole o endereço completo de uma imagem, que começa com https://.
+          JPEG, PNG, WebP ou GIF, até 4 MB. Imagens de outros sites não precisam
+          ser cadastradas: cole o endereço delas direto no editor ou na capa.
         </p>
 
-        <label
-          htmlFor="image-url"
-          className="mb-1.5 mt-4 block text-sm font-medium text-slate-700"
+        <button
+          type="button"
+          disabled={!canAdd}
+          onClick={handleUpload}
+          className={`${ui.primaryBtn} mt-4`}
         >
-          Endereço da imagem
-        </label>
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <input
-            id="image-url"
-            type="url"
-            inputMode="url"
-            autoComplete="off"
-            value={url}
-            disabled={!canAdd}
-            onChange={(e) => setUrl(e.target.value)}
-            placeholder="https://exemplo.com/imagem.jpg"
-            className={ui.input}
-          />
-          <button
-            type="submit"
-            disabled={!canAdd || !url.trim()}
-            className={`${ui.primaryBtn} sm:shrink-0`}
-          >
-            {adding ? "Adicionando..." : "Adicionar"}
-          </button>
-        </div>
+          {uploading ? "Enviando..." : "Enviar do computador"}
+        </button>
 
         {addError && (
           <p role="alert" className="mt-3 text-sm text-red-700">
@@ -234,7 +229,7 @@ export default function ImagesPage() {
             {notice}
           </p>
         )}
-      </form>
+      </section>
 
       <p role="status" className="sr-only">
         {copiedId ? "Endereço copiado" : ""}
@@ -274,11 +269,10 @@ export default function ImagesPage() {
       {images?.length === 0 && (
         <div className={`${ui.panel} p-8 text-center`}>
           <p className="text-lg font-bold text-green-950">
-            Nenhuma imagem cadastrada
+            Nenhuma imagem enviada
           </p>
           <p className="mt-1 text-slate-600">
-            Adicione a primeira imagem pelo endereço, no painel acima. Imagens
-            usadas como capa de um post também aparecem aqui.
+            Envie a primeira imagem pelo botão acima.
           </p>
         </div>
       )}

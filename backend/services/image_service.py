@@ -38,8 +38,8 @@ def create_image(data: ImageCreate, session: Session) -> Image:
     return image
 
 def remove_image(image: Image, session: Session) -> None:
-    for post_image in image.post_images:
-        post_image.image = None
+    for post_image in list(image.post_images):
+        session.delete(post_image)
 
     session.delete(image)
     session.commit()

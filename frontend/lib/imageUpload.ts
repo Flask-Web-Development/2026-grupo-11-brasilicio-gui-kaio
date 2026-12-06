@@ -20,14 +20,18 @@ export function pickImageFile(): Promise<File | null> {
   });
 }
 
-// valida, envia e devolve o path da imagem (para usar como src ou capa)
-export async function uploadImageFile(file: File): Promise<string> {
+// lança um Error com mensagem em português se o arquivo não for aceito
+export function validateImageFile(file: File): void {
   if (!ACCEPTED_IMAGE_TYPES.split(",").includes(file.type))
     throw new Error("Use uma imagem JPEG, PNG, WebP ou GIF.");
 
   if (file.size > MAX_IMAGE_BYTES)
     throw new Error("A imagem precisa ter no máximo 4 MB.");
+}
 
+// valida, envia e devolve o path da imagem (para usar como src ou capa)
+export async function uploadImageFile(file: File): Promise<string> {
+  validateImageFile(file);
   const image = await uploadImage(file);
   return image.path;
 }

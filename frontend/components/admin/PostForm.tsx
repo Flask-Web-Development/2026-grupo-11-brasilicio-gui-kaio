@@ -32,6 +32,7 @@ export type PostFormValues = {
   isFixed: boolean;
   tags: string[];
   thumbnailUrl: string;
+  thumbnailAlt: string;
 };
 
 // corpo enviado para createPost / updatePost
@@ -46,6 +47,7 @@ export const toPayload = (v: PostFormValues) => ({
   tags: v.tags,
   // sempre enviado: "" vira null e remove a capa no backend
   thumbnail_url: v.thumbnailUrl || null,
+  thumbnail_alt: v.thumbnailUrl ? v.thumbnailAlt || null : null,
 });
 
 // aceita URL http(s) completa ou path de imagem enviada; null se for inválido
@@ -80,6 +82,7 @@ const EMPTY: PostFormValues = {
   isFixed: false,
   tags: [],
   thumbnailUrl: "",
+  thumbnailAlt: "",
 };
 
 const bandInput =
@@ -151,6 +154,7 @@ export default function PostForm({
   const [isFixed, setIsFixed] = useState(start.isFixed);
   const [selectedTags, setSelectedTags] = useState<string[]>(start.tags);
   const [thumbnailUrl, setThumbnailUrl] = useState(start.thumbnailUrl);
+  const [thumbnailAlt, setThumbnailAlt] = useState(start.thumbnailAlt);
   // URL cuja imagem falhou ao carregar no preview (aviso, não bloqueia salvar)
   const [brokenThumbnail, setBrokenThumbnail] = useState("");
   const [uploadingThumbnail, setUploadingThumbnail] = useState(false);
@@ -251,6 +255,7 @@ export default function PostForm({
       isFixed: isFixed && published,
       tags: selectedTags,
       thumbnailUrl: parsedThumbnail,
+      thumbnailAlt: thumbnailAlt.trim(),
     });
   }
 
@@ -480,10 +485,32 @@ export default function PostForm({
                   Cole um endereço ou envie um arquivo (JPEG, PNG, WebP ou GIF,
                   até 4 MB). Aparece no card do blog e no topo do post.
                 </p>
+                {thumbnailPreview && (
+                  <>
+                    <label className="mt-4 block text-sm text-slate-500">
+                      Descrição da imagem de capa
+                    </label>
+                    <textarea
+                      rows={2}
+                      maxLength={500}
+                      value={thumbnailAlt}
+                      onChange={(e) => setThumbnailAlt(e.target.value)}
+                      placeholder="Ex.: Estudantes na quadra do campus durante os jogos internos"
+                      className={`${ui.input} mt-2 py-2 text-sm`}
+                    />
+                    <p className="mt-1 text-sm text-slate-500">
+                      Lida por leitores de tela no topo do post. Descreva o que
+                      a imagem mostra; deixe vazio se for só decorativa.
+                    </p>
+                  </>
+                )}
                 {thumbnailUrl && (
                   <button
                     type="button"
-                    onClick={() => setThumbnailUrl("")}
+                    onClick={() => {
+                      setThumbnailUrl("");
+                      setThumbnailAlt("");
+                    }}
                     className={`${ui.secondaryBtn} mt-3 w-full`}
                   >
                     Remover capa

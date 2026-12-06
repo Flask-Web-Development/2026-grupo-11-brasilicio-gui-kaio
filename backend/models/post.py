@@ -78,6 +78,13 @@ class Post(Base):
         return None
 
     @property
+    def thumbnail_alt(self) -> str | None:
+        for post_image in self.post_images:
+            if post_image.usage_type == UsageType.THUMBNAIL and post_image.image:
+                return post_image.alt
+        return None
+
+    @property
     def excerpt(self) -> str:
         text = re.sub(r"<[^>]+>", " ", self.content or "")
         text = " ".join(html.unescape(text).split())

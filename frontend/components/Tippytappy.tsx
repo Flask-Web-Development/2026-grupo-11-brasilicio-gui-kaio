@@ -27,6 +27,7 @@ import {
   LuEraser,
   LuImage,
   LuImageUp,
+  LuCaptions,
   LuYoutube,
 } from "react-icons/lu";
 
@@ -121,6 +122,16 @@ function Divider() {
   return <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-slate-300" />;
 }
 
+// Texto alternativo: lido por leitores de tela no lugar da imagem.
+// Cancelar ou deixar vazio = imagem decorativa (alt="").
+const askAlt = (current = "") =>
+  (
+    window.prompt(
+      "Descreva a imagem para quem não pode vê-la (deixe vazio se for só decorativa):",
+      current,
+    ) ?? current
+  ).trim();
+
 function Toolbar({ editor }: { editor: Editor | null }) {
   const [uploading, setUploading] = useState(false);
 
@@ -135,6 +146,7 @@ function Toolbar({ editor }: { editor: Editor | null }) {
     bullet: editor.isActive("bulletList"),
     ordered: editor.isActive("orderedList"),
     quote: editor.isActive("blockquote"),
+    image: editor.isActive("image"),
 
     block: editor.isActive("heading", { level: 1 })
       ? "1"
@@ -217,24 +229,28 @@ function Toolbar({ editor }: { editor: Editor | null }) {
       return;
     }
 
+    editor.chain().focus().setImage({ src, alt: askAlt() }).run();
+  };
+
+  // edita o texto alternativo da imagem selecionada (clique na imagem antes)
+  const editImageAlt = () => {
+    const current = editor.getAttributes("image").alt ?? "";
     editor
       .chain()
       .focus()
-      .setImage({
-        src,
-        alt: "Imagem da publicação",
-      })
+      .updateAttributes("image", { alt: askAlt(current) })
       .run();
   };
 
   const uploadAndInsertImage = async () => {
     const file = await pickImageFile();
     if (!file) return;
+    const alt = askAlt();
 
     setUploading(true);
     try {
       const src = await uploadImageFile(file);
-      editor.chain().focus().setImage({ src, alt: "" }).run();
+      editor.chain().focus().setImage({ src, alt }).run();
     } catch (e) {
       window.alert(
         e instanceof Error ? e.message : "Falha ao enviar a imagem.",
@@ -449,6 +465,14 @@ function Toolbar({ editor }: { editor: Editor | null }) {
         onClick={uploadAndInsertImage}
       >
         <LuImageUp size={19} />
+      </ToolButton>
+
+      <ToolButton
+        label="Texto alternativo da imagem selecionada"
+        disabled={!active.image}
+        onClick={editImageAlt}
+      >
+        <LuCaptions size={19} />
       </ToolButton>
 
       <ToolButton label="Inserir vídeo do YouTube" onClick={insertYoutube}>
