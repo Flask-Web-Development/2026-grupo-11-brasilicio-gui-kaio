@@ -74,7 +74,7 @@ A API fica em `http://127.0.0.1:8000` e a documentação interativa (OpenAPI) em
 1. Crie um projeto Vercel com `backend` como Root Directory. `vercel.json` e `api/index.py` expõem o FastAPI como função serverless e agendam o cron diário.
 2. Configure um banco PostgreSQL persistente em `DATABASE_URL`. Sem ele a aplicação não deve ir para produção: o SQLite em `/tmp` é apagado entre execuções.
 3. Configure as demais variáveis da tabela acima. `SUAP_SYNC_SECRET` deve ser idêntico ao do frontend.
-4. Crie as tabelas rodando uma vez `python -m backend.scripts.db_seed create` (ou apenas a criação das tabelas) apontando para o banco de produção.
+4. As tabelas são criadas automaticamente quando o backend sobe (`create_all`). Não rode o `db_seed` em produção: ele cadastra dados de teste.
 
 ### Variáveis em produção
 
@@ -111,7 +111,8 @@ O JWT expira em 8 horas e é enviado como `Authorization: Bearer <token>`. O fro
 | `GET /users/{id}` | o próprio usuário ou admin |
 | `GET/POST /ombudsman/questions`, `GET/PUT/DELETE /ombudsman/questions/{id}` | logado (aluno vê só as suas; admin vê todas) |
 | `GET/POST /ombudsman/questions/{id}/messages`, `GET/PUT/DELETE /ombudsman/messages/{id}` | dono da pergunta ou admin |
-| `/images` | admin (sem upload por enquanto) |
+| `GET/POST /images`, `POST /images/upload`, `GET/PUT/DELETE /images/{id}` | admin |
+| `GET /images/{id}/content` | público (serve o arquivo enviado por upload) |
 | `GET /maintenance/purge-expired-posts` | cron da Vercel, com `CRON_SECRET` |
 
 ## Regras importantes
@@ -121,7 +122,9 @@ O JWT expira em 8 horas e é enviado como `Authorization: Bearer <token>`. O fro
 - Só post `PUBLICADO` pode ser fixado. Voltar para rascunho apaga a data de publicação.
 - `DELETE /posts/{id}` envia o post para a lixeira (`deleted_at`). `restore` o devolve como rascunho. Posts na lixeira há mais de 60 dias são apagados pelo cron.
 - `PUT /posts/{id}` troca tags e imagens inteiras quando elas são enviadas.
-- Capa do post: `POST`/`PUT /posts` aceitam `thumbnail_url` (URL http/https). A API cria ou reaproveita a `Image` com esse `path` e a liga ao post como `THUMBNAIL`. No `PUT`, mandar `null` ou `""` remove a capa e omitir o campo mantém a atual. Todas as respostas de post trazem `thumbnail_url` (ou `null`).
+- Capa do post: `POST`/`PUT /posts` aceitam `thumbnail_url` (URL http/https ou o path de uma imagem enviada, `/api/backend/images/<id>/content`) e `thumbnail_alt` (texto alternativo, até 500 caracteres). A API cria ou reaproveita a `Image` com esse `path` e a liga ao post como `THUMBNAIL`. No `PUT`, mandar `null` ou `""` remove a capa (ou o texto alternativo) e omitir o campo mantém o atual. Todas as respostas de post trazem `thumbnail_url` e `thumbnail_alt` (ou `null`).
+- Upload: `POST /images/upload` (multipart, campo `file`) aceita JPEG, PNG, WebP ou GIF de até 4 MB (a Vercel recusa corpos acima de 4,5 MB) e confere a assinatura do arquivo.
+- `DELETE /images/{id}` sem `?confirm=true` não apaga: responde 409 com `usage_count` (posts que usam a imagem como capa ou no conteúdo). Com `confirm=true`, apaga a imagem e os vínculos dela em `Mapping_Post_Image`; o HTML dos posts não é alterado.
 - `DELETE` em uma pergunta da Ouvidoria: admin encerra (`FECHADO`); aluno oculta.
 - O Admin Master tem papel `ADMIN` mas não tem linha em `User`: não pode publicar nem usar a Ouvidoria.
 - Datas em UTC (ISO 8601).

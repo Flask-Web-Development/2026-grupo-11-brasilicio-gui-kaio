@@ -22,8 +22,8 @@ const secondaryButton = `rounded-xl border border-slate-300 px-4 py-2 text-sm fo
 const errorMessage = (e: unknown) =>
   e instanceof Error ? e.message : "Erro desconhecido";
 
-// assume que o erro da API carrega o status HTTP em e.status; se não carregar,
-// cai no estado de erro genérico (com "Tentar novamente")
+// ApiError traz o status HTTP em e.status; qualquer outro erro cai no estado
+// genérico (com "Tentar novamente")
 const isNotFound = (e: unknown) =>
   typeof e === "object" &&
   e !== null &&
