@@ -39,6 +39,10 @@ npm run build
 
 Todas são lidas apenas no servidor.
 
+## Google Analytics
+
+O Google Tag Manager está carregado globalmente pelo layout, usando o contêiner `GTM-5NFMWD4N`. Para registrar acessos no Google Analytics, configure uma tag do Google/GA4 com o ID de medição `G-...` nesse contêiner e publique as alterações no Google Tag Manager. O ID `GTM-...` identifica o contêiner; sozinho, ele não configura uma propriedade do Analytics.
+
 ## Login
 
 - **SUAP (OAuth):** `/auth` → "Entrar com SUAP" → `/auth/suap` → SUAP → `/auth/callback`. O callback troca o código por token, lê o perfil, sincroniza o usuário no backend, obtém o JWT e cria a sessão.
