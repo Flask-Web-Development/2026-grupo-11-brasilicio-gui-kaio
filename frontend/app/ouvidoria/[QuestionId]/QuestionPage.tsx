@@ -21,7 +21,11 @@ import {
 } from "@/lib/api/endpoints/ombudsman";
 import { getCurrentUser, type CurrentUser } from "@/lib/api/endpoints/auth";
 import { getUser } from "@/lib/api/endpoints/users";
-import type { OmbudsmanMessage, OmbudsmanQuestion } from "@/types/ombudsman";
+import {
+  type OmbudsmanMessage,
+  type OmbudsmanQuestion,
+  OmbudsmanQuestionStatus,
+} from "@/types/ombudsman";
 import type { User } from "@/types/user";
 
 const display = Bricolage_Grotesque({ subsets: ["latin"] });
@@ -216,6 +220,7 @@ export default function QuestionPage({
 
   const [confirming, setConfirming] = useState(false);
   const [acting, setActing] = useState(false);
+  const closed = question?.status === OmbudsmanQuestionStatus.FECHADO;
 
   const load = useCallback(async () => {
     if (!QuestionId) return;
@@ -240,7 +245,11 @@ export default function QuestionPage({
   }, [QuestionId]);
 
   useEffect(() => {
-    load();
+    const handleFunction = () => {
+      load();
+    };
+
+    handleFunction();
   }, [load]);
 
   async function handleSend() {
@@ -259,17 +268,22 @@ export default function QuestionPage({
     }
   }
 
-  // mesmo endpoint, efeito diferente conforme o papel: admin fecha, aluno oculta
-  async function handleCloseOrHide() {
+  // Administradores alteram o status; solicitantes ocultam a solicitação.
+  async function handleStatusActionOrHide() {
     const admin = user?.isAdmin === true;
     setActionError("");
     setActing(true);
     try {
-      await deleteQuestion(QuestionId);
       if (admin) {
+        await updateQuestion(QuestionId, {
+          status: closed
+            ? OmbudsmanQuestionStatus.RESPONDIDO
+            : OmbudsmanQuestionStatus.FECHADO,
+        });
         setConfirming(false);
         await load();
       } else {
+        await deleteQuestion(QuestionId);
         router.push("/ouvidoria");
       }
     } catch (e) {
@@ -306,8 +320,11 @@ export default function QuestionPage({
   const isAdmin = user?.isAdmin === true;
   const isOwner = user?.username === question.user_id;
   const hidden = question.deleted_at !== null;
-  const closed = String(question.status) === "FECHADO";
-  const canCloseOrHide = !hidden && (isAdmin ? !closed : isOwner);
+  const canActOnQuestion =
+    !hidden &&
+    (isAdmin
+      ? question.status === OmbudsmanQuestionStatus.RESPONDIDO || closed
+      : isOwner);
   const staffReply = isAdmin && !isOwner;
 
   const backHref = isAdmin ? "/admin/dashboard/ouvidoria" : "/ouvidoria";
@@ -316,7 +333,7 @@ export default function QuestionPage({
     : "Voltar para minhas solicitações";
 
   const thread = [...messages].sort(
-    (a, b) => time(a.created_at) - time(b.created_at)
+    (a, b) => time(a.created_at) - time(b.created_at),
   );
 
   const authorOf = (userId: string) =>
@@ -414,7 +431,7 @@ export default function QuestionPage({
             )}
           </dl>
 
-          {canCloseOrHide && (
+          {canActOnQuestion && (
             <div className="mt-4">
               {!confirming ? (
                 <button
@@ -425,16 +442,26 @@ export default function QuestionPage({
                   }}
                   className={`${ui.dangerBtn} w-full`}
                 >
-                  {isAdmin ? "Fechar solicitação" : "Ocultar solicitação"}
+                  {isAdmin
+                    ? closed
+                      ? "Reabrir"
+                      : "Fechar solicitação"
+                    : "Ocultar solicitação"}
                 </button>
               ) : (
                 <div className={`${ui.panel} p-4`}>
                   <p className="font-semibold text-green-950">
-                    {isAdmin ? "Fechar esta solicitação?" : "Ocultar esta solicitação?"}
+                    {isAdmin
+                      ? closed
+                        ? "Reabrir esta solicitação?"
+                        : "Fechar esta solicitação?"
+                      : "Ocultar esta solicitação?"}
                   </p>
                   <p className="mt-1 text-sm text-slate-600">
                     {isAdmin
-                      ? "Se o solicitante enviar uma nova mensagem, ela é reaberta."
+                      ? closed
+                        ? "Ela voltará para Respondida."
+                        : "Se o solicitante enviar uma nova mensagem, ela será reaberta e voltará para Aguardando resposta."
                       : "Ela some da sua lista, é fechada e não recebe novas mensagens. Isso não pode ser desfeito."}
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
@@ -449,13 +476,15 @@ export default function QuestionPage({
                     <button
                       type="button"
                       disabled={acting}
-                      onClick={handleCloseOrHide}
+                      onClick={handleStatusActionOrHide}
                       className={ui.dangerSolidBtn}
                     >
                       {acting
                         ? "Aguarde..."
                         : isAdmin
-                          ? "Fechar"
+                          ? closed
+                            ? "Reabrir"
+                            : "Fechar"
                           : "Ocultar"}
                     </button>
                   </div>
@@ -544,7 +573,9 @@ export default function QuestionPage({
               />
               <p className="mt-2 text-sm text-slate-500">
                 {staffReply
-                  ? "Ao enviar, a solicitação passa para Respondida."
+                  ? closed
+                    ? "Esta solicitação está fechada. Ao responder, permanecerá fechada."
+                    : "Ao enviar, a solicitação passa para Respondida."
                   : closed
                     ? "Esta solicitação está fechada. Ao enviar, ela é reaberta e volta para Aguardando resposta."
                     : "Ao enviar, a solicitação volta para Aguardando resposta."}

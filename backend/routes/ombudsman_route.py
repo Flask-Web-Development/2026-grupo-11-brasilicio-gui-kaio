@@ -98,9 +98,11 @@ def put_question(
     session: Session = Depends(get_db),
 ):
     question = get_question(question_id, session)
-    if question is None or (question.deleted_at is not None and not is_admin(current_user)):
+    if question is None or question.deleted_at is not None:
         return JSONResponse({"error": "Question not found"}, status_code=404)
     if not can_access_question(question, current_user):
+        return Response(status_code=403)
+    if "status" in question_data.model_fields_set and not is_admin(current_user):
         return Response(status_code=403)
     try:
         question = update_question(question, question_data, session)
@@ -115,14 +117,17 @@ def delete_question(
     session: Session = Depends(get_db),
 ):
     question = get_question(question_id, session)
-    if question is None or (question.deleted_at is not None and not is_admin(current_user)):
+    if question is None or question.deleted_at is not None:
         return JSONResponse({"error": "Question not found"}, status_code=404)
     if not can_access_question(question, current_user):
         return Response(status_code=403)
-    if is_admin(current_user):
-        close_question(question, session)
-    else:
-        hide_question(question, session)
+    try:
+        if is_admin(current_user):
+            close_question(question, session)
+        else:
+            hide_question(question, session)
+    except ValueError as error:
+        return JSONResponse({"error": str(error)}, status_code=400)
     return Response(status_code=204)
 
 @router.get("/questions/{question_id}/messages")

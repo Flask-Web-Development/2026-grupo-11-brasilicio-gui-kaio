@@ -13,6 +13,7 @@ class OmbudsmanQuestionUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1)
     content: str | None = Field(default=None, min_length=1)
     type: Type | None = None
+    status: Status | None = None
 
 class OmbudsmanQuestionResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
