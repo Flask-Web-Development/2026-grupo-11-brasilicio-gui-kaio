@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Bricolage_Grotesque, Source_Serif_4 } from "next/font/google";
 
 import { getPublicPosts } from "@/lib/api/endpoints/posts";
-import { getTags } from "@/lib/api/endpoints/tags";
+import { getTagsByUse } from "@/lib/api/endpoints/tags";
 import type { PostSummary } from "@/types/post";
 import type { Tag } from "@/types/tag";
 
@@ -116,7 +116,7 @@ export default function BlogView() {
   }, [load]);
 
   useEffect(() => {
-    getTags()
+    getTagsByUse(10)
       .then(setTags)
       .catch(() => {});
   }, []);
