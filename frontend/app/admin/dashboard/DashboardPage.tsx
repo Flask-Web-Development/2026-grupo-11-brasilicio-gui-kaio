@@ -107,7 +107,7 @@ export default function DashboardPage() {
       (!normalized ||
         p.title.toLowerCase().includes(normalized) ||
         p.slug.toLowerCase().includes(normalized) ||
-        (p.published_by_name ?? "").toLowerCase().includes(normalized))
+        (p.published_by_name ?? "").toLowerCase().includes(normalized)),
   );
 
   const tiles: [string, number | undefined][] = [
@@ -226,7 +226,9 @@ export default function DashboardPage() {
         )}
 
         {!error && posts.length > 0 && filtered.length === 0 && (
-          <div className={`${ui.panel} flex flex-col items-center gap-3 p-8 text-center`}>
+          <div
+            className={`${ui.panel} flex flex-col items-center gap-3 p-8 text-center`}
+          >
             <p className="text-slate-600">
               Nenhum post encontrado com esses filtros.
             </p>
@@ -244,7 +246,9 @@ export default function DashboardPage() {
         )}
 
         {filtered.length > 0 && (
-          <ul className={`${ui.panel} divide-y divide-slate-200 overflow-hidden`}>
+          <ul
+            className={`${ui.panel} divide-y divide-slate-200 overflow-hidden`}
+          >
             {filtered.map((p) => {
               const edited = editLine(p);
               return (
@@ -280,7 +284,10 @@ export default function DashboardPage() {
                     </p>
 
                     {p.tags.length > 0 && (
-                      <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Tags">
+                      <ul
+                        className="mt-2 flex flex-wrap gap-1.5"
+                        aria-label="Tags"
+                      >
                         {p.tags.map((t) => (
                           <li
                             key={t.tag_id}
@@ -295,7 +302,9 @@ export default function DashboardPage() {
                     <p className="mt-2 text-sm text-slate-500">
                       {publicationLine(p)}
                     </p>
-                    {edited && <p className="text-sm text-slate-500">{edited}</p>}
+                    {edited && (
+                      <p className="text-sm text-slate-500">{edited}</p>
+                    )}
                   </div>
 
                   <div className="flex shrink-0 flex-wrap gap-2">
@@ -347,9 +356,9 @@ export default function DashboardPage() {
               Mover para a lixeira?
             </h3>
             <p id="delete-desc" className="mt-2 text-slate-600">
-              “{toDelete.title}” sai do blog e fica na lixeira por 60 dias. Nesse
-              prazo você pode restaurá-lo, e ele volta como rascunho. Depois
-              disso, é apagado de vez.
+              “{toDelete.title}” sai do blog e fica na lixeira por 60 dias.
+              Nesse prazo você pode restaurá-lo, e ele volta como rascunho.
+              Depois disso, é apagado de vez.
             </p>
 
             {deleteError && (

@@ -4,12 +4,12 @@ import LandingPage from "./LandingPage";
 export default function Page() {
   return (
     <div className="grid grid-rows-[5rem_1fr] md:grid-rows-[4rem_1fr] min-h-screen">
-      <div className="sticky top-0">
-        <Header/>
+      <div className="sticky top-0 z-100">
+        <Header />
       </div>
 
       <div>
-        <LandingPage/>
+        <LandingPage />
       </div>
     </div>
   );
