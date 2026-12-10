@@ -1,5 +1,10 @@
+import type { Metadata } from "next";
 import Header from "@/components/Header";
 import EditPostPage from "./EditPostPage";
+
+export const metadata: Metadata = {
+  title: "Admin: Editar Post",
+};
 
 export default async function Page({
   params,

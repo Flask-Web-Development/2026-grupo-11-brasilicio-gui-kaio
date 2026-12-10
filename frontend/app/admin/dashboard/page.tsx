@@ -1,5 +1,10 @@
+import type { Metadata } from "next";
 import Header from "@/components/Header";
 import DashboardPage from "./DashboardPage";
+
+export const metadata: Metadata = {
+  title: "Admin: Posts",
+};
 
 export default async function Page() {
   return (

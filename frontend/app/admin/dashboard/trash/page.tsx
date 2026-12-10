@@ -1,5 +1,10 @@
+import type { Metadata } from "next";
 import Header from "@/components/Header";
 import TrashPage from "./TrashPage";
+
+export const metadata: Metadata = {
+  title: "Lixeira de posts",
+};
 
 export default async function Page() {
   return (

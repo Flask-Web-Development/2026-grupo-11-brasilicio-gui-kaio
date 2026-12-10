@@ -1,5 +1,10 @@
+import type { Metadata } from "next";
 import Header from "@/components/Header";
 import OuvidoriaPage from "./OuvidoriaPage";
+
+export const metadata: Metadata = {
+  title: "Admin: Ouvidoria",
+};
 
 export default async function Page() {
   return (

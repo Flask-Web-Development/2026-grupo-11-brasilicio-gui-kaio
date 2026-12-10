@@ -1,7 +1,10 @@
-"use client";
-
+import type { Metadata } from "next";
 import Header from "../../components/Header";
 import OmbudsmanPage from "./OmbudsmanPage";
+
+export const metadata: Metadata = {
+  title: "Ouvidoria",
+};
 
 export default function Page() {
   return (

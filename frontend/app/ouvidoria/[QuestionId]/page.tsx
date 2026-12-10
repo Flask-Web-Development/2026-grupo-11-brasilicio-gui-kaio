@@ -1,7 +1,10 @@
-"use client";
-
+import type { Metadata } from "next";
 import Header from "@/components/Header";
 import QuestionPage from "./QuestionPage";
+
+export const metadata: Metadata = {
+  title: "Solicitação da Ouvidoria",
+};
 
 export default function Page() {
   return (

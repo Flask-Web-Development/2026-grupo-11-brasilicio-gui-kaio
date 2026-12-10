@@ -1,5 +1,10 @@
+import type { Metadata } from "next";
 import Header from "@/components/Header";
 import CreatePostPage from "./CreatePostPage";
+
+export const metadata: Metadata = {
+  title: "Admin: Novo Post",
+};
 
 export default async function Page() {
   return (

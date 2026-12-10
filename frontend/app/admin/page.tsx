@@ -1,5 +1,10 @@
+import type { Metadata } from "next";
 import Header from "@/components/Header";
 import AdminLogin from "./AdminLoginPage";
+
+export const metadata: Metadata = {
+  title: "Acesso Administrativo",
+};
 
 export default async function Page() {
   return (

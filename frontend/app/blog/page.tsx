@@ -1,7 +1,10 @@
-"use client";
-
+import type { Metadata } from "next";
 import Header from "../../components/Header";
 import BlogPage from "./BlogPage";
+
+export const metadata: Metadata = {
+  title: "Blog",
+};
 
 export default function Page() {
   return (

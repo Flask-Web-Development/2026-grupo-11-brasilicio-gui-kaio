@@ -1,5 +1,10 @@
+import type { Metadata } from "next";
 import Header from "@/components/Header";
 import UsersPage from "./UsersPage";
+
+export const metadata: Metadata = {
+  title: "Admin: Lista de Usuários",
+};
 
 export default async function Page() {
   return (

@@ -1,5 +1,10 @@
+import type { Metadata } from "next";
 import Header from "@/components/Header";
 import ImagesPage from "./ImagesPage";
+
+export const metadata: Metadata = {
+  title: "Admin: Galeria de Imagens",
+};
 
 export default async function Page() {
   return (
