@@ -110,7 +110,12 @@ def list_posts(session: Session) -> list[Post]:
     statement = (
         select(Post)
         .where(Post.deleted_at.is_(None))
-        .order_by(Post.published_at.desc().nulls_last(), Post.post_id)
+        .order_by(
+            Post.is_fixed.desc(),
+            Post.published_at.desc().nulls_last(),
+            Post.updated_at.desc().nulls_last(),
+            Post.post_id,
+        )
     )
     return list(session.scalars(statement).all())
 
