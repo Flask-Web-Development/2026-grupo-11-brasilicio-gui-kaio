@@ -1,0 +1,77 @@
+"use client";
+
+// Aviso de cookies com consentimento: o Google Analytics só é carregado depois que a pessoa clica em aceitar
+// Se ela recusar, nenhum script do Google é carregado; nada é coletado
+// A escolha fica salva em localStorage
+
+import Link from "next/link";
+import Script from "next/script";
+import { useEffect, useState } from "react";
+
+const GOOGLE_TAG_MANAGER_ID = "GTM-5NFMWD4N";
+const STORAGE_KEY = "pae-cookie";
+const PRIVACY_URL = "/privacidade";
+
+type Choice = "granted" | "denied" | null | undefined;
+
+export default function CookieConsent() {
+  const [choice, setChoice] = useState<Choice>(undefined);
+
+  useEffect(() => {
+    const saved = window.localStorage.getItem(STORAGE_KEY);
+
+    setChoice(saved === "granted" || saved === "denied" ? saved : null);
+  }, []);
+
+  function decide(value: Choice) {
+    window.localStorage.setItem(STORAGE_KEY, value ?? "");
+
+    setChoice(value);
+  }
+
+  return (
+    <>
+      {choice === "granted" && (
+        <Script id="google-tag-manager" strategy="afterInteractive">
+          {`(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${GOOGLE_TAG_MANAGER_ID}');`}
+        </Script>
+      )}
+
+      {choice === null && (
+        <div
+          role="region"
+          aria-label="Aviso de cookies"
+          className="fixed inset-x-4 bottom-4 z-[110] mx-auto max-w-2xl rounded-2xl border border-slate-300 bg-white p-5 shadow-xl sm:flex sm:items-center sm:gap-6"
+        >
+          <p className="text-sm leading-6 text-slate-700">
+            Usamos cookies do Google Analytics para contar visitas e melhorar o
+            portal. Leia nossa{" "}
+            <Link
+              href={PRIVACY_URL}
+              className="font-medium text-green-800 underline underline-offset-2"
+            >
+              página de privacidade
+            </Link>{" "}
+            para entender o que coletamos.
+          </p>
+          <div className="mt-4 flex shrink-0 gap-3 sm:mt-0">
+            <button
+              type="button"
+              onClick={() => decide("denied")}
+              className="rounded-full border border-slate-300 px-5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+            >
+              Recusar
+            </button>
+            <button
+              type="button"
+              onClick={() => decide("granted")}
+              className="rounded-full bg-green-700 px-5 py-2 text-sm font-medium text-white hover:bg-green-800"
+            >
+              Aceitar
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
