@@ -1,13 +1,27 @@
-from sqlalchemy import select
+from sqlalchemy import func, select
 from uuid import UUID
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..models.tag import Tag
+from ..models.post_tag import PostTag
 from ..schemas.tag import TagCreate, TagUpdate
 
 def list_tags(session: Session) -> list[Tag]:
     return list(session.scalars(select(Tag).order_by(Tag.name)).all())
+
+# Ordena por uso nos posts, dos mais usados aos menos usados.
+def list_tags_by_use(session: Session, limit: int | None = None) -> list[Tag]:
+    '''Return tags by usage; a limit of zero or None means no limit.'''
+    statement = (
+        select(Tag)
+        .outerjoin(PostTag, Tag.tag_id == PostTag.tag_id)
+        .group_by(Tag.tag_id, Tag.name)
+        .order_by(func.count(PostTag.tag_id).desc(), Tag.name.asc())
+    )
+    if limit:
+        statement = statement.limit(limit)
+    return list(session.scalars(statement).all())
 
 def get_tag(tag_id: UUID, session: Session) -> Tag | None:
     return session.get(Tag, tag_id)

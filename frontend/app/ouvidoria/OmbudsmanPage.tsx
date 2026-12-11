@@ -40,7 +40,7 @@ export default function OmbudsmanPage() {
   const [loadError, setLoadError] = useState("");
 
   const [type, setType] = useState<OmbudsmanQuestionType>(
-    OmbudsmanQuestionType.DUVIDA
+    OmbudsmanQuestionType.DUVIDA,
   );
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
@@ -88,7 +88,7 @@ export default function OmbudsmanPage() {
       setContent("");
       setType(OmbudsmanQuestionType.DUVIDA);
       setNotice(
-        "Solicitação enviada. Ela aparece na lista abaixo, aguardando resposta."
+        "Solicitação enviada. Ela aparece na lista abaixo, aguardando resposta.",
       );
       await load();
     } catch (e) {
@@ -99,7 +99,7 @@ export default function OmbudsmanPage() {
   }
 
   const sorted = [...questions].sort(
-    (a, b) => time(b.created_at) - time(a.created_at)
+    (a, b) => time(b.created_at) - time(a.created_at),
   );
 
   return (
@@ -112,8 +112,8 @@ export default function OmbudsmanPage() {
             Ouvidoria
           </h2>
           <p className="mt-3 text-slate-600">
-            Envie dúvidas, sugestões, reclamações ou denúncias sobre o campus.
-            A resposta chega aqui, na própria solicitação.
+            Envie dúvidas, sugestões, reclamações ou denúncias sobre o campus. A
+            resposta chega aqui, na própria solicitação.
           </p>
           <p
             className="mt-6 border-t border-slate-200 pt-4 text-sm text-slate-500"

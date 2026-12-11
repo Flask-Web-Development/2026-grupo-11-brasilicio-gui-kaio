@@ -103,18 +103,37 @@ def update_question(
         if field in values and values[field] is None:
             raise ValueError(f"{field} cannot be null")
 
+    if "status" in values:
+        next_status = values["status"]
+        if next_status is None:
+            raise ValueError("status cannot be null")
+        if question.deleted_at is not None:
+            raise ValueError("Hidden questions cannot change status")
+        if not (
+            (question.status == Status.RESPONDIDO and next_status == Status.FECHADO)
+            or (question.status == Status.FECHADO and next_status == Status.RESPONDIDO)
+        ):
+            raise ValueError("Invalid question status transition")
+
     if "title" in values:
         question.title = values["title"]
     if "content" in values:
         question.content = values["content"]
     if "type" in values:
         question.type = values["type"]
+    if "status" in values:
+        question.status = values["status"]
 
     session.commit()
 
     return question
 
 def close_question(question: OmbudsmanQuestion, session: Session) -> None:
+    if question.deleted_at is not None:
+        raise ValueError("Hidden questions cannot be changed")
+    if question.status != Status.RESPONDIDO:
+        raise ValueError("Only answered questions can be closed")
+
     question.status = Status.FECHADO
     session.commit()
     return None

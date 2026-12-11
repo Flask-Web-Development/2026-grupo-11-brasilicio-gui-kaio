@@ -8,7 +8,7 @@ import PostForm, {
   type PostFormValues,
 } from "@/components/admin/PostForm";
 import { createPost } from "@/lib/api/endpoints/posts";
-import { getTags } from "@/lib/api/endpoints/tags";
+import { getTagsByUse } from "@/lib/api/endpoints/tags";
 import type { Tag } from "@/types/tag";
 
 const errorMessage = (e: unknown) =>
@@ -24,7 +24,7 @@ export default function CreatePostPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    getTags()
+    getTagsByUse(0)
       .then(setAllTags)
       .catch((e) => setTagsError(errorMessage(e)))
       .finally(() => setTagsLoading(false));

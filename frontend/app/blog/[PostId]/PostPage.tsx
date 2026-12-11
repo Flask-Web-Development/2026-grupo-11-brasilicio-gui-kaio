@@ -297,6 +297,10 @@ export default function PostPage({ id }: { id?: string }) {
           />
 
           <div className="mt-10 border-t border-slate-200 pt-6">
+            <p className="mb-4 text-xs text-slate-500">
+              O PAE - IFPAR não é um meio oficial de comunicação do IFRN
+            </p>
+
             <Link href="/blog" className={`inline-flex ${secondaryButton}`}>
               Voltar para publicações
             </Link>

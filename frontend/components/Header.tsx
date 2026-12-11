@@ -66,20 +66,22 @@ export default function Header() {
     }
   };
 
-  const NAV_LINKS = user?.isAdmin ? [
-    { label: "Início", href: "/" },
-    { label: "Posts", href: "/blog" },
-    { label: "Ouvidoria", href: "/ouvidoria" }, 
-    { label: "Painel", href: "/admin/dashboard" }
-  ] : [
-    { label: "Início", href: "/" },
-    { label: "Posts", href: "/blog" },
-    { label: "Ouvidoria", href: "/ouvidoria" }
-  ];
+  const NAV_LINKS = user?.isAdmin
+    ? [
+        { label: "Início", href: "/" },
+        { label: "Posts", href: "/blog" },
+        { label: "Ouvidoria", href: "/ouvidoria" },
+        { label: "Painel", href: "/admin/dashboard" },
+      ]
+    : [
+        { label: "Início", href: "/" },
+        { label: "Posts", href: "/blog" },
+        { label: "Ouvidoria", href: "/ouvidoria" },
+      ];
 
   return (
     <header
-      className={`${display.className} relative h-full border-b border-slate-300 bg-white`}
+      className={`${display.className} relative h-full border-b border-slate-300 bg-white z-100`}
     >
       <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         <div className="flex items-center gap-3">

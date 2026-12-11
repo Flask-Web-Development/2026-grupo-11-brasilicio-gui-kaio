@@ -33,7 +33,7 @@ export type OmbudsmanQuestionCreate = Pick<
 >;
 
 export type OmbudsmanQuestionUpdate = Partial<
-  Pick<OmbudsmanQuestionBase, "title" | "content" | "type">
+  Pick<OmbudsmanQuestionBase, "title" | "content" | "type" | "status">
 >;
 
 export type OmbudsmanMessageBase = {

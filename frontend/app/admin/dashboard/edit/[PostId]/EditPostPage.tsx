@@ -12,7 +12,7 @@ import PostForm, {
   type PostFormValues,
 } from "@/components/admin/PostForm";
 import { getPost, updatePost } from "@/lib/api/endpoints/posts";
-import { getTags } from "@/lib/api/endpoints/tags";
+import { getTagsByUse } from "@/lib/api/endpoints/tags";
 import type { Tag } from "@/types/tag";
 
 const errorMessage = (e: unknown) =>
@@ -39,7 +39,7 @@ export default function EditPostPage({ PostId }: { PostId: string }) {
     let cancelled = false;
 
     // se as tags falharem, o post ainda abre e mostra só as tags que ele já tem
-    Promise.all([getPost(PostId), getTags().catch(() => null)])
+    Promise.all([getPost(PostId), getTagsByUse(0).catch(() => null)])
       .then(([post, tags]) => {
         if (cancelled) return;
         setData({
