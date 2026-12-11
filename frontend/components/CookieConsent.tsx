@@ -6,12 +6,21 @@
 
 import Link from "next/link";
 import Script from "next/script";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 // ID do contêiner do Google Tag Manager (ex.: GTM-XXXXXXX), definido no .env.
 // Sem ele, nenhum script do Google é carregado.
 const GOOGLE_TAG_MANAGER_ID = process.env.NEXT_PUBLIC_GTM_ID?.trim() ?? "";
+// ID de medição do GA4 (ex.: G-XXXXXXXXXX), usado para pausar o Analytics
+// nas páginas que não devem ser medidas.
+const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_ID?.trim() ?? "";
 const STORAGE_KEY = "pae-cookie";
+
+// Páginas que não enviam NADA ao Google (nem visualização, nem tempo de
+// permanência, nem rolagem): login, área administrativa e cada solicitação da
+// Ouvidoria (o título da aba tem o assunto da solicitação).
+const UNTRACKED_PATHS = /^\/(admin|auth|ouvidoria\/)/;
 const PRIVACY_URL = "/privacidade";
 
 // O Analytics só é carregado no site oficial: localhost e as prévias da vercel não enviam dados
@@ -22,6 +31,16 @@ type Choice = "granted" | "denied" | null | undefined;
 export default function CookieConsent() {
   const [choice, setChoice] = useState<Choice>(undefined);
   const [isProduction, setIsProduction] = useState(false);
+  const pathname = usePathname();
+
+  // window["ga-disable-<ID>"] = true é o jeito oficial de desligar o GA4:
+  // enquanto estiver true, nenhum evento é enviado. Muda a cada troca de página.
+  useEffect(() => {
+    if (!GA_MEASUREMENT_ID) return;
+    (window as unknown as Record<string, unknown>)[
+      `ga-disable-${GA_MEASUREMENT_ID}`
+    ] = UNTRACKED_PATHS.test(pathname ?? "");
+  }, [pathname]);
 
   useEffect(() => {
     const saved = window.localStorage.getItem(STORAGE_KEY);
