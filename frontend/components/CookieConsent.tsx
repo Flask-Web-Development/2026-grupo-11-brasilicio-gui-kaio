@@ -12,13 +12,18 @@ const GOOGLE_TAG_MANAGER_ID = "GTM-5NFMWD4N";
 const STORAGE_KEY = "pae-cookie";
 const PRIVACY_URL = "/privacidade";
 
+// O Analytics só é carregado no site oficial: localhost e as prévias da vercel não enviam dados
+const PRODUCTION_HOST = "pae-ifpar.vercel.app";
+
 type Choice = "granted" | "denied" | null | undefined;
 
 export default function CookieConsent() {
   const [choice, setChoice] = useState<Choice>(undefined);
+  const [isProduction, setIsProduction] = useState(false);
 
   useEffect(() => {
     const saved = window.localStorage.getItem(STORAGE_KEY);
+    setIsProduction(window.location.hostname === PRODUCTION_HOST);
 
     setChoice(saved === "granted" || saved === "denied" ? saved : null);
   }, []);
@@ -31,7 +36,7 @@ export default function CookieConsent() {
 
   return (
     <>
-      {choice === "granted" && (
+      {choice === "granted" && isProduction && (
         <Script id="google-tag-manager" strategy="afterInteractive">
           {`(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${GOOGLE_TAG_MANAGER_ID}');`}
         </Script>
