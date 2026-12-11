@@ -8,7 +8,9 @@ import Link from "next/link";
 import Script from "next/script";
 import { useEffect, useState } from "react";
 
-const GOOGLE_TAG_MANAGER_ID = "GTM-5NFMWD4N";
+// ID do contêiner do Google Tag Manager (ex.: GTM-XXXXXXX), definido no .env.
+// Sem ele, nenhum script do Google é carregado.
+const GOOGLE_TAG_MANAGER_ID = process.env.NEXT_PUBLIC_GTM_ID?.trim() ?? "";
 const STORAGE_KEY = "pae-cookie";
 const PRIVACY_URL = "/privacidade";
 
@@ -36,7 +38,7 @@ export default function CookieConsent() {
 
   return (
     <>
-      {choice === "granted" && isProduction && (
+      {choice === "granted" && isProduction && GOOGLE_TAG_MANAGER_ID && (
         <Script id="google-tag-manager" strategy="afterInteractive">
           {`(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${GOOGLE_TAG_MANAGER_ID}');`}
         </Script>
