@@ -6,6 +6,11 @@ export const metadata: Metadata = {
   title: "Login",
 };
 
-export default function Page() {
-  return <ProfileLoginPage />;
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ erro?: string }>;
+}) {
+  const { erro } = await searchParams;
+  return <ProfileLoginPage suapError={erro === "suap"} />;
 }
