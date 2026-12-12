@@ -7,6 +7,7 @@ import AdminShell from "@/components/admin/AdminShell";
 import ErrorState from "@/components/ui/ErrorState";
 import EmptyState from "@/components/ui/EmptyState";
 import ListSkeleton from "@/components/ui/ListSkeleton";
+import Badge from "@/components/ui/Badge";
 
 import { getUsers, updateUserRole } from "@/lib/api/endpoints/users";
 import { errorMessage } from "@/lib/errors";
@@ -292,11 +293,7 @@ export default function UsersPage() {
                     </div>
                   ) : (
                     <div className="flex shrink-0 flex-wrap items-center gap-3">
-                      <span
-                        className={`rounded-md px-2 py-0.5 text-xs font-semibold ${roleTone(u.role)}`}
-                      >
-                        {roleLabel(u.role)}
-                      </span>
+                      <Badge tone={roleTone(u.role)}>{roleLabel(u.role)}</Badge>
 
                       {isStudent(u) && (
                         <button

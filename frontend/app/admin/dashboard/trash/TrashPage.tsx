@@ -6,6 +6,7 @@ import AdminShell from "@/components/admin/AdminShell";
 import ErrorState from "@/components/ui/ErrorState";
 import EmptyState from "@/components/ui/EmptyState";
 import ListSkeleton from "@/components/ui/ListSkeleton";
+import Badge from "@/components/ui/Badge";
 
 import { getPostTrash, restorePost } from "@/lib/api/endpoints/posts";
 import { errorMessage } from "@/lib/errors";
@@ -122,15 +123,12 @@ export default function TrashPage() {
                     {p.deleted_by_name ? ` por ${p.deleted_by_name}` : ""}
                   </p>
                   {left !== null && (
-                    <span
-                      className={`mt-2 inline-block rounded-md px-2 py-0.5 text-xs font-semibold ${
-                        left <= 7
-                          ? "bg-red-100 text-red-800"
-                          : "bg-slate-100 text-slate-600"
-                      }`}
+                    <Badge
+                      tone={left <= 7 ? ui.tone.danger : ui.tone.neutral}
+                      className="mt-2 inline-block"
                     >
                       {daysLabel(left)}
-                    </span>
+                    </Badge>
                   )}
                 </div>
 

@@ -6,6 +6,7 @@ import Link from "next/link";
 import ErrorState from "@/components/ui/ErrorState";
 import EmptyState from "@/components/ui/EmptyState";
 import ListSkeleton from "@/components/ui/ListSkeleton";
+import Badge from "@/components/ui/Badge";
 
 import { createQuestion, getQuestions } from "@/lib/api/endpoints/ombudsman";
 import { statusLabel, statusTone, typeLabel } from "@/lib/labels/ombudsman";
@@ -245,14 +246,15 @@ export default function OmbudsmanPage() {
                     >
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span
-                            className={`rounded-md px-2 py-0.5 text-xs font-semibold ${statusTone(q.status)}`}
-                          >
+                          <Badge tone={statusTone(q.status)}>
                             {statusLabel(q.status)}
-                          </span>
-                          <span className="rounded-md border border-slate-300 px-2 py-0.5 text-xs font-medium text-slate-600">
+                          </Badge>
+                          <Badge
+                            tone="border-slate-300 text-slate-600"
+                            outline={true}
+                          >
                             {typeLabel(q.type)}
-                          </span>
+                          </Badge>
                         </div>
                         <p className="mt-2 line-clamp-2 text-lg font-bold leading-snug text-green-950 transition-colors group-hover:text-green-700">
                           {q.title}

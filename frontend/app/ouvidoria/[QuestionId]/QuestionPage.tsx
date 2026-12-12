@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 
 import ErrorState from "@/components/ui/ErrorState";
 import DetailSkeleton from "@/components/ui/DetailSkeleton";
+import Badge from "@/components/ui/Badge";
 
 import {
   createMessage,
@@ -325,19 +326,13 @@ export default function QuestionPage({
 
           <div className="mt-5 max-w-3xl">
             <div className="mb-3 flex flex-wrap items-center gap-2">
-              <span
-                className={`rounded-md px-2 py-0.5 text-xs font-semibold ${statusTone(question.status)}`}
-              >
+              <Badge tone={statusTone(question.status)}>
                 {statusLabel(question.status)}
-              </span>
-              <span className="rounded-md border border-green-100/40 px-2 py-0.5 text-xs font-medium text-green-100">
+              </Badge>
+              <Badge tone="border-green-100/40 text-green-100" outline={true}>
                 {typeLabel(question.type)}
-              </span>
-              {hidden && (
-                <span className="rounded-md bg-slate-700 px-2 py-0.5 text-xs font-semibold text-white">
-                  Oculta
-                </span>
-              )}
+              </Badge>
+              {hidden && <Badge tone={ui.tone.dark}>Oculta</Badge>}
             </div>
 
             <h1 className="text-balance text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-3xl lg:text-4xl">

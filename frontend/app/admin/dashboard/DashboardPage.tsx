@@ -13,6 +13,7 @@ import AdminShell from "@/components/admin/AdminShell";
 import ErrorState from "@/components/ui/ErrorState";
 import EmptyState from "@/components/ui/EmptyState";
 import ListSkeleton from "@/components/ui/ListSkeleton";
+import Badge from "@/components/ui/Badge";
 
 import {
   deletePost,
@@ -243,19 +244,15 @@ export default function DashboardPage() {
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`rounded-md px-2 py-0.5 text-xs font-semibold ${
-                          isPublished(p)
-                            ? "bg-green-100 text-green-800"
-                            : "bg-slate-100 text-slate-600"
-                        }`}
+                      <Badge
+                        tone={
+                          isPublished(p) ? ui.tone.success : ui.tone.neutral
+                        }
                       >
                         {isPublished(p) ? "Publicado" : "Rascunho"}
-                      </span>
+                      </Badge>
                       {p.is_fixed && (
-                        <span className="rounded-md bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
-                          Fixado
-                        </span>
+                        <Badge tone={ui.tone.warning}>Fixado</Badge>
                       )}
                     </div>
 

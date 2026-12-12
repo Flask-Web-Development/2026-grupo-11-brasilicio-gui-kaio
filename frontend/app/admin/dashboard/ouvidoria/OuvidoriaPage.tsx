@@ -7,6 +7,7 @@ import AdminShell from "@/components/admin/AdminShell";
 import ErrorState from "@/components/ui/ErrorState";
 import EmptyState from "@/components/ui/EmptyState";
 import ListSkeleton from "@/components/ui/ListSkeleton";
+import Badge from "@/components/ui/Badge";
 
 import { getQuestions } from "@/lib/api/endpoints/ombudsman";
 import { getUsers } from "@/lib/api/endpoints/users";
@@ -145,18 +146,17 @@ export default function OuvidoriaPage() {
                   >
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span
-                          className={`rounded-md px-2 py-0.5 text-xs font-semibold ${statusTone(q.status)}`}
-                        >
+                        <Badge tone={statusTone(q.status)}>
                           {statusLabel(q.status)}
-                        </span>
-                        <span className="rounded-md border border-slate-300 px-2 py-0.5 text-xs font-medium text-slate-600">
+                        </Badge>
+                        <Badge
+                          tone="border-slate-300 text-slate-600"
+                          outline={true}
+                        >
                           {typeLabel(q.type)}
-                        </span>
+                        </Badge>
                         {q.deleted_at && (
-                          <span className="rounded-md bg-slate-700 px-2 py-0.5 text-xs font-semibold text-white">
-                            Oculta pelo aluno
-                          </span>
+                          <Badge tone={ui.tone.dark}>Oculta pelo aluno</Badge>
                         )}
                       </div>
 

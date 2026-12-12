@@ -10,6 +10,7 @@ import { FiChevronLeft } from "react-icons/fi";
 
 import ErrorState from "@/components/ui/ErrorState";
 import DetailSkeleton from "@/components/ui/DetailSkeleton";
+import Badge from "@/components/ui/Badge";
 
 import { getPublicPost } from "@/lib/api/endpoints/posts";
 import { errorMessage, isNotFoundError } from "@/lib/errors";
@@ -157,9 +158,9 @@ export default function PostPage({ id }: { id?: string }) {
             }`}
           >
             {post.is_fixed && (
-              <span className="mb-3 inline-block rounded-md bg-amber-400 px-2 py-0.5 text-xs font-semibold text-green-950">
+              <Badge tone={ui.tone.highlight} className="mb-3 inline-block">
                 Fixado
-              </span>
+              </Badge>
             )}
 
             <h1 className="text-balance text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-3xl lg:text-4xl">

@@ -6,12 +6,14 @@ import { useState, useCallback, useEffect, useRef } from "react";
 
 import ErrorState from "@/components/ui/ErrorState";
 import EmptyState from "@/components/ui/EmptyState";
+import Badge from "@/components/ui/Badge";
 
 import { getPublicPosts } from "@/lib/api/endpoints/posts";
 import { getTagsByUse } from "@/lib/api/endpoints/tags";
 import { errorMessage } from "@/lib/errors";
 import { formatLongDate } from "@/lib/format";
 import { display, reading } from "@/lib/fonts";
+import { ui } from "@/lib/ui";
 
 import type { PostSummary } from "@/types/post";
 import type { Tag } from "@/types/tag";
@@ -252,9 +254,12 @@ export default function BlogView() {
 
                       <div className="min-w-0 flex-1">
                         {post.is_fixed && (
-                          <span className="mb-3 inline-block rounded-md bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
+                          <Badge
+                            tone={ui.tone.warning}
+                            className="mb-3 inline-block"
+                          >
                             Fixado
-                          </span>
+                          </Badge>
                         )}
 
                         <h3 className="text-xl font-bold leading-snug tracking-tight text-green-950 transition-colors group-hover:text-green-700 sm:text-2xl">

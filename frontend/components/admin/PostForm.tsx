@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 
-import { useRef, useState } from "react";
-
 import type { Editor } from "@tiptap/react";
 
-import RichTextEditor from "../Tippytappy";
+import { useRef, useState } from "react";
+
+import Badge from "@/components/ui/Badge";
+import RichTextEditor from "@/components/Tippytappy";
 
 import { slugify } from "@/lib/slug";
 import {
@@ -270,9 +271,9 @@ export default function PostForm({
                 }`}
               >
                 {fixedPreview && (
-                  <span className="mb-3 inline-block rounded-md bg-amber-400 px-2 py-0.5 text-xs font-semibold text-green-950">
+                  <Badge tone={ui.tone.highlight} className="mb-3 inline-block">
                     Fixado
-                  </span>
+                  </Badge>
                 )}
 
                 <label
