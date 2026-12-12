@@ -10,16 +10,17 @@ import {
 } from "react-icons/bi";
 
 import AdminShell, { ui } from "@/components/admin/AdminShell";
+
 import {
   deletePost,
   getPostDashboard,
   getPosts,
 } from "@/lib/api/endpoints/posts";
+import { errorMessage } from "@/lib/errors";
+
 import { PostStatus } from "@/types/post";
 import type { Post, PostDashboard } from "@/types/post";
 
-const errorMessage = (e: unknown) =>
-  e instanceof Error ? e.message : "Erro desconhecido";
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("pt-BR");
 
 const isPublished = (p: Post) => p.status === PostStatus.PUBLICADO;

@@ -11,6 +11,7 @@ import {
   statusTone,
   typeLabel,
 } from "@/components/ombudsman/labels";
+
 import {
   createMessage,
   deleteQuestion,
@@ -21,6 +22,8 @@ import {
 } from "@/lib/api/endpoints/ombudsman";
 import { getCurrentUser, type CurrentUser } from "@/lib/api/endpoints/auth";
 import { getUser } from "@/lib/api/endpoints/users";
+import { errorMessage } from "@/lib/errors";
+
 import {
   type OmbudsmanMessage,
   type OmbudsmanQuestion,
@@ -34,9 +37,6 @@ const reading = Source_Serif_4({ subsets: ["latin"] });
 const shell = `${display.className} min-h-[calc(100svh-5rem)] bg-slate-200 text-slate-700 md:min-h-[calc(100svh-4rem)]`;
 
 const textarea = `w-full rounded-xl border border-slate-300 bg-white p-4 text-slate-700 placeholder:text-slate-400 ${ui.focus}`;
-
-const errorMessage = (e: unknown) =>
-  e instanceof Error ? e.message : "Erro desconhecido";
 
 const fmt = (iso: string | null) =>
   iso

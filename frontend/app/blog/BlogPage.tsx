@@ -6,6 +6,8 @@ import { Bricolage_Grotesque, Source_Serif_4 } from "next/font/google";
 
 import { getPublicPosts } from "@/lib/api/endpoints/posts";
 import { getTagsByUse } from "@/lib/api/endpoints/tags";
+import { errorMessage } from "@/lib/errors";
+
 import type { PostSummary } from "@/types/post";
 import type { Tag } from "@/types/tag";
 
@@ -23,9 +25,6 @@ const longDate = (date: string | null) =>
         year: "numeric",
       })
     : null;
-
-const errorMessage = (e: unknown) =>
-  e instanceof Error ? e.message : "Erro desconhecido";
 
 const chipClass = (active: boolean) =>
   `rounded-full border px-3 py-1 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700 ${

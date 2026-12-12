@@ -3,14 +3,15 @@
 import { useCallback, useEffect, useState } from "react";
 
 import AdminShell, { ui } from "@/components/admin/AdminShell";
+
 import { getPostTrash, restorePost } from "@/lib/api/endpoints/posts";
+import { errorMessage } from "@/lib/errors";
+
 import type { Post } from "@/types/post";
 
 const TRASH_DAYS = 60;
 const DAY_MS = 86_400_000;
 
-const errorMessage = (e: unknown) =>
-  e instanceof Error ? e.message : "Erro desconhecido";
 const fmtDate = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString("pt-BR") : "data desconhecida";
 
@@ -58,7 +59,10 @@ export default function TrashPage() {
 
   const daysLeft = (deletedAt: string | null) =>
     deletedAt
-      ? Math.max(0, TRASH_DAYS - Math.floor((now - Date.parse(deletedAt)) / DAY_MS))
+      ? Math.max(
+          0,
+          TRASH_DAYS - Math.floor((now - Date.parse(deletedAt)) / DAY_MS),
+        )
       : null;
 
   return (
@@ -100,7 +104,9 @@ export default function TrashPage() {
 
       {!loading && posts.length === 0 && !error && (
         <div className={`${ui.panel} p-8 text-center`}>
-          <p className="text-lg font-bold text-green-950">A lixeira está vazia</p>
+          <p className="text-lg font-bold text-green-950">
+            A lixeira está vazia
+          </p>
           <p className="mt-1 text-slate-600">
             Os posts que você excluir aparecem aqui.
           </p>

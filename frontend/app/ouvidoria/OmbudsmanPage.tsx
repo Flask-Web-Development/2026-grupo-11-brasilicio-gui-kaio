@@ -10,16 +10,16 @@ import {
   statusTone,
   typeLabel,
 } from "@/components/ombudsman/labels";
+
 import { createQuestion, getQuestions } from "@/lib/api/endpoints/ombudsman";
+import { errorMessage } from "@/lib/errors";
+
 import {
   OmbudsmanQuestionType,
   type OmbudsmanQuestion,
 } from "@/types/ombudsman";
 
 const display = Bricolage_Grotesque({ subsets: ["latin"] });
-
-const errorMessage = (e: unknown) =>
-  e instanceof Error ? e.message : "Erro desconhecido";
 
 const fmtDate = (iso: string | null) =>
   iso

@@ -8,6 +8,8 @@ import { FiChevronLeft } from "react-icons/fi";
 import DOMPurify from "dompurify";
 
 import { getPublicPost } from "@/lib/api/endpoints/posts";
+import { errorMessage, isNotFoundError } from "@/lib/errors";
+
 import type { PublicPost } from "@/types/post";
 
 const display = Bricolage_Grotesque({ subsets: ["latin"] });
@@ -18,17 +20,6 @@ const shell = `${display.className} min-h-[calc(100svh-5rem)] bg-slate-200 text-
 const focusGreen =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700";
 const secondaryButton = `rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:border-green-700 hover:text-green-800 ${focusGreen}`;
-
-const errorMessage = (e: unknown) =>
-  e instanceof Error ? e.message : "Erro desconhecido";
-
-// ApiError traz o status HTTP em e.status; qualquer outro erro cai no estado
-// genérico (com "Tentar novamente")
-const isNotFound = (e: unknown) =>
-  typeof e === "object" &&
-  e !== null &&
-  "status" in e &&
-  (e as { status?: unknown }).status === 404;
 
 const longDate = (date: string | null) =>
   date
@@ -136,7 +127,7 @@ export default function PostPage({ id }: { id?: string }) {
       })
       .catch((e) => {
         if (cancelled) return;
-        if (isNotFound(e)) setMissing(true);
+        if (isNotFoundError(e)) setMissing(true);
         else setError(errorMessage(e));
       });
 

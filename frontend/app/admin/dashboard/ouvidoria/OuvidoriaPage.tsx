@@ -9,16 +9,16 @@ import {
   statusTone,
   typeLabel,
 } from "@/components/ombudsman/labels";
+
 import { getQuestions } from "@/lib/api/endpoints/ombudsman";
 import { getUsers } from "@/lib/api/endpoints/users";
+import { errorMessage } from "@/lib/errors";
+
 import {
   OmbudsmanQuestionStatus,
   type OmbudsmanQuestion,
 } from "@/types/ombudsman";
 import type { User } from "@/types/user";
-
-const errorMessage = (e: unknown) =>
-  e instanceof Error ? e.message : "Erro desconhecido";
 
 const fmtDateTime = (iso: string | null) =>
   iso
@@ -106,7 +106,8 @@ export default function OuvidoriaPage() {
               onClick={() => setFilter(s)}
               className={ui.chip(filter === s)}
             >
-              {statusLabel(s)} ({questions.filter((q) => q.status === s).length})
+              {statusLabel(s)} ({questions.filter((q) => q.status === s).length}
+              )
             </button>
           ))}
         </div>
@@ -153,7 +154,9 @@ export default function OuvidoriaPage() {
         )}
 
         {visible.length > 0 && (
-          <ul className={`${ui.panel} divide-y divide-slate-200 overflow-hidden`}>
+          <ul
+            className={`${ui.panel} divide-y divide-slate-200 overflow-hidden`}
+          >
             {visible.map((q) => {
               const name = names[String(q.user_id)];
               return (
