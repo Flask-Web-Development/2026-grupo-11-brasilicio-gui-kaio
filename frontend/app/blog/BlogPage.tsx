@@ -9,6 +9,8 @@ import EmptyState from "@/components/ui/EmptyState";
 import Badge from "@/components/ui/Badge";
 import ChipGroup from "@/components/ui/ChipGroup";
 
+import { useAsyncData } from "@/hooks/useAsyncData";
+
 import { getPublicPosts } from "@/lib/api/endpoints/posts";
 import { getTagsByUse } from "@/lib/api/endpoints/tags";
 import { errorMessage } from "@/lib/errors";
@@ -17,14 +19,16 @@ import { display, reading } from "@/lib/fonts";
 import { ui } from "@/lib/ui";
 
 import type { PostSummary } from "@/types/post";
-import type { Tag } from "@/types/tag";
 
 const POSTS_PER_PAGE = 9;
 const SEARCH_DEBOUNCE_MS = 400;
 
+// tags mais usadas, para o filtro (se falhar, o filtro só não aparece)
+const fetchTopTags = () => getTagsByUse(10);
+
 export default function BlogView() {
   const [posts, setPosts] = useState<PostSummary[]>([]);
-  const [tags, setTags] = useState<Tag[]>([]);
+  const tags = useAsyncData(fetchTopTags).data ?? [];
   const [total, setTotal] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [hasMore, setHasMore] = useState(true);
@@ -104,12 +108,6 @@ export default function BlogView() {
 
     handleLoad();
   }, [load]);
-
-  useEffect(() => {
-    getTagsByUse(10)
-      .then(setTags)
-      .catch(() => {});
-  }, []);
 
   // Busca enquanto digita, com debounce
   useEffect(() => {

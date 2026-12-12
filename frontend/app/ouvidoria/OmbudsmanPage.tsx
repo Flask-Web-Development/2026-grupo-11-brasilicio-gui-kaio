@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 
 import ErrorState from "@/components/ui/ErrorState";
@@ -9,6 +9,8 @@ import ListSkeleton from "@/components/ui/ListSkeleton";
 import Badge from "@/components/ui/Badge";
 import ChipGroup from "@/components/ui/ChipGroup";
 
+import { useAsyncData } from "@/hooks/useAsyncData";
+
 import { createQuestion, getQuestions } from "@/lib/api/endpoints/ombudsman";
 import { statusLabel, statusTone, typeLabel } from "@/lib/labels/ombudsman";
 import { errorMessage } from "@/lib/errors";
@@ -16,15 +18,17 @@ import { formatLongDate, toTimestamp } from "@/lib/format";
 import { display } from "@/lib/fonts";
 import { ui } from "@/lib/ui";
 
-import {
-  OmbudsmanQuestionType,
-  type OmbudsmanQuestion,
-} from "@/types/ombudsman";
+import { OmbudsmanQuestionType } from "@/types/ombudsman";
 
 export default function OmbudsmanPage() {
-  const [questions, setQuestions] = useState<OmbudsmanQuestion[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState("");
+  const {
+    data,
+    loading,
+    error: loadError,
+    retry,
+    reload,
+  } = useAsyncData(getQuestions);
+  const questions = data ?? [];
 
   const [type, setType] = useState<OmbudsmanQuestionType>(
     OmbudsmanQuestionType.DUVIDA,
@@ -34,28 +38,6 @@ export default function OmbudsmanPage() {
   const [sending, setSending] = useState(false);
   const [formError, setFormError] = useState("");
   const [notice, setNotice] = useState("");
-
-  const load = useCallback(async () => {
-    setLoadError("");
-    try {
-      setQuestions(await getQuestions());
-    } catch (e) {
-      setLoadError(errorMessage(e));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    const handleLoad = () => load();
-
-    handleLoad();
-  }, [load]);
-
-  function retry() {
-    setLoading(true);
-    load();
-  }
 
   async function handleCreate() {
     setFormError("");
@@ -79,7 +61,7 @@ export default function OmbudsmanPage() {
       setNotice(
         "Solicitação enviada. Ela aparece na lista abaixo, aguardando resposta.",
       );
-      await load();
+      await reload();
     } catch (e) {
       setFormError(errorMessage(e));
     } finally {

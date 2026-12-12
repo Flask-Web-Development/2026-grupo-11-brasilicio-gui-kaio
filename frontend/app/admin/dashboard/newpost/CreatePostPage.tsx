@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import PostForm, {
@@ -8,27 +8,24 @@ import PostForm, {
   type PostFormValues,
 } from "@/components/admin/PostForm";
 
+import { useAsyncData } from "@/hooks/useAsyncData";
+
 import { createPost } from "@/lib/api/endpoints/posts";
 import { getTagsByUse } from "@/lib/api/endpoints/tags";
 import { errorMessage } from "@/lib/errors";
 
-import type { Tag } from "@/types/tag";
+const fetchAllTags = () => getTagsByUse(0);
 
 export default function CreatePostPage() {
   const router = useRouter();
 
-  const [allTags, setAllTags] = useState<Tag[]>([]);
-  const [tagsLoading, setTagsLoading] = useState(true);
-  const [tagsError, setTagsError] = useState("");
+  const {
+    data: allTags,
+    loading: tagsLoading,
+    error: tagsError,
+  } = useAsyncData(fetchAllTags);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    getTagsByUse(0)
-      .then(setAllTags)
-      .catch((e) => setTagsError(errorMessage(e)))
-      .finally(() => setTagsLoading(false));
-  }, []);
 
   async function handleSubmit(values: PostFormValues) {
     setError("");
@@ -46,7 +43,7 @@ export default function CreatePostPage() {
   return (
     <PostForm
       mode="create"
-      allTags={allTags}
+      allTags={allTags ?? []}
       tagsLoading={tagsLoading}
       tagsError={tagsError}
       saving={saving}

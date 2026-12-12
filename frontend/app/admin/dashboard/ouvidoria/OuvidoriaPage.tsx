@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 
 import AdminShell from "@/components/admin/AdminShell";
@@ -10,17 +10,15 @@ import ListSkeleton from "@/components/ui/ListSkeleton";
 import Badge from "@/components/ui/Badge";
 import ChipGroup from "@/components/ui/ChipGroup";
 
+import { useAsyncData } from "@/hooks/useAsyncData";
+
 import { getQuestions } from "@/lib/api/endpoints/ombudsman";
 import { getUsers } from "@/lib/api/endpoints/users";
 import { statusLabel, statusTone, typeLabel } from "@/lib/labels/ombudsman";
-import { errorMessage } from "@/lib/errors";
 import { formatDateTime, toTimestamp } from "@/lib/format";
 import { ui } from "@/lib/ui";
 
-import {
-  OmbudsmanQuestionStatus,
-  type OmbudsmanQuestion,
-} from "@/types/ombudsman";
+import { OmbudsmanQuestionStatus } from "@/types/ombudsman";
 import type { User } from "@/types/user";
 
 const nameMap = (users: User[]) => {
@@ -29,41 +27,17 @@ const nameMap = (users: User[]) => {
   return map;
 };
 
+// os nomes são opcionais: se getUsers falhar, a lista segue só com a matrícula
+const fetchOmbudsman = () =>
+  Promise.all([getQuestions(), getUsers().catch((): User[] => [])]).then(
+    ([questions, users]) => ({ questions, names: nameMap(users) }),
+  );
+
 export default function OuvidoriaPage() {
-  const [questions, setQuestions] = useState<OmbudsmanQuestion[]>([]);
-  const [names, setNames] = useState<Record<string, string>>({});
+  const { data, loading, error, retry } = useAsyncData(fetchOmbudsman);
+  const questions = data?.questions ?? [];
+  const names = data?.names ?? {};
   const [filter, setFilter] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    // os nomes são opcionais: se getUsers falhar, a lista segue só com a matrícula
-    Promise.all([getQuestions(), getUsers().catch((): User[] => [])])
-      .then(([data, users]) => {
-        if (cancelled) return;
-        setQuestions(data);
-        setNames(nameMap(users));
-      })
-      .catch((e) => {
-        if (!cancelled) setError(errorMessage(e));
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [attempt]);
-
-  function retry() {
-    setError("");
-    setLoading(true);
-    setAttempt((n) => n + 1);
-  }
 
   const visible = (
     filter ? questions.filter((q) => q.status === filter) : questions

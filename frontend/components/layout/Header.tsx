@@ -3,16 +3,15 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { FaUserCircle } from "react-icons/fa";
 import { SlMenu } from "react-icons/sl";
 import { MdClose } from "react-icons/md";
 
-import {
-  getCurrentUser,
-  logout,
-  type CurrentUser,
-} from "@/lib/api/endpoints/auth";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { useEscapeKey } from "@/hooks/useEscapeKey";
+
+import { logout } from "@/lib/api/endpoints/auth";
 import { display } from "@/lib/fonts";
 import { ui } from "@/lib/ui";
 
@@ -24,9 +23,12 @@ function isActive(pathname: string, href: string) {
 
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [user, setUser] = useState<CurrentUser | null>(null);
-  // só mostra "Entrar" depois da 1ª resposta de getCurrentUser (evita o piscar)
-  const [userLoaded, setUserLoaded] = useState(false);
+
+  // userLoaded: só mostra "Entrar" depois da primeira resposta
+  const { user, loaded: userLoaded, setUser } = useCurrentUser();
+
+  // Esc fecha o menu do celular
+  useEscapeKey(() => setMenuOpen(false), menuOpen);
 
   const pathname = usePathname();
   // o Header não é recriado na navegação: fecha o menu quando a rota muda
@@ -37,24 +39,6 @@ export default function Header() {
   }
 
   const router = useRouter();
-
-  // consulta quem está logado a cada troca de página (ex.: logo após o login)
-  useEffect(() => {
-    let cancelled = false;
-    getCurrentUser()
-      .then((current) => {
-        if (!cancelled) setUser(current);
-      })
-      .catch(() => {
-        if (!cancelled) setUser(null);
-      })
-      .finally(() => {
-        if (!cancelled) setUserLoaded(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [pathname]);
 
   const displayName = user?.name ?? user?.username ?? "Conta";
 

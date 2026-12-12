@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { BiSearch } from "react-icons/bi";
 
 import AdminShell from "@/components/admin/AdminShell";
@@ -9,6 +9,8 @@ import EmptyState from "@/components/ui/EmptyState";
 import ListSkeleton from "@/components/ui/ListSkeleton";
 import Badge from "@/components/ui/Badge";
 import ChipGroup from "@/components/ui/ChipGroup";
+
+import { useAsyncData } from "@/hooks/useAsyncData";
 
 import { getUsers, updateUserRole } from "@/lib/api/endpoints/users";
 import { errorMessage } from "@/lib/errors";
@@ -26,9 +28,15 @@ const isStudent = (u: User) => u.role === UserRole.STUDENT;
 const displayName = (u: User) => u.name ?? `matrícula ${u.user_id}`;
 
 export default function UsersPage() {
-  const [users, setUsers] = useState<User[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState("");
+  const {
+    data,
+    loading,
+    error: loadError,
+    retry,
+    reload,
+  } = useAsyncData(getUsers);
+  const users = data ?? [];
+
   const [actionError, setActionError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -40,28 +48,6 @@ export default function UsersPage() {
     null,
   );
   const [busyId, setBusyId] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    setLoadError("");
-    try {
-      setUsers(await getUsers());
-    } catch (e) {
-      setLoadError(errorMessage(e));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    const handleLoad = () => load();
-
-    handleLoad();
-  }, [load]);
-
-  function retry() {
-    setLoading(true);
-    load();
-  }
 
   async function confirmRole() {
     if (!pending) return;
@@ -75,7 +61,7 @@ export default function UsersPage() {
       setNotice(
         `${displayName(user)} agora é ${roleLabel(role).toLowerCase()}. O novo papel vale a partir do próximo login dessa pessoa.`,
       );
-      await load();
+      await reload();
     } catch (e) {
       setPending(null);
       setActionError(errorMessage(e));

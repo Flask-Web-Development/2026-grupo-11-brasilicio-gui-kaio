@@ -1,12 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 
 import AdminShell from "@/components/admin/AdminShell";
 import ErrorState from "@/components/ui/ErrorState";
 import EmptyState from "@/components/ui/EmptyState";
 import ListSkeleton from "@/components/ui/ListSkeleton";
 import Badge from "@/components/ui/Badge";
+
+import { useAsyncData } from "@/hooks/useAsyncData";
 
 import { getPostTrash, restorePost } from "@/lib/api/endpoints/posts";
 import { errorMessage } from "@/lib/errors";
@@ -26,37 +28,26 @@ const daysLabel = (left: number) =>
       : `Será apagado em ${left} dias`;
 
 export default function TrashPage() {
-  const [posts, setPosts] = useState<Post[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const {
+    data,
+    loading,
+    error: loadError,
+    retry,
+    reload,
+  } = useAsyncData(getPostTrash);
+  const posts = data ?? [];
+  const [actionError, setActionError] = useState("");
   const [restoringId, setRestoringId] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
 
-  const load = useCallback(async () => {
-    setError("");
-    try {
-      setPosts(await getPostTrash());
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    const handleLoad = () => load();
-
-    handleLoad();
-  }, [load]);
-
   async function handleRestore(post: Post) {
-    setError("");
+    setActionError("");
     setRestoringId(post.post_id);
     try {
       await restorePost(post.post_id);
-      await load();
+      await reload();
     } catch (e) {
-      setError(errorMessage(e));
+      setActionError(errorMessage(e));
     } finally {
       setRestoringId(null);
     }
@@ -76,19 +67,22 @@ export default function TrashPage() {
       title="Lixeira"
       description="Posts excluídos ficam aqui por 60 dias e depois são apagados de vez. Restaurar devolve o post como rascunho."
     >
-      {error && (
+      {loadError && (
         <ErrorState
           title="Não foi possível carregar a lixeira."
-          message={error}
-          onRetry={() => {
-            setLoading(true);
-            load();
-          }}
+          message={loadError}
+          onRetry={retry}
           className="mb-4"
         />
       )}
 
-      {loading && posts.length === 0 && !error && (
+      {actionError && (
+        <p role="alert" className="mb-4 text-sm text-red-700">
+          {actionError}
+        </p>
+      )}
+
+      {loading && posts.length === 0 && !loadError && (
         <ListSkeleton
           label="Carregando lixeira"
           rows={2}
@@ -96,7 +90,7 @@ export default function TrashPage() {
         />
       )}
 
-      {!loading && posts.length === 0 && !error && (
+      {!loading && posts.length === 0 && !loadError && (
         <EmptyState
           title="A lixeira está vazia"
           description="Os posts que você excluir aparecem aqui."
