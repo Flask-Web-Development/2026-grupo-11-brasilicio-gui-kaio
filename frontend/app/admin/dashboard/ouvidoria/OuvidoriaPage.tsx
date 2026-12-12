@@ -9,7 +9,7 @@ import { statusLabel, statusTone, typeLabel } from "@/lib/labels/ombudsman";
 import { getQuestions } from "@/lib/api/endpoints/ombudsman";
 import { getUsers } from "@/lib/api/endpoints/users";
 import { errorMessage } from "@/lib/errors";
-import { formatShortDate, toTimestamp } from "@/lib/format";
+import { formatDateTime, toTimestamp } from "@/lib/format";
 import { ui } from "@/lib/ui";
 
 import {
@@ -181,7 +181,7 @@ export default function OuvidoriaPage() {
                     </div>
 
                     <p className="shrink-0 text-sm text-slate-500">
-                      {formatShortDate(q.created_at)}
+                      {formatDateTime(q.created_at) ?? "-"}
                     </p>
                   </Link>
                 </li>

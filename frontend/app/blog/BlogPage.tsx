@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
+
+import { useState, useCallback, useEffect, useRef } from "react";
 
 import { getPublicPosts } from "@/lib/api/endpoints/posts";
 import { getTagsByUse } from "@/lib/api/endpoints/tags";
@@ -100,7 +101,9 @@ export default function BlogView() {
   // Carga inicial e sempre que busca/tag mudam. O requestRef já protege do
   // StrictMode, então o didInit não é mais necessário.
   useEffect(() => {
-    load(true);
+    const handleLoad = () => load(true);
+
+    handleLoad();
   }, [load]);
 
   useEffect(() => {

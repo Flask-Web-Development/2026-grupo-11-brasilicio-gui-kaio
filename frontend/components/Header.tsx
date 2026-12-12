@@ -1,12 +1,12 @@
 "use client";
 
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+
 import { useState, useEffect } from "react";
 import { FaUserCircle } from "react-icons/fa";
 import { SlMenu } from "react-icons/sl";
 import { MdClose } from "react-icons/md";
-
-import { usePathname, useRouter } from "next/navigation";
-import Link from "next/link";
 
 import {
   getCurrentUser,

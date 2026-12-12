@@ -7,7 +7,7 @@ import { statusLabel, statusTone, typeLabel } from "@/lib/labels/ombudsman";
 
 import { createQuestion, getQuestions } from "@/lib/api/endpoints/ombudsman";
 import { errorMessage } from "@/lib/errors";
-import { formatShortDate, toTimestamp } from "@/lib/format";
+import { formatLongDate, toTimestamp } from "@/lib/format";
 import { display } from "@/lib/fonts";
 import { ui } from "@/lib/ui";
 
@@ -42,7 +42,9 @@ export default function OmbudsmanPage() {
   }, []);
 
   useEffect(() => {
-    load();
+    const handleLoad = () => load();
+
+    handleLoad();
   }, [load]);
 
   function retry() {
@@ -269,7 +271,7 @@ export default function OmbudsmanPage() {
                         </p>
                       </div>
                       <p className="shrink-0 text-sm text-slate-500">
-                        Enviada em {formatShortDate(q.created_at)}
+                        Enviada em {formatLongDate(q.created_at) ?? "-"}
                       </p>
                     </Link>
                   </li>

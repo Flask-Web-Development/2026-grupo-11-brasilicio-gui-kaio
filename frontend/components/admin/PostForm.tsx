@@ -1,10 +1,12 @@
 "use client";
 
-import { useRef, useState } from "react";
-import type { Editor } from "@tiptap/react";
-import RichTextEditor from "../Tippytappy";
-
 import Link from "next/link";
+
+import { useRef, useState } from "react";
+
+import type { Editor } from "@tiptap/react";
+
+import RichTextEditor from "../Tippytappy";
 
 import { slugify } from "@/lib/slug";
 import {
@@ -117,6 +119,18 @@ export function PostFormSkeleton() {
   );
 }
 
+type Props = {
+  mode: "create" | "edit";
+  initial?: PostFormValues;
+  allTags: Tag[];
+  tagsLoading?: boolean;
+  tagsError?: string;
+  locked?: boolean; // post na lixeira: o backend não deixa editar
+  saving: boolean;
+  error: string;
+  onSubmitAction: (values: PostFormValues) => void;
+};
+
 export default function PostForm({
   mode,
   initial,
@@ -126,18 +140,8 @@ export default function PostForm({
   locked = false,
   saving,
   error,
-  onSubmit,
-}: {
-  mode: "create" | "edit";
-  initial?: PostFormValues;
-  allTags: Tag[];
-  tagsLoading?: boolean;
-  tagsError?: string;
-  locked?: boolean; // post na lixeira: o backend não deixa editar
-  saving: boolean;
-  error: string;
-  onSubmit: (values: PostFormValues) => void;
-}) {
+  onSubmitAction,
+}: Props) {
   const start = initial ?? EMPTY;
 
   const editorRef = useRef<Editor | null>(null);
@@ -244,7 +248,7 @@ export default function PostForm({
       return;
     }
 
-    onSubmit({
+    onSubmitAction({
       title: title.trim(),
       slug: finalSlug,
       subtitle: subtitle.trim(),

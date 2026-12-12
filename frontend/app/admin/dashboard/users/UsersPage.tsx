@@ -48,7 +48,9 @@ export default function UsersPage() {
   }, []);
 
   useEffect(() => {
-    load();
+    const handleLoad = () => load();
+
+    handleLoad();
   }, [load]);
 
   function retry() {

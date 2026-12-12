@@ -40,7 +40,9 @@ export default function TagsPage() {
   }, []);
 
   useEffect(() => {
-    load();
+    const handleLoad = () => load();
+
+    handleLoad();
   }, [load]);
 
   async function handleCreate() {

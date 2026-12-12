@@ -20,14 +20,18 @@ export default function ProfileLoginPage() {
 
   // o callback do SUAP volta para /auth?erro=suap quando o login falha
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("erro") === "suap") {
-      setErro(
-        "Não foi possível entrar pelo SUAP agora. Tente novamente em alguns instantes.",
-      );
-      window.history.replaceState(null, "", "/auth");
-    }
-  }, []);
+    const handleSuapError = () => {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("erro") === "suap") {
+        setErro(
+          "Não foi possível entrar pelo SUAP agora. Tente novamente em alguns instantes.",
+        );
+        window.history.replaceState(null, "", "/auth");
+      }
+    };
+
+    handleSuapError();
+  }, [setErro]);
 
   const handleLogin = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();

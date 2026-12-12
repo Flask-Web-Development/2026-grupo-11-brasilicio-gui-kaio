@@ -17,7 +17,7 @@ import {
 import { getCurrentUser, type CurrentUser } from "@/lib/api/endpoints/auth";
 import { getUser } from "@/lib/api/endpoints/users";
 import { errorMessage } from "@/lib/errors";
-import { formatShortDate, toTimestamp } from "@/lib/format";
+import { formatDateTime, toTimestamp } from "@/lib/format";
 import { display, reading } from "@/lib/fonts";
 import { ui } from "@/lib/ui";
 
@@ -84,9 +84,9 @@ function MessageBlock({
         <p className="font-semibold text-green-950">{author}</p>
         <p className="text-sm text-slate-500">
           <time dateTime={createdAt ?? undefined}>
-            {formatShortDate(createdAt)}
+            {formatDateTime(createdAt) ?? "-"}
           </time>
-          {updatedAt ? `, editada em ${formatShortDate(updatedAt)}` : ""}
+          {updatedAt ? `, editada em ${formatDateTime(updatedAt) ?? "-"}` : ""}
         </p>
       </div>
 
@@ -389,7 +389,7 @@ export default function QuestionPage({
               <dt className="text-sm text-slate-500">Enviada em</dt>
               <dd className="mt-1 font-semibold text-green-950">
                 <time dateTime={question.created_at ?? undefined}>
-                  {formatShortDate(question.created_at)}
+                  {formatDateTime(question.created_at) ?? "-"}
                 </time>
               </dd>
             </div>

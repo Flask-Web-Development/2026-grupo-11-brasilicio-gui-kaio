@@ -123,7 +123,7 @@ export default function EditPostPage({ PostId }: { PostId: string }) {
       locked={data.deleted}
       saving={saving}
       error={error}
-      onSubmit={handleSubmit}
+      onSubmitAction={handleSubmit}
     />
   );
 }

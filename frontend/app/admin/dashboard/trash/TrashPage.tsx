@@ -40,7 +40,9 @@ export default function TrashPage() {
   }, []);
 
   useEffect(() => {
-    load();
+    const handleLoad = () => load();
+
+    handleLoad();
   }, [load]);
 
   async function handleRestore(post: Post) {
@@ -129,7 +131,7 @@ export default function TrashPage() {
                     /{p.slug}
                   </p>
                   <p className="mt-2 text-sm text-slate-500">
-                    Excluído em {formatShortDate(p.deleted_at)}
+                    Excluído em {formatShortDate(p.deleted_at) ?? "-"}
                     {p.deleted_by_name ? ` por ${p.deleted_by_name}` : ""}
                   </p>
                   {left !== null && (

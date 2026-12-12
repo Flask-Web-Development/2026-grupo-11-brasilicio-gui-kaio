@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { notFound, useParams } from "next/navigation";
-import { FiChevronLeft } from "react-icons/fi";
+
 import DOMPurify from "dompurify";
+
+import { useEffect, useState } from "react";
+import { FiChevronLeft } from "react-icons/fi";
 
 import { getPublicPost } from "@/lib/api/endpoints/posts";
 import { errorMessage, isNotFoundError } from "@/lib/errors";

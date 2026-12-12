@@ -62,7 +62,9 @@ export default function DashboardPage() {
   }, []);
 
   useEffect(() => {
-    load();
+    const handleLoad = () => load();
+
+    handleLoad();
   }, [load]);
 
   // Esc fecha o modal de exclusão

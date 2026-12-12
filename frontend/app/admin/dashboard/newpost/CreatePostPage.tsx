@@ -51,7 +51,7 @@ export default function CreatePostPage() {
       tagsError={tagsError}
       saving={saving}
       error={error}
-      onSubmit={handleSubmit}
+      onSubmitAction={handleSubmit}
     />
   );
 }
