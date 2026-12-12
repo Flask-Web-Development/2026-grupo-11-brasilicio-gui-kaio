@@ -10,14 +10,13 @@ import { getPublicPost } from "@/lib/api/endpoints/posts";
 import { errorMessage, isNotFoundError } from "@/lib/errors";
 import { formatLongDate } from "@/lib/format";
 import { display, reading } from "@/lib/fonts";
+import { ui } from "@/lib/ui";
 
 import type { PublicPost } from "@/types/post";
 
 const shell = `${display.className} min-h-[calc(100svh-5rem)] bg-slate-200 text-slate-700 md:min-h-[calc(100svh-4rem)]`;
 
-const focusGreen =
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700";
-const secondaryButton = `rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:border-green-700 hover:text-green-800 ${focusGreen}`;
+const secondaryButton = `rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:border-green-700 hover:text-green-800 ${ui.focus}`;
 
 // Estilo do HTML do TipTap na página pública. O Tailwind zera listas e títulos,
 // então eles são restaurados aqui; imagens e vídeos nunca passam da largura.

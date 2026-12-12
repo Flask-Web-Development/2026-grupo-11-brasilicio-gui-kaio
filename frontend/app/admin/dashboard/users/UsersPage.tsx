@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { BiSearch } from "react-icons/bi";
 
-import AdminShell, { ui } from "@/components/admin/AdminShell";
+import AdminShell from "@/components/admin/AdminShell";
 
 import { getUsers, updateUserRole } from "@/lib/api/endpoints/users";
 import { errorMessage } from "@/lib/errors";
+import { ui } from "@/lib/ui";
 
 import { UserRole, type User } from "@/types/user";
 

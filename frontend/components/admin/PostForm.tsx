@@ -6,8 +6,6 @@ import RichTextEditor from "../Tippytappy";
 
 import Link from "next/link";
 
-import { ui } from "@/components/admin/AdminShell";
-
 import { slugify } from "@/lib/slug";
 import {
   UPLOADED_IMAGE_PREFIX,
@@ -16,6 +14,7 @@ import {
   uploadImageFile,
 } from "@/lib/imageUpload";
 import { display, reading } from "@/lib/fonts";
+import { ui } from "@/lib/ui";
 
 import { PostStatus } from "@/types/post";
 import type { Tag } from "@/types/tag";

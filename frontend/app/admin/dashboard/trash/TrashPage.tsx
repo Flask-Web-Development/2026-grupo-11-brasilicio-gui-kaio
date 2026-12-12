@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import AdminShell, { ui } from "@/components/admin/AdminShell";
+import AdminShell from "@/components/admin/AdminShell";
 
 import { getPostTrash, restorePost } from "@/lib/api/endpoints/posts";
 import { errorMessage } from "@/lib/errors";
 import { formatShortDate } from "@/lib/format";
+import { ui } from "@/lib/ui";
 
 import type { Post } from "@/types/post";
 

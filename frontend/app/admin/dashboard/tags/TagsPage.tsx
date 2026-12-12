@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { BiSolidEdit, BiSolidTrash } from "react-icons/bi";
 
-import AdminShell, { ui } from "@/components/admin/AdminShell";
+import AdminShell from "@/components/admin/AdminShell";
 
 import {
   createTag,
@@ -12,6 +12,7 @@ import {
   updateTag,
 } from "@/lib/api/endpoints/tags";
 import { errorMessage } from "@/lib/errors";
+import { ui } from "@/lib/ui";
 
 import type { Tag } from "@/types/tag";
 

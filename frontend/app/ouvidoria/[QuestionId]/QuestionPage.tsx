@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 
-import { ui } from "@/components/admin/AdminShell";
 import {
   statusLabel,
   statusTone,
@@ -24,6 +23,7 @@ import { getUser } from "@/lib/api/endpoints/users";
 import { errorMessage } from "@/lib/errors";
 import { formatShortDate, toTimestamp } from "@/lib/format";
 import { display, reading } from "@/lib/fonts";
+import { ui } from "@/lib/ui";
 
 import {
   type OmbudsmanMessage,
@@ -33,8 +33,6 @@ import {
 import type { User } from "@/types/user";
 
 const shell = `${display.className} min-h-[calc(100svh-5rem)] bg-slate-200 text-slate-700 md:min-h-[calc(100svh-4rem)]`;
-
-const textarea = `w-full rounded-xl border border-slate-300 bg-white p-4 text-slate-700 placeholder:text-slate-400 ${ui.focus}`;
 
 function MessageBlock({
   author,
@@ -107,7 +105,7 @@ function MessageBlock({
             rows={5}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            className={`${textarea} resize-y`}
+            className={`${ui.field} resize-y`}
           />
           {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
           <div className="mt-3 flex gap-2">
@@ -559,7 +557,7 @@ export default function QuestionPage({
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 placeholder="Escreva sua mensagem"
-                className={`${textarea} resize-y`}
+                className={`${ui.field} resize-y`}
               />
               <p className="mt-2 text-sm text-slate-500">
                 {staffReply

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
-import AdminShell, { ui } from "@/components/admin/AdminShell";
+import AdminShell from "@/components/admin/AdminShell";
 import {
   statusLabel,
   statusTone,
@@ -14,6 +14,7 @@ import { getQuestions } from "@/lib/api/endpoints/ombudsman";
 import { getUsers } from "@/lib/api/endpoints/users";
 import { errorMessage } from "@/lib/errors";
 import { formatShortDate, toTimestamp } from "@/lib/format";
+import { ui } from "@/lib/ui";
 
 import {
   OmbudsmanQuestionStatus,

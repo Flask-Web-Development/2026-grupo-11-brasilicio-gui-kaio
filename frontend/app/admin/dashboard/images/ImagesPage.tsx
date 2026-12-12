@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, useRef } from "react";
 
-import AdminShell, { ui } from "@/components/admin/AdminShell";
+import AdminShell from "@/components/admin/AdminShell";
 
 import {
   deleteImage,
@@ -16,6 +16,7 @@ import {
   validateImageFile,
 } from "@/lib/imageUpload";
 import { errorMessage } from "@/lib/errors";
+import { ui } from "@/lib/ui";
 
 import type { Image } from "@/types/image";
 

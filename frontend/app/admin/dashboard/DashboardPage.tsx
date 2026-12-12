@@ -9,7 +9,7 @@ import {
   BiSolidTrash,
 } from "react-icons/bi";
 
-import AdminShell, { ui } from "@/components/admin/AdminShell";
+import AdminShell from "@/components/admin/AdminShell";
 
 import {
   deletePost,
@@ -18,6 +18,7 @@ import {
 } from "@/lib/api/endpoints/posts";
 import { errorMessage } from "@/lib/errors";
 import { formatShortDate } from "@/lib/format";
+import { ui } from "@/lib/ui";
 
 import { PostStatus } from "@/types/post";
 import type { Post, PostDashboard } from "@/types/post";

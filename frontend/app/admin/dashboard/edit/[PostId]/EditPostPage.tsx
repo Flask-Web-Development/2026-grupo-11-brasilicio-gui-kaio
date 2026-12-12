@@ -3,8 +3,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-
-import { ui } from "@/components/admin/AdminShell";
 import PostForm, {
   PostFormSkeleton,
   formShell,
@@ -15,6 +13,7 @@ import PostForm, {
 import { getPost, updatePost } from "@/lib/api/endpoints/posts";
 import { getTagsByUse } from "@/lib/api/endpoints/tags";
 import { errorMessage } from "@/lib/errors";
+import { ui } from "@/lib/ui";
 
 import type { Tag } from "@/types/tag";
 

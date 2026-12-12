@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 
-import { ui } from "@/components/admin/AdminShell";
 import {
   statusLabel,
   statusTone,
@@ -14,13 +13,12 @@ import { createQuestion, getQuestions } from "@/lib/api/endpoints/ombudsman";
 import { errorMessage } from "@/lib/errors";
 import { formatShortDate, toTimestamp } from "@/lib/format";
 import { display } from "@/lib/fonts";
+import { ui } from "@/lib/ui";
 
 import {
   OmbudsmanQuestionType,
   type OmbudsmanQuestion,
 } from "@/types/ombudsman";
-
-const field = `w-full rounded-xl border border-slate-300 bg-white p-4 text-slate-700 placeholder:text-slate-400 ${ui.focus}`;
 
 export default function OmbudsmanPage() {
   const [questions, setQuestions] = useState<OmbudsmanQuestion[]>([]);
@@ -160,7 +158,7 @@ export default function OmbudsmanPage() {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Resuma o assunto em uma frase"
-                className={`${field} min-h-11 py-0`}
+                className={`${ui.field} min-h-11 py-0`}
               />
             </div>
 
@@ -177,7 +175,7 @@ export default function OmbudsmanPage() {
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
                 placeholder="Conte com detalhes o que você quer informar ou perguntar"
-                className={`${field} resize-y`}
+                className={`${ui.field} resize-y`}
               />
             </div>
 
