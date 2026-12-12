@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import {
   BiSearch,
@@ -17,6 +17,8 @@ import Badge from "@/components/ui/Badge";
 import ChipGroup from "@/components/ui/ChipGroup";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
+import { useAsyncData } from "@/hooks/useAsyncData";
+
 import {
   deletePost,
   getPostDashboard,
@@ -27,7 +29,9 @@ import { formatShortDate } from "@/lib/format";
 import { ui } from "@/lib/ui";
 
 import { PostStatus } from "@/types/post";
-import type { Post, PostDashboard } from "@/types/post";
+import type { Post } from "@/types/post";
+
+const fetchDashboard = () => Promise.all([getPosts(), getPostDashboard()]);
 
 const isPublished = (p: Post) => p.status === PostStatus.PUBLICADO;
 
@@ -42,10 +46,8 @@ const editLine = (p: Post) =>
     : null;
 
 export default function DashboardPage() {
-  const [posts, setPosts] = useState<Post[]>([]);
-  const [stats, setStats] = useState<PostDashboard | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const { data, loading, error, retry, reload } = useAsyncData(fetchDashboard);
+  const [posts, stats] = data ?? [[], null];
 
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"" | PostStatus>("");
@@ -53,30 +55,6 @@ export default function DashboardPage() {
   const [toDelete, setToDelete] = useState<Post | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
-
-  const load = useCallback(async () => {
-    setError("");
-    try {
-      const [p, s] = await Promise.all([getPosts(), getPostDashboard()]);
-      setPosts(p);
-      setStats(s);
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    const handleLoad = () => load();
-
-    handleLoad();
-  }, [load]);
-
-  function retry() {
-    setLoading(true);
-    load();
-  }
 
   function askDelete(post: Post) {
     setDeleteError("");
@@ -91,7 +69,7 @@ export default function DashboardPage() {
     try {
       await deletePost(toDelete.post_id);
       setToDelete(null);
-      await load();
+      await reload();
     } catch (e) {
       setDeleteError(errorMessage(e));
     } finally {

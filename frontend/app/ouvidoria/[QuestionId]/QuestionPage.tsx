@@ -1,12 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 
 import ErrorState from "@/components/ui/ErrorState";
 import DetailSkeleton from "@/components/ui/DetailSkeleton";
 import Badge from "@/components/ui/Badge";
+
+import { useAsyncData } from "@/hooks/useAsyncData";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 
 import {
   createMessage,
@@ -16,7 +19,6 @@ import {
   updateMessage,
   updateQuestion,
 } from "@/lib/api/endpoints/ombudsman";
-import { getCurrentUser, type CurrentUser } from "@/lib/api/endpoints/auth";
 import { getUser } from "@/lib/api/endpoints/users";
 import { statusLabel, statusTone, typeLabel } from "@/lib/labels/ombudsman";
 import { errorMessage } from "@/lib/errors";
@@ -24,12 +26,7 @@ import { formatDateTime, toTimestamp } from "@/lib/format";
 import { display, reading } from "@/lib/fonts";
 import { ui } from "@/lib/ui";
 
-import {
-  type OmbudsmanMessage,
-  type OmbudsmanQuestion,
-  OmbudsmanQuestionStatus,
-} from "@/types/ombudsman";
-import type { User } from "@/types/user";
+import { OmbudsmanQuestionStatus } from "@/types/ombudsman";
 
 const shell = `${display.className} min-h-[calc(100svh-5rem)] bg-slate-200 text-slate-700 md:min-h-[calc(100svh-4rem)]`;
 
@@ -165,12 +162,27 @@ export default function QuestionPage({
   const params = useParams<{ QuestionId?: string }>();
   const QuestionId = idProp ?? params.QuestionId ?? "";
 
-  const [user, setUser] = useState<CurrentUser | null>(null);
-  const [question, setQuestion] = useState<OmbudsmanQuestion | null>(null);
-  const [messages, setMessages] = useState<OmbudsmanMessage[]>([]);
-  const [requester, setRequester] = useState<User | null>(null);
+  const { user, loaded: userLoaded } = useCurrentUser();
 
-  const [loadError, setLoadError] = useState("");
+  const fetchThread = useCallback(
+    () =>
+      Promise.all([
+        getQuestionById(QuestionId),
+        getQuestionMessages(QuestionId),
+      ]),
+    [QuestionId],
+  );
+  const { data, error: loadError, retry, reload } = useAsyncData(fetchThread);
+  const [question, messages] = data ?? [null, []];
+
+  // o admin consulta os dados de identificação do solicitante (se falhar, não aparece)
+  const requesterId = user?.isAdmin ? question?.user_id : undefined;
+  const fetchRequester = useCallback(
+    () => (requesterId ? getUser(requesterId) : Promise.resolve(null)),
+    [requesterId],
+  );
+  const { data: requester } = useAsyncData(fetchRequester);
+
   const [actionError, setActionError] = useState("");
 
   const [text, setText] = useState("");
@@ -180,36 +192,6 @@ export default function QuestionPage({
   const [acting, setActing] = useState(false);
   const closed = question?.status === OmbudsmanQuestionStatus.FECHADO;
 
-  const load = useCallback(async () => {
-    if (!QuestionId) return;
-    setLoadError("");
-    try {
-      const [me, q, m] = await Promise.all([
-        getCurrentUser(),
-        getQuestionById(QuestionId),
-        getQuestionMessages(QuestionId),
-      ]);
-      setUser(me);
-      setQuestion(q);
-      setMessages(m);
-      // o admin consulta os dados de identificação do solicitante
-      if (me?.isAdmin)
-        getUser(q.user_id)
-          .then(setRequester)
-          .catch(() => {});
-    } catch (e) {
-      setLoadError(errorMessage(e));
-    }
-  }, [QuestionId]);
-
-  useEffect(() => {
-    const handleFunction = () => {
-      load();
-    };
-
-    handleFunction();
-  }, [load]);
-
   async function handleSend() {
     const value = text.trim();
     if (!value) return;
@@ -218,7 +200,7 @@ export default function QuestionPage({
     try {
       await createMessage(QuestionId, { content: value });
       setText("");
-      await load();
+      await reload();
     } catch (e) {
       setActionError(errorMessage(e));
     } finally {
@@ -239,7 +221,7 @@ export default function QuestionPage({
             : OmbudsmanQuestionStatus.FECHADO,
         });
         setConfirming(false);
-        await load();
+        await reload();
       } else {
         await deleteQuestion(QuestionId);
         router.push("/ouvidoria");
@@ -251,7 +233,8 @@ export default function QuestionPage({
     }
   }
 
-  if (!question) {
+  // espera também o usuário: sem ele, "Você" e "Solicitante" sairiam trocados
+  if (!question || !userLoaded) {
     if (!loadError) {
       return (
         <DetailSkeleton
@@ -273,7 +256,7 @@ export default function QuestionPage({
           <ErrorState
             title="Não foi possível abrir esta solicitação."
             message={loadError}
-            onRetry={load}
+            onRetry={retry}
             backHref="/ouvidoria"
             backLabel="Voltar para a Ouvidoria"
           />
@@ -479,7 +462,7 @@ export default function QuestionPage({
               canEdit={isOwner && !hidden}
               onSave={async (content) => {
                 await updateQuestion(QuestionId, { content });
-                await load();
+                await reload();
               }}
             />
 
@@ -494,7 +477,7 @@ export default function QuestionPage({
                 canEdit={m.user_id === user?.username && !hidden}
                 onSave={async (content) => {
                   await updateMessage(m.ombudsman_message_id, { content });
-                  await load();
+                  await reload();
                 }}
               />
             ))}

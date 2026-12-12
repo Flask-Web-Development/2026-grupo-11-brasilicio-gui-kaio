@@ -5,20 +5,20 @@ import { notFound, useParams } from "next/navigation";
 
 import DOMPurify from "dompurify";
 
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
 import { FiChevronLeft } from "react-icons/fi";
 
 import ErrorState from "@/components/ui/ErrorState";
 import DetailSkeleton from "@/components/ui/DetailSkeleton";
 import Badge from "@/components/ui/Badge";
 
+import { useAsyncData } from "@/hooks/useAsyncData";
+
 import { getPublicPost } from "@/lib/api/endpoints/posts";
-import { errorMessage, isNotFoundError } from "@/lib/errors";
+import { isNotFoundError } from "@/lib/errors";
 import { formatLongDate } from "@/lib/format";
 import { display, reading } from "@/lib/fonts";
 import { ui } from "@/lib/ui";
-
-import type { PublicPost } from "@/types/post";
 
 const shell = `${display.className} min-h-[calc(100svh-5rem)] bg-slate-200 text-slate-700 md:min-h-[calc(100svh-4rem)]`;
 
@@ -72,36 +72,18 @@ export default function PostPage({ id }: { id?: string }) {
   }>();
   const slug = id ?? params.slug ?? params.postId ?? params.PostId ?? "";
 
-  const [post, setPost] = useState<PublicPost | null>(null);
-  const [error, setError] = useState("");
-  const [missing, setMissing] = useState(false);
-  const [attempt, setAttempt] = useState(0);
+  // 404 não é erro de tela: vira null e mostra a página "não encontrado"
+  const fetchPost = useCallback(
+    () =>
+      getPublicPost(slug).catch((e) => {
+        if (isNotFoundError(e)) return null;
+        throw e;
+      }),
+    [slug],
+  );
+  const { data: post, loading, error, retry } = useAsyncData(fetchPost);
 
-  useEffect(() => {
-    if (!slug) return;
-    let cancelled = false;
-
-    getPublicPost(slug)
-      .then((data) => {
-        if (!cancelled) setPost(data);
-      })
-      .catch((e) => {
-        if (cancelled) return;
-        if (isNotFoundError(e)) setMissing(true);
-        else setError(errorMessage(e));
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [slug, attempt]);
-
-  function retry() {
-    setError("");
-    setAttempt((n) => n + 1);
-  }
-
-  if (missing || !slug) notFound();
+  if (!slug || (!loading && !error && post === null)) notFound();
 
   if (error) {
     return (

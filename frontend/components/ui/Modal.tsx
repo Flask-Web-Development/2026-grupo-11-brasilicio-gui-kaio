@@ -1,6 +1,10 @@
 // Usa hooks: importe só em componentes de cliente
 
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
+
+import { useEscapeKey } from "@/hooks/useEscapeKey";
+import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
+import { useRestoreFocus } from "@/hooks/useRestoreFocus";
 
 type ModalProps = {
   onClose: () => void;
@@ -19,26 +23,9 @@ export default function Modal({
   returnFocusTo,
   children,
 }: ModalProps) {
-  // trava a rolagem do fundo e, ao fechar, devolve o foco
-  useEffect(() => {
-    const opener =
-      returnFocusTo ?? (document.activeElement as HTMLElement | null);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      opener?.focus();
-    };
-  }, [returnFocusTo]);
-
-  // Esc fecha
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !closeDisabled) onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, closeDisabled]);
+  useLockBodyScroll(); // o fundo não rola
+  useRestoreFocus(returnFocusTo); // ao fechar, o foco volta para quem abriu
+  useEscapeKey(onClose, !closeDisabled); // Esc fecha
 
   return (
     // z-[105]: acima do Header (z-100) e abaixo do aviso de cookies (z-[110])

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 
 import PostForm, {
   formShell,
@@ -11,6 +11,8 @@ import PostForm, {
 } from "@/components/admin/PostForm";
 import ErrorState from "@/components/ui/ErrorState";
 import DetailSkeleton from "@/components/ui/DetailSkeleton";
+
+import { useAsyncData } from "@/hooks/useAsyncData";
 
 import { getPost, updatePost } from "@/lib/api/endpoints/posts";
 import { getTagsByUse } from "@/lib/api/endpoints/tags";
@@ -28,21 +30,11 @@ type Loaded = {
 export default function EditPostPage({ PostId }: { PostId: string }) {
   const router = useRouter();
 
-  const [data, setData] = useState<Loaded | null>(null);
-  const [loadError, setLoadError] = useState("");
-  const [attempt, setAttempt] = useState(0);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    if (!PostId) return;
-    let cancelled = false;
-
-    // se as tags falharem, o post ainda abre e mostra só as tags que ele já tem
-    Promise.all([getPost(PostId), getTagsByUse(0).catch(() => null)])
-      .then(([post, tags]) => {
-        if (cancelled) return;
-        setData({
+  // se as tags falharem, o post ainda abre e mostra só as tags que ele já tem
+  const fetchPost = useCallback(
+    (): Promise<Loaded> =>
+      Promise.all([getPost(PostId), getTagsByUse(0).catch(() => null)]).then(
+        ([post, tags]) => ({
           initial: {
             title: post.title,
             slug: post.slug,
@@ -57,21 +49,14 @@ export default function EditPostPage({ PostId }: { PostId: string }) {
           allTags: tags ?? post.tags,
           tagsFailed: tags === null,
           deleted: post.deleted_at !== null,
-        });
-      })
-      .catch((e) => {
-        if (!cancelled) setLoadError(errorMessage(e));
-      });
+        }),
+      ),
+    [PostId],
+  );
+  const { data, error: loadError, retry } = useAsyncData(fetchPost);
 
-    return () => {
-      cancelled = true;
-    };
-  }, [PostId, attempt]);
-
-  function retry() {
-    setLoadError("");
-    setAttempt((n) => n + 1);
-  }
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
   async function handleSubmit(values: PostFormValues) {
     setError("");

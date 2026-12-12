@@ -1,11 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { BiSolidEdit, BiSolidTrash } from "react-icons/bi";
 
 import AdminShell from "@/components/admin/AdminShell";
 import EmptyState from "@/components/ui/EmptyState";
 import ListSkeleton from "@/components/ui/ListSkeleton";
+
+import { useAsyncData } from "@/hooks/useAsyncData";
 
 import {
   createTag,
@@ -19,9 +21,9 @@ import { ui } from "@/lib/ui";
 import type { Tag } from "@/types/tag";
 
 export default function TagsPage() {
-  const [tags, setTags] = useState<Tag[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const { data, loading, error: loadError, reload } = useAsyncData(getTags);
+  const tags = data ?? [];
+  const [actionError, setActionError] = useState("");
 
   const [name, setName] = useState("");
   const [creating, setCreating] = useState(false);
@@ -31,40 +33,24 @@ export default function TagsPage() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    try {
-      setTags(await getTags());
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    const handleLoad = () => load();
-
-    handleLoad();
-  }, [load]);
-
   async function handleCreate() {
     const value = name.trim();
     if (!value) return;
-    setError("");
+    setActionError("");
     setCreating(true);
     try {
       await createTag({ name: value });
       setName("");
-      await load();
+      await reload();
     } catch (e) {
-      setError(errorMessage(e));
+      setActionError(errorMessage(e));
     } finally {
       setCreating(false);
     }
   }
 
   function startEdit(tag: Tag) {
-    setError("");
+    setActionError("");
     setDeletingId(null);
     setEditingId(tag.tag_id);
     setEditName(tag.name);
@@ -76,28 +62,28 @@ export default function TagsPage() {
       setEditingId(null);
       return;
     }
-    setError("");
+    setActionError("");
     setBusyId(tag.tag_id);
     try {
       await updateTag(tag.tag_id, { name: value });
       setEditingId(null);
-      await load();
+      await reload();
     } catch (e) {
-      setError(errorMessage(e));
+      setActionError(errorMessage(e));
     } finally {
       setBusyId(null);
     }
   }
 
   async function confirmDelete(tag: Tag) {
-    setError("");
+    setActionError("");
     setBusyId(tag.tag_id);
     try {
       await deleteTag(tag.tag_id);
       setDeletingId(null);
-      await load();
+      await reload();
     } catch (e) {
-      setError(errorMessage(e));
+      setActionError(errorMessage(e));
     } finally {
       setBusyId(null);
     }
@@ -144,9 +130,9 @@ export default function TagsPage() {
         </button>
       </form>
 
-      {error && (
+      {(actionError || loadError) && (
         <p className="mt-4 rounded-2xl border border-red-200 bg-white p-4 text-sm text-red-700">
-          {error}
+          {actionError || loadError}
         </p>
       )}
 

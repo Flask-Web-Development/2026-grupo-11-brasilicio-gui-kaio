@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 
 import AdminShell from "@/components/admin/AdminShell";
 import EmptyState from "@/components/ui/EmptyState";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+
+import { useAsyncData } from "@/hooks/useAsyncData";
 
 import {
   deleteImage,
@@ -40,6 +42,8 @@ const fileName = (path: string) => {
 const onlyUploaded = (list: Image[]) =>
   list.filter((image) => image.path.startsWith(UPLOADED_IMAGE_PREFIX));
 
+const fetchUploaded = () => getImages().then(onlyUploaded);
+
 function Thumb({ src }: { src: string }) {
   const [failed, setFailed] = useState(false);
 
@@ -63,7 +67,12 @@ function Thumb({ src }: { src: string }) {
 }
 
 export default function ImagesPage() {
-  const [images, setImages] = useState<Image[] | null>(null);
+  const {
+    data: images,
+    setData: setImages,
+    error: loadError,
+    retry,
+  } = useAsyncData(fetchUploaded);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState("");
   const [copiedId, setCopiedId] = useState("");
@@ -83,22 +92,7 @@ export default function ImagesPage() {
 
   const canAdd = images !== null && !uploading;
 
-  const load = useCallback(async () => {
-    setError("");
-    try {
-      setImages(onlyUploaded(await getImages()));
-    } catch (e) {
-      setError(errorMessage(e));
-    }
-  }, []);
-
-  // carga inicial: só chama setState depois da resposta (regra react-hooks);
-  // o load() acima fica para o botão "Tentar novamente"
-  useEffect(() => {
-    getImages()
-      .then((list) => setImages(onlyUploaded(list)))
-      .catch((e) => setError(errorMessage(e)));
-  }, []);
+  const shownError = error || loadError;
 
   // limpa o timer do "Copiado" ao sair da página
   useEffect(
@@ -215,20 +209,27 @@ export default function ImagesPage() {
         {copiedId ? "Endereço copiado" : ""}
       </p>
 
-      {error && (
+      {shownError && (
         <div className="mb-4 flex flex-col items-start gap-3 rounded-2xl border border-red-200 bg-white p-4">
           <p role="alert" className="text-sm text-red-700">
-            {error}
+            {shownError}
           </p>
           {images === null && (
-            <button type="button" onClick={load} className={ui.secondaryBtn}>
+            <button
+              type="button"
+              onClick={() => {
+                setError("");
+                retry();
+              }}
+              className={ui.secondaryBtn}
+            >
               Tentar novamente
             </button>
           )}
         </div>
       )}
 
-      {images === null && !error && (
+      {images === null && !shownError && (
         <ul
           className="grid animate-pulse grid-cols-1 gap-4 motion-reduce:animate-none sm:grid-cols-2 xl:grid-cols-3"
           role="status"
