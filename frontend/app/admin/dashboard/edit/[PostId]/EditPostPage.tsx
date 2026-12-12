@@ -9,6 +9,7 @@ import PostForm, {
   toPayload,
   type PostFormValues,
 } from "@/components/admin/PostForm";
+import ErrorState from "@/components/ui/ErrorState";
 
 import { getPost, updatePost } from "@/lib/api/endpoints/posts";
 import { getTagsByUse } from "@/lib/api/endpoints/tags";
@@ -88,20 +89,13 @@ export default function EditPostPage({ PostId }: { PostId: string }) {
     return (
       <div className={formShell}>
         <div className="mx-auto w-full max-w-5xl px-4 py-12 sm:px-6">
-          <div className="flex flex-col items-start gap-4 rounded-2xl border border-red-200 bg-white p-6">
-            <p className="text-xl font-bold text-green-950">
-              Não foi possível abrir este post.
-            </p>
-            <p className="text-sm text-red-700">{loadError}</p>
-            <div className="flex flex-wrap gap-3">
-              <button type="button" onClick={retry} className={ui.secondaryBtn}>
-                Tentar novamente
-              </button>
-              <Link href="/admin/dashboard" className={ui.secondaryBtn}>
-                Voltar para posts
-              </Link>
-            </div>
-          </div>
+          <ErrorState
+            title="Não foi possível abrir este post."
+            message={loadError}
+            onRetry={retry}
+            backHref="/admin/dashboard"
+            backLabel="Voltar para posts"
+          />
         </div>
       </div>
     );

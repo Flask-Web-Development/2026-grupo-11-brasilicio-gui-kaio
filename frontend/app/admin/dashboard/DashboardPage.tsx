@@ -10,6 +10,7 @@ import {
 } from "react-icons/bi";
 
 import AdminShell from "@/components/admin/AdminShell";
+import ErrorState from "@/components/ui/ErrorState";
 
 import {
   deletePost,
@@ -191,14 +192,11 @@ export default function DashboardPage() {
 
       <div className="mt-4">
         {error && (
-          <div className="flex flex-col items-start gap-3 rounded-2xl border border-red-200 bg-white p-6">
-            <p className="text-sm text-red-700">
-              Não foi possível carregar os posts. {error}
-            </p>
-            <button type="button" onClick={retry} className={ui.secondaryBtn}>
-              Tentar novamente
-            </button>
-          </div>
+          <ErrorState
+            title="Não foi possível carregar os posts."
+            message={error}
+            onRetry={retry}
+          />
         )}
 
         {!error && loading && posts.length === 0 && (

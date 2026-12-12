@@ -4,6 +4,8 @@ import Link from "next/link";
 
 import { useState, useCallback, useEffect, useRef } from "react";
 
+import ErrorState from "@/components/ui/ErrorState";
+
 import { getPublicPosts } from "@/lib/api/endpoints/posts";
 import { getTagsByUse } from "@/lib/api/endpoints/tags";
 import { errorMessage } from "@/lib/errors";
@@ -313,18 +315,11 @@ export default function BlogView() {
           )}
 
           {error && (
-            <div className="flex flex-col items-start gap-3 rounded-2xl border border-red-200 bg-white p-6">
-              <p className="text-sm text-red-700">
-                Não foi possível carregar as publicações. {error}
-              </p>
-              <button
-                type="button"
-                onClick={retry}
-                className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:border-green-700 hover:text-green-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700"
-              >
-                Tentar novamente
-              </button>
-            </div>
+            <ErrorState
+              title="Não foi possível carregar as publicações."
+              message={error}
+              onRetry={retry}
+            />
           )}
 
           {!isLoading && !error && posts.length === 0 && (

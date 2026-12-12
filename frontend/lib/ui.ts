@@ -20,4 +20,13 @@ export const ui = {
         ? "border-green-900 bg-green-900 text-white"
         : "border-slate-300 bg-white text-slate-600 hover:border-green-700 hover:text-green-800"
     }`,
+  // cores de badge
+  tone: {
+    neutral: "bg-slate-100 text-slate-600",
+    success: "bg-green-100 text-green-800",
+    warning: "bg-amber-100 text-amber-800",
+    danger: "bg-red-100 text-red-800",
+    dark: "bg-slate-700 text-white",
+    highlight: "bg-amber-400 text-green-950", // "Fixado" sobre a faixa verde
+  },
 };

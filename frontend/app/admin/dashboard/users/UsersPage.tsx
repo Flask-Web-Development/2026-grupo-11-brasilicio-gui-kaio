@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { BiSearch } from "react-icons/bi";
 
 import AdminShell from "@/components/admin/AdminShell";
+import ErrorState from "@/components/ui/ErrorState";
 
 import { getUsers, updateUserRole } from "@/lib/api/endpoints/users";
 import { errorMessage } from "@/lib/errors";
@@ -181,14 +182,11 @@ export default function UsersPage() {
 
       <div className="mt-4">
         {loadError && (
-          <div className="flex flex-col items-start gap-3 rounded-2xl border border-red-200 bg-white p-6">
-            <p className="text-sm text-red-700">
-              Não foi possível carregar os usuários. {loadError}
-            </p>
-            <button type="button" onClick={retry} className={ui.secondaryBtn}>
-              Tentar novamente
-            </button>
-          </div>
+          <ErrorState
+            title="Não foi possível carregar os usuários."
+            message={loadError}
+            onRetry={retry}
+          />
         )}
 
         {!loadError && loading && (

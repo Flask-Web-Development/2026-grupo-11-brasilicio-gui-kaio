@@ -4,10 +4,11 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 
 import AdminShell from "@/components/admin/AdminShell";
-import { statusLabel, statusTone, typeLabel } from "@/lib/labels/ombudsman";
+import ErrorState from "@/components/ui/ErrorState";
 
 import { getQuestions } from "@/lib/api/endpoints/ombudsman";
 import { getUsers } from "@/lib/api/endpoints/users";
+import { statusLabel, statusTone, typeLabel } from "@/lib/labels/ombudsman";
 import { errorMessage } from "@/lib/errors";
 import { formatDateTime, toTimestamp } from "@/lib/format";
 import { ui } from "@/lib/ui";
@@ -103,14 +104,11 @@ export default function OuvidoriaPage() {
 
       <div className="mt-4">
         {error && (
-          <div className="flex flex-col items-start gap-3 rounded-2xl border border-red-200 bg-white p-6">
-            <p className="text-sm text-red-700">
-              Não foi possível carregar as solicitações. {error}
-            </p>
-            <button type="button" onClick={retry} className={ui.secondaryBtn}>
-              Tentar novamente
-            </button>
-          </div>
+          <ErrorState
+            title="Não foi possível carregar as solicitações."
+            message={error}
+            onRetry={retry}
+          />
         )}
 
         {!error && loading && (

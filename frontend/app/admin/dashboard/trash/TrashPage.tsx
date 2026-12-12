@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import AdminShell from "@/components/admin/AdminShell";
+import ErrorState from "@/components/ui/ErrorState";
 
 import { getPostTrash, restorePost } from "@/lib/api/endpoints/posts";
 import { errorMessage } from "@/lib/errors";
@@ -73,19 +74,14 @@ export default function TrashPage() {
       description="Posts excluídos ficam aqui por 60 dias e depois são apagados de vez. Restaurar devolve o post como rascunho."
     >
       {error && (
-        <div className="mb-4 flex flex-col items-start gap-3 rounded-2xl border border-red-200 bg-white p-6">
-          <p className="text-sm text-red-700">{error}</p>
-          <button
-            type="button"
-            onClick={() => {
-              setLoading(true);
-              load();
-            }}
-            className={ui.secondaryBtn}
-          >
-            Tentar novamente
-          </button>
-        </div>
+        <ErrorState
+          title="Não foi possível carregar a lixeira."
+          message={error}
+          onRetry={() => {
+            setLoading(true);
+            load();
+          }}
+        />
       )}
 
       {loading && posts.length === 0 && !error && (

@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 
-import { statusLabel, statusTone, typeLabel } from "@/lib/labels/ombudsman";
+import ErrorState from "@/components/ui/ErrorState";
 
 import { createQuestion, getQuestions } from "@/lib/api/endpoints/ombudsman";
+import { statusLabel, statusTone, typeLabel } from "@/lib/labels/ombudsman";
 import { errorMessage } from "@/lib/errors";
 import { formatLongDate, toTimestamp } from "@/lib/format";
 import { display } from "@/lib/fonts";
@@ -208,18 +209,11 @@ export default function OmbudsmanPage() {
             </h3>
 
             {loadError && (
-              <div className="flex flex-col items-start gap-3 rounded-2xl border border-red-200 bg-white p-6">
-                <p className="text-sm text-red-700">
-                  Não foi possível carregar suas solicitações. {loadError}
-                </p>
-                <button
-                  type="button"
-                  onClick={retry}
-                  className={ui.secondaryBtn}
-                >
-                  Tentar novamente
-                </button>
-              </div>
+              <ErrorState
+                title="Não foi possível carregar as solicitações."
+                message={loadError}
+                onRetry={retry}
+              />
             )}
 
             {!loadError && loading && (

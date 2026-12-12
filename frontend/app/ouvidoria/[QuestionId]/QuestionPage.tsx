@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 
-import { statusLabel, statusTone, typeLabel } from "@/lib/labels/ombudsman";
+import ErrorState from "@/components/ui/ErrorState";
 
 import {
   createMessage,
@@ -16,6 +16,7 @@ import {
 } from "@/lib/api/endpoints/ombudsman";
 import { getCurrentUser, type CurrentUser } from "@/lib/api/endpoints/auth";
 import { getUser } from "@/lib/api/endpoints/users";
+import { statusLabel, statusTone, typeLabel } from "@/lib/labels/ombudsman";
 import { errorMessage } from "@/lib/errors";
 import { formatDateTime, toTimestamp } from "@/lib/format";
 import { display, reading } from "@/lib/fonts";
@@ -282,20 +283,13 @@ export default function QuestionPage({
     return (
       <div className={shell}>
         <div className="mx-auto w-full max-w-5xl px-4 py-12 sm:px-6">
-          <div className="flex flex-col items-start gap-4 rounded-2xl border border-red-200 bg-white p-6">
-            <p className="text-xl font-bold text-green-950">
-              Não foi possível abrir esta solicitação.
-            </p>
-            <p className="text-sm text-red-700">{loadError}</p>
-            <div className="flex flex-wrap gap-3">
-              <button type="button" onClick={load} className={ui.secondaryBtn}>
-                Tentar novamente
-              </button>
-              <Link href="/ouvidoria" className={ui.secondaryBtn}>
-                Voltar para a Ouvidoria
-              </Link>
-            </div>
-          </div>
+          <ErrorState
+            title="Não foi possível abrir esta solicitação."
+            message={loadError}
+            onRetry={load}
+            backHref="/ouvidoria"
+            backLabel="Voltar para a Ouvidoria"
+          />
         </div>
       </div>
     );

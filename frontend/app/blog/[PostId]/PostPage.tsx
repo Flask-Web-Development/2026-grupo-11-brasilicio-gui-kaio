@@ -8,6 +8,8 @@ import DOMPurify from "dompurify";
 import { useEffect, useState } from "react";
 import { FiChevronLeft } from "react-icons/fi";
 
+import ErrorState from "@/components/ui/ErrorState";
+
 import { getPublicPost } from "@/lib/api/endpoints/posts";
 import { errorMessage, isNotFoundError } from "@/lib/errors";
 import { formatLongDate } from "@/lib/format";
@@ -17,8 +19,6 @@ import { ui } from "@/lib/ui";
 import type { PublicPost } from "@/types/post";
 
 const shell = `${display.className} min-h-[calc(100svh-5rem)] bg-slate-200 text-slate-700 md:min-h-[calc(100svh-4rem)]`;
-
-const secondaryButton = `rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:border-green-700 hover:text-green-800 ${ui.focus}`;
 
 // Estilo do HTML do TipTap na página pública. O Tailwind zera listas e títulos,
 // então eles são restaurados aqui; imagens e vídeos nunca passam da largura.
@@ -137,20 +137,13 @@ export default function PostPage({ id }: { id?: string }) {
     return (
       <div className={shell}>
         <div className="mx-auto w-full max-w-5xl px-4 py-12 sm:px-6">
-          <div className="flex flex-col items-start gap-4 rounded-2xl border border-red-200 bg-white p-6">
-            <p className="text-xl font-bold text-green-950">
-              Não foi possível abrir esta publicação.
-            </p>
-            <p className="text-sm text-red-700">{error}</p>
-            <div className="flex flex-wrap gap-3">
-              <button type="button" onClick={retry} className={secondaryButton}>
-                Tentar novamente
-              </button>
-              <Link href="/blog" className={secondaryButton}>
-                Voltar para publicações
-              </Link>
-            </div>
-          </div>
+          <ErrorState
+            title="Não foi possível abrir esta publicação."
+            message={error}
+            onRetry={retry}
+            backHref="/blog"
+            backLabel="Voltar para publicações"
+          />
         </div>
       </div>
     );
@@ -282,7 +275,7 @@ export default function PostPage({ id }: { id?: string }) {
               O PAE - IFPAR não é um meio oficial de comunicação do IFRN
             </p>
 
-            <Link href="/blog" className={`inline-flex ${secondaryButton}`}>
+            <Link href="/blog" className={`inline-flex ${ui.secondaryBtn}`}>
               Voltar para publicações
             </Link>
           </div>
