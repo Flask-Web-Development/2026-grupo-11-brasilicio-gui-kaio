@@ -4,7 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 
-import { statusLabel, statusTone, typeLabel } from "@/lib/labels/ombudsman";
+import ErrorState from "@/components/ui/ErrorState";
+import DetailSkeleton from "@/components/ui/DetailSkeleton";
+import Badge from "@/components/ui/Badge";
 
 import {
   createMessage,
@@ -16,6 +18,7 @@ import {
 } from "@/lib/api/endpoints/ombudsman";
 import { getCurrentUser, type CurrentUser } from "@/lib/api/endpoints/auth";
 import { getUser } from "@/lib/api/endpoints/users";
+import { statusLabel, statusTone, typeLabel } from "@/lib/labels/ombudsman";
 import { errorMessage } from "@/lib/errors";
 import { formatDateTime, toTimestamp } from "@/lib/format";
 import { display, reading } from "@/lib/fonts";
@@ -152,35 +155,6 @@ function MessageBlock({
   );
 }
 
-function QuestionSkeleton() {
-  return (
-    <div
-      className={`${shell} animate-pulse motion-reduce:animate-none`}
-      role="status"
-    >
-      <span className="sr-only">Carregando solicitação</span>
-      <div className="bg-green-950">
-        <div className="mx-auto w-full max-w-5xl px-4 pb-8 pt-5 sm:px-6 sm:pb-10 sm:pt-6">
-          <div className="h-9 w-56 rounded-full bg-green-900" />
-          <div className="mt-5 h-6 w-40 rounded bg-green-900" />
-          <div className="mt-3 h-9 w-full max-w-2xl rounded bg-green-900" />
-        </div>
-      </div>
-      <div className="mx-auto grid w-full max-w-5xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-10 lg:py-12">
-        <div className="space-y-4 rounded-2xl border border-slate-300 bg-white p-6 sm:p-10 lg:order-first">
-          <div className="h-5 w-full rounded bg-slate-200" />
-          <div className="h-5 w-5/6 rounded bg-slate-200" />
-          <div className="h-5 w-2/3 rounded bg-slate-200" />
-        </div>
-        <div className="space-y-4 lg:order-last">
-          <div className="h-12 rounded bg-slate-300" />
-          <div className="h-12 rounded bg-slate-300" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
 // "QuestionId" pode vir por prop (page.tsx) ou da própria rota
 export default function QuestionPage({
   QuestionId: idProp,
@@ -278,24 +252,31 @@ export default function QuestionPage({
   }
 
   if (!question) {
-    if (!loadError) return <QuestionSkeleton />;
+    if (!loadError) {
+      return (
+        <DetailSkeleton
+          label="Carregando solicitação"
+          className={shell}
+          heroLines={[
+            "h-9 w-56 rounded-full",
+            "mt-5 h-6 w-40 rounded",
+            "mt-3 h-9 w-full max-w-2xl rounded",
+          ]}
+          bodyLines={["w-full", "w-5/6", "w-2/3"]}
+        />
+      );
+    }
+
     return (
       <div className={shell}>
         <div className="mx-auto w-full max-w-5xl px-4 py-12 sm:px-6">
-          <div className="flex flex-col items-start gap-4 rounded-2xl border border-red-200 bg-white p-6">
-            <p className="text-xl font-bold text-green-950">
-              Não foi possível abrir esta solicitação.
-            </p>
-            <p className="text-sm text-red-700">{loadError}</p>
-            <div className="flex flex-wrap gap-3">
-              <button type="button" onClick={load} className={ui.secondaryBtn}>
-                Tentar novamente
-              </button>
-              <Link href="/ouvidoria" className={ui.secondaryBtn}>
-                Voltar para a Ouvidoria
-              </Link>
-            </div>
-          </div>
+          <ErrorState
+            title="Não foi possível abrir esta solicitação."
+            message={loadError}
+            onRetry={load}
+            backHref="/ouvidoria"
+            backLabel="Voltar para a Ouvidoria"
+          />
         </div>
       </div>
     );
@@ -345,19 +326,13 @@ export default function QuestionPage({
 
           <div className="mt-5 max-w-3xl">
             <div className="mb-3 flex flex-wrap items-center gap-2">
-              <span
-                className={`rounded-md px-2 py-0.5 text-xs font-semibold ${statusTone(question.status)}`}
-              >
+              <Badge tone={statusTone(question.status)}>
                 {statusLabel(question.status)}
-              </span>
-              <span className="rounded-md border border-green-100/40 px-2 py-0.5 text-xs font-medium text-green-100">
+              </Badge>
+              <Badge tone="border-green-100/40 text-green-100" outline={true}>
                 {typeLabel(question.type)}
-              </span>
-              {hidden && (
-                <span className="rounded-md bg-slate-700 px-2 py-0.5 text-xs font-semibold text-white">
-                  Oculta
-                </span>
-              )}
+              </Badge>
+              {hidden && <Badge tone={ui.tone.dark}>Oculta</Badge>}
             </div>
 
             <h1 className="text-balance text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-3xl lg:text-4xl">

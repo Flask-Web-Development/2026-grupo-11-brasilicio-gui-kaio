@@ -4,24 +4,23 @@ import Link from "next/link";
 
 import { useState, useCallback, useEffect, useRef } from "react";
 
+import ErrorState from "@/components/ui/ErrorState";
+import EmptyState from "@/components/ui/EmptyState";
+import Badge from "@/components/ui/Badge";
+import ChipGroup from "@/components/ui/ChipGroup";
+
 import { getPublicPosts } from "@/lib/api/endpoints/posts";
 import { getTagsByUse } from "@/lib/api/endpoints/tags";
 import { errorMessage } from "@/lib/errors";
 import { formatLongDate } from "@/lib/format";
 import { display, reading } from "@/lib/fonts";
+import { ui } from "@/lib/ui";
 
 import type { PostSummary } from "@/types/post";
 import type { Tag } from "@/types/tag";
 
 const POSTS_PER_PAGE = 9;
 const SEARCH_DEBOUNCE_MS = 400;
-
-const chipClass = (active: boolean) =>
-  `rounded-full border px-3 py-1 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700 ${
-    active
-      ? "border-green-900 bg-green-900 text-white"
-      : "border-slate-300 text-slate-600 hover:border-green-700 hover:text-green-800"
-  }`;
 
 export default function BlogView() {
   const [posts, setPosts] = useState<PostSummary[]>([]);
@@ -182,34 +181,19 @@ export default function BlogView() {
           </form>
 
           {tags.length > 0 && (
-            <div
-              className="mt-4 flex flex-wrap gap-2"
-              role="group"
-              aria-label="Filtrar por tag"
-            >
-              <button
-                type="button"
-                aria-pressed={tagId === ""}
-                onClick={() => setTagId("")}
-                className={chipClass(tagId === "")}
-              >
-                Todas
-              </button>
-              {tags.map((t) => {
-                const id = String(t.tag_id);
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={tagId === id}
-                    onClick={() => setTagId(tagId === id ? "" : id)}
-                    className={chipClass(tagId === id)}
-                  >
-                    {t.name}
-                  </button>
-                );
-              })}
-            </div>
+            <ChipGroup
+              options={[
+                { value: "", label: "Todas" },
+                ...tags.map((t) => ({
+                  value: String(t.tag_id),
+                  label: t.name,
+                })),
+              ]}
+              value={tagId}
+              onChange={(id) => setTagId(id === tagId ? "" : id)}
+              label="Filtrar por tag"
+              className="mt-4"
+            />
           )}
 
           <p
@@ -249,9 +233,12 @@ export default function BlogView() {
 
                       <div className="min-w-0 flex-1">
                         {post.is_fixed && (
-                          <span className="mb-3 inline-block rounded-md bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
+                          <Badge
+                            tone={ui.tone.warning}
+                            className="mb-3 inline-block"
+                          >
                             Fixado
-                          </span>
+                          </Badge>
                         )}
 
                         <h3 className="text-xl font-bold leading-snug tracking-tight text-green-950 transition-colors group-hover:text-green-700 sm:text-2xl">
@@ -313,37 +300,27 @@ export default function BlogView() {
           )}
 
           {error && (
-            <div className="flex flex-col items-start gap-3 rounded-2xl border border-red-200 bg-white p-6">
-              <p className="text-sm text-red-700">
-                Não foi possível carregar as publicações. {error}
-              </p>
-              <button
-                type="button"
-                onClick={retry}
-                className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:border-green-700 hover:text-green-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700"
-              >
-                Tentar novamente
-              </button>
-            </div>
+            <ErrorState
+              title="Não foi possível carregar as publicações."
+              message={error}
+              onRetry={retry}
+            />
           )}
 
           {!isLoading && !error && posts.length === 0 && (
-            <div className="flex flex-col items-start gap-3 rounded-2xl border border-slate-300 bg-white p-6">
-              <p className="text-slate-600">
-                {hasFilters
+            <EmptyState
+              align="start"
+              description={
+                hasFilters
                   ? "Nenhuma publicação encontrada. Tente outro termo ou outra tag."
-                  : "Ainda não há publicações."}
-              </p>
-              {hasFilters && (
-                <button
-                  type="button"
-                  onClick={clearFilters}
-                  className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:border-green-700 hover:text-green-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700"
-                >
-                  Limpar filtros
-                </button>
-              )}
-            </div>
+                  : "Ainda não há publicações."
+              }
+              action={
+                hasFilters
+                  ? { label: "Limpar filtros", onClick: clearFilters }
+                  : undefined
+              }
+            />
           )}
 
           {!hasMore && !isLoading && !error && posts.length > 0 && (

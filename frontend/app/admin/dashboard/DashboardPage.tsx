@@ -10,6 +10,12 @@ import {
 } from "react-icons/bi";
 
 import AdminShell from "@/components/admin/AdminShell";
+import ErrorState from "@/components/ui/ErrorState";
+import EmptyState from "@/components/ui/EmptyState";
+import ListSkeleton from "@/components/ui/ListSkeleton";
+import Badge from "@/components/ui/Badge";
+import ChipGroup from "@/components/ui/ChipGroup";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
 import {
   deletePost,
@@ -66,16 +72,6 @@ export default function DashboardPage() {
 
     handleLoad();
   }, [load]);
-
-  // Esc fecha o modal de exclusão
-  useEffect(() => {
-    if (!toDelete) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !deleting) setToDelete(null);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [toDelete, deleting]);
 
   function retry() {
     setLoading(true);
@@ -166,86 +162,53 @@ export default function DashboardPage() {
             />
           </div>
 
-          <div
-            className="flex flex-wrap items-center gap-2"
-            role="group"
-            aria-label="Filtrar por status"
+          <ChipGroup
+            options={filters}
+            value={statusFilter}
+            onChange={setStatusFilter}
+            label="Filtrar por status"
           >
-            {filters.map((f) => (
-              <button
-                key={f.label}
-                type="button"
-                aria-pressed={statusFilter === f.value}
-                onClick={() => setStatusFilter(f.value)}
-                className={ui.chip(statusFilter === f.value)}
-              >
-                {f.label}
-              </button>
-            ))}
             <span className="ml-auto text-sm text-slate-500" aria-live="polite">
               {filtered.length} de {posts.length}
             </span>
-          </div>
+          </ChipGroup>
         </div>
       )}
 
       <div className="mt-4">
         {error && (
-          <div className="flex flex-col items-start gap-3 rounded-2xl border border-red-200 bg-white p-6">
-            <p className="text-sm text-red-700">
-              Não foi possível carregar os posts. {error}
-            </p>
-            <button type="button" onClick={retry} className={ui.secondaryBtn}>
-              Tentar novamente
-            </button>
-          </div>
+          <ErrorState
+            title="Não foi possível carregar os posts."
+            message={error}
+            onRetry={retry}
+          />
         )}
 
         {!error && loading && posts.length === 0 && (
-          <ul
-            className={`${ui.panel} animate-pulse divide-y divide-slate-200 motion-reduce:animate-none`}
-            role="status"
-            aria-label="Carregando posts"
-          >
-            {[0, 1, 2].map((i) => (
-              <li key={i} className="space-y-3 p-5">
-                <div className="h-4 w-24 rounded bg-slate-200" />
-                <div className="h-5 w-2/3 rounded bg-slate-200" />
-                <div className="h-4 w-1/2 rounded bg-slate-200" />
-              </li>
-            ))}
-          </ul>
+          <ListSkeleton
+            label="Carregando posts"
+            lines={["h-4 w-24", "h-5 w-2/3", "h-4 w-1/2"]}
+          />
         )}
 
         {!error && !loading && posts.length === 0 && (
-          <div className={`${ui.panel} p-8 text-center`}>
-            <p className="text-lg font-bold text-green-950">
-              Nenhum post ainda
-            </p>
-            <p className="mt-1 text-slate-600">
-              Crie o primeiro post para ele aparecer no blog.
-            </p>
-          </div>
+          <EmptyState
+            title="Nenhum post ainda"
+            description="Crie o primeiro post para ele aparecer no blog."
+          />
         )}
 
         {!error && posts.length > 0 && filtered.length === 0 && (
-          <div
-            className={`${ui.panel} flex flex-col items-center gap-3 p-8 text-center`}
-          >
-            <p className="text-slate-600">
-              Nenhum post encontrado com esses filtros.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
+          <EmptyState
+            description="Nenhum post encontrado com esses filtros."
+            action={{
+              label: "Limpar filtros",
+              onClick: () => {
                 setQuery("");
                 setStatusFilter("");
-              }}
-              className={ui.secondaryBtn}
-            >
-              Limpar filtros
-            </button>
-          </div>
+              },
+            }}
+          />
         )}
 
         {filtered.length > 0 && (
@@ -263,19 +226,15 @@ export default function DashboardPage() {
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`rounded-md px-2 py-0.5 text-xs font-semibold ${
-                          isPublished(p)
-                            ? "bg-green-100 text-green-800"
-                            : "bg-slate-100 text-slate-600"
-                        }`}
+                      <Badge
+                        tone={
+                          isPublished(p) ? ui.tone.success : ui.tone.neutral
+                        }
                       >
                         {isPublished(p) ? "Publicado" : "Rascunho"}
-                      </span>
+                      </Badge>
                       {p.is_fixed && (
-                        <span className="rounded-md bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
-                          Fixado
-                        </span>
+                        <Badge tone={ui.tone.warning}>Fixado</Badge>
                       )}
                     </div>
 
@@ -343,52 +302,22 @@ export default function DashboardPage() {
       </div>
 
       {toDelete && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/60 p-4 sm:items-center"
-          onClick={() => !deleting && setToDelete(null)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-title"
-            aria-describedby="delete-desc"
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-2xl border border-slate-300 bg-white p-6 shadow-xl"
-          >
-            <h3 id="delete-title" className="text-xl font-bold text-green-950">
-              Mover para a lixeira?
-            </h3>
-            <p id="delete-desc" className="mt-2 text-slate-600">
+        <ConfirmDialog
+          title="Mover para a lixeira?"
+          description={
+            <>
               “{toDelete.title}” sai do blog e fica na lixeira por 60 dias.
               Nesse prazo você pode restaurá-lo, e ele volta como rascunho.
               Depois disso, é apagado de vez.
-            </p>
-
-            {deleteError && (
-              <p className="mt-3 text-sm text-red-700">{deleteError}</p>
-            )}
-
-            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <button
-                type="button"
-                autoFocus
-                disabled={deleting}
-                onClick={() => setToDelete(null)}
-                className={ui.secondaryBtn}
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                disabled={deleting}
-                onClick={confirmDelete}
-                className={ui.dangerSolidBtn}
-              >
-                {deleting ? "Movendo..." : "Mover para a lixeira"}
-              </button>
-            </div>
-          </div>
-        </div>
+            </>
+          }
+          confirmLabel="Mover para a lixeira"
+          busyLabel="Movendo..."
+          busy={deleting}
+          error={deleteError}
+          onConfirm={confirmDelete}
+          onCancel={() => setToDelete(null)}
+        />
       )}
     </AdminShell>
   );

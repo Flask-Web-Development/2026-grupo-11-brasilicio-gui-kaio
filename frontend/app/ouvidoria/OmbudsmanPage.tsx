@@ -3,9 +3,14 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 
-import { statusLabel, statusTone, typeLabel } from "@/lib/labels/ombudsman";
+import ErrorState from "@/components/ui/ErrorState";
+import EmptyState from "@/components/ui/EmptyState";
+import ListSkeleton from "@/components/ui/ListSkeleton";
+import Badge from "@/components/ui/Badge";
+import ChipGroup from "@/components/ui/ChipGroup";
 
 import { createQuestion, getQuestions } from "@/lib/api/endpoints/ombudsman";
+import { statusLabel, statusTone, typeLabel } from "@/lib/labels/ombudsman";
 import { errorMessage } from "@/lib/errors";
 import { formatLongDate, toTimestamp } from "@/lib/format";
 import { display } from "@/lib/fonts";
@@ -129,19 +134,14 @@ export default function OmbudsmanPage() {
               <legend className="mb-2 text-sm font-medium text-slate-700">
                 Tipo
               </legend>
-              <div className="flex flex-wrap gap-2">
-                {Object.values(OmbudsmanQuestionType).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    aria-pressed={type === t}
-                    onClick={() => setType(t)}
-                    className={ui.chip(type === t)}
-                  >
-                    {typeLabel(t)}
-                  </button>
-                ))}
-              </div>
+              <ChipGroup
+                options={Object.values(OmbudsmanQuestionType).map((t) => ({
+                  value: t,
+                  label: typeLabel(t),
+                }))}
+                value={type}
+                onChange={setType}
+              />
             </fieldset>
 
             <div className="mt-5">
@@ -208,41 +208,26 @@ export default function OmbudsmanPage() {
             </h3>
 
             {loadError && (
-              <div className="flex flex-col items-start gap-3 rounded-2xl border border-red-200 bg-white p-6">
-                <p className="text-sm text-red-700">
-                  Não foi possível carregar suas solicitações. {loadError}
-                </p>
-                <button
-                  type="button"
-                  onClick={retry}
-                  className={ui.secondaryBtn}
-                >
-                  Tentar novamente
-                </button>
-              </div>
+              <ErrorState
+                title="Não foi possível carregar as solicitações."
+                message={loadError}
+                onRetry={retry}
+              />
             )}
 
             {!loadError && loading && (
-              <ul
-                className={`${ui.panel} animate-pulse divide-y divide-slate-200 motion-reduce:animate-none`}
-                role="status"
-                aria-label="Carregando solicitações"
-              >
-                {[0, 1].map((i) => (
-                  <li key={i} className="space-y-3 p-5">
-                    <div className="h-4 w-32 rounded bg-slate-200" />
-                    <div className="h-5 w-2/3 rounded bg-slate-200" />
-                  </li>
-                ))}
-              </ul>
+              <ListSkeleton
+                label="Carregando solicitações"
+                rows={2}
+                lines={["h-4 w-32", "h-5 w-2/3"]}
+              />
             )}
 
             {!loadError && !loading && sorted.length === 0 && (
-              <div className={`${ui.panel} p-6`}>
-                <p className="text-slate-600">
-                  Você ainda não enviou nenhuma solicitação.
-                </p>
-              </div>
+              <EmptyState
+                align="start"
+                description="Você ainda não enviou nenhuma solicitação."
+              />
             )}
 
             {sorted.length > 0 && (
@@ -257,14 +242,15 @@ export default function OmbudsmanPage() {
                     >
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span
-                            className={`rounded-md px-2 py-0.5 text-xs font-semibold ${statusTone(q.status)}`}
-                          >
+                          <Badge tone={statusTone(q.status)}>
                             {statusLabel(q.status)}
-                          </span>
-                          <span className="rounded-md border border-slate-300 px-2 py-0.5 text-xs font-medium text-slate-600">
+                          </Badge>
+                          <Badge
+                            tone="border-slate-300 text-slate-600"
+                            outline={true}
+                          >
                             {typeLabel(q.type)}
-                          </span>
+                          </Badge>
                         </div>
                         <p className="mt-2 line-clamp-2 text-lg font-bold leading-snug text-green-950 transition-colors group-hover:text-green-700">
                           {q.title}

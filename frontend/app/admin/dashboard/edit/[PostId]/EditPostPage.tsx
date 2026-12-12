@@ -1,19 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
+
+import { useEffect, useState } from "react";
+
 import PostForm, {
-  PostFormSkeleton,
   formShell,
   toPayload,
   type PostFormValues,
 } from "@/components/admin/PostForm";
+import ErrorState from "@/components/ui/ErrorState";
+import DetailSkeleton from "@/components/ui/DetailSkeleton";
 
 import { getPost, updatePost } from "@/lib/api/endpoints/posts";
 import { getTagsByUse } from "@/lib/api/endpoints/tags";
 import { errorMessage } from "@/lib/errors";
-import { ui } from "@/lib/ui";
 
 import type { Tag } from "@/types/tag";
 
@@ -88,26 +89,32 @@ export default function EditPostPage({ PostId }: { PostId: string }) {
     return (
       <div className={formShell}>
         <div className="mx-auto w-full max-w-5xl px-4 py-12 sm:px-6">
-          <div className="flex flex-col items-start gap-4 rounded-2xl border border-red-200 bg-white p-6">
-            <p className="text-xl font-bold text-green-950">
-              Não foi possível abrir este post.
-            </p>
-            <p className="text-sm text-red-700">{loadError}</p>
-            <div className="flex flex-wrap gap-3">
-              <button type="button" onClick={retry} className={ui.secondaryBtn}>
-                Tentar novamente
-              </button>
-              <Link href="/admin/dashboard" className={ui.secondaryBtn}>
-                Voltar para posts
-              </Link>
-            </div>
-          </div>
+          <ErrorState
+            title="Não foi possível abrir este post."
+            message={loadError}
+            onRetry={retry}
+            backHref="/admin/dashboard"
+            backLabel="Voltar para posts"
+          />
         </div>
       </div>
     );
   }
 
-  if (!data) return <PostFormSkeleton />;
+  if (!data) {
+    return (
+      <DetailSkeleton
+        label="Carregando post"
+        className={formShell}
+        heroLines={[
+          "h-9 w-48 rounded-full",
+          "mt-5 h-9 w-full max-w-2xl rounded",
+          "mt-4 h-5 w-full max-w-xl rounded",
+        ]}
+        bodyLines={["w-full", "w-full", "w-2/3"]}
+      />
+    );
+  }
 
   return (
     <PostForm

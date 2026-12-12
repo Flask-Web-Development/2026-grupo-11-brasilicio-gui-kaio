@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 
-import { useRef, useState } from "react";
-
 import type { Editor } from "@tiptap/react";
 
-import RichTextEditor from "../Tippytappy";
+import { useRef, useState } from "react";
+
+import Badge from "@/components/ui/Badge";
+import RichTextEditor from "@/components/Tippytappy";
+import ChipGroup from "@/components/ui/ChipGroup";
 
 import { slugify } from "@/lib/slug";
 import {
@@ -87,37 +89,6 @@ const EMPTY: PostFormValues = {
 
 const bandInput =
   "w-full border-0 border-b-2 border-green-100/30 bg-transparent text-white placeholder:text-green-100/40 focus:border-amber-400 focus:outline-none";
-
-export function PostFormSkeleton() {
-  return (
-    <div
-      className={`${formShell} animate-pulse motion-reduce:animate-none`}
-      role="status"
-    >
-      <span className="sr-only">Carregando post</span>
-
-      <div className="bg-green-950">
-        <div className="mx-auto w-full max-w-5xl px-4 pb-8 pt-5 sm:px-6 sm:pb-10 sm:pt-6">
-          <div className="h-9 w-48 rounded-full bg-green-900" />
-          <div className="mt-5 h-9 w-full max-w-2xl rounded bg-green-900" />
-          <div className="mt-4 h-5 w-full max-w-xl rounded bg-green-900" />
-        </div>
-      </div>
-
-      <div className="mx-auto grid w-full max-w-5xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-10 lg:py-12">
-        <div className="space-y-4 rounded-2xl border border-slate-300 bg-white p-6 sm:p-10 lg:order-first">
-          <div className="h-5 w-full rounded bg-slate-200" />
-          <div className="h-5 w-full rounded bg-slate-200" />
-          <div className="h-5 w-2/3 rounded bg-slate-200" />
-        </div>
-        <div className="space-y-4 lg:order-last">
-          <div className="h-12 rounded bg-slate-300" />
-          <div className="h-12 rounded bg-slate-300" />
-        </div>
-      </div>
-    </div>
-  );
-}
 
 type Props = {
   mode: "create" | "edit";
@@ -301,9 +272,9 @@ export default function PostForm({
                 }`}
               >
                 {fixedPreview && (
-                  <span className="mb-3 inline-block rounded-md bg-amber-400 px-2 py-0.5 text-xs font-semibold text-green-950">
+                  <Badge tone={ui.tone.highlight} className="mb-3 inline-block">
                     Fixado
-                  </span>
+                  </Badge>
                 )}
 
                 <label
@@ -345,24 +316,15 @@ export default function PostForm({
             >
               <fieldset className="min-w-0 py-4">
                 <legend className="text-sm text-slate-500">Status</legend>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    aria-pressed={!published}
-                    onClick={() => changeStatus(PostStatus.RASCUNHO)}
-                    className={ui.chip(!published)}
-                  >
-                    Rascunho
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={published}
-                    onClick={() => changeStatus(PostStatus.PUBLICADO)}
-                    className={ui.chip(published)}
-                  >
-                    Publicado
-                  </button>
-                </div>
+                <ChipGroup
+                  options={[
+                    { value: PostStatus.RASCUNHO, label: "Rascunho" },
+                    { value: PostStatus.PUBLICADO, label: "Publicado" },
+                  ]}
+                  value={status}
+                  onChange={changeStatus}
+                  className="mt-2"
+                />
                 {revertingToDraft && (
                   <p className="mt-3 text-sm text-slate-600">
                     Ao voltar para rascunho, o post sai do blog e a data de

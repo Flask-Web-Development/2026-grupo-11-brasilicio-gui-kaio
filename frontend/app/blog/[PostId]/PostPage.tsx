@@ -8,6 +8,10 @@ import DOMPurify from "dompurify";
 import { useEffect, useState } from "react";
 import { FiChevronLeft } from "react-icons/fi";
 
+import ErrorState from "@/components/ui/ErrorState";
+import DetailSkeleton from "@/components/ui/DetailSkeleton";
+import Badge from "@/components/ui/Badge";
+
 import { getPublicPost } from "@/lib/api/endpoints/posts";
 import { errorMessage, isNotFoundError } from "@/lib/errors";
 import { formatLongDate } from "@/lib/format";
@@ -17,8 +21,6 @@ import { ui } from "@/lib/ui";
 import type { PublicPost } from "@/types/post";
 
 const shell = `${display.className} min-h-[calc(100svh-5rem)] bg-slate-200 text-slate-700 md:min-h-[calc(100svh-4rem)]`;
-
-const secondaryButton = `rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:border-green-700 hover:text-green-800 ${ui.focus}`;
 
 // Estilo do HTML do TipTap na página pública. O Tailwind zera listas e títulos,
 // então eles são restaurados aqui; imagens e vídeos nunca passam da largura.
@@ -59,38 +61,6 @@ function sanitizeContent(html: string) {
     ADD_TAGS: ["iframe"],
     ADD_ATTR: ["allow", "allowfullscreen", "frameborder"],
   });
-}
-
-function PostSkeleton() {
-  return (
-    <div
-      className={`${shell} animate-pulse motion-reduce:animate-none`}
-      role="status"
-    >
-      <span className="sr-only">Carregando publicação</span>
-
-      <div className="bg-green-950">
-        <div className="mx-auto w-full max-w-5xl px-4 pb-8 pt-5 sm:px-6 sm:pb-10 sm:pt-6">
-          <div className="h-9 w-48 rounded-full bg-green-900" />
-          <div className="mt-5 h-7 w-full max-w-2xl rounded bg-green-900 sm:h-9" />
-          <div className="mt-3 h-4 w-full max-w-xl rounded bg-green-900" />
-        </div>
-      </div>
-
-      <div className="mx-auto grid w-full max-w-5xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-10 lg:py-12">
-        <div className="space-y-4 rounded-2xl border border-slate-300 bg-white p-6 sm:p-10 lg:order-first">
-          <div className="h-5 w-full rounded bg-slate-200" />
-          <div className="h-5 w-full rounded bg-slate-200" />
-          <div className="h-5 w-5/6 rounded bg-slate-200" />
-          <div className="h-5 w-2/3 rounded bg-slate-200" />
-        </div>
-        <div className="space-y-4 lg:order-last">
-          <div className="h-12 rounded bg-slate-300" />
-          <div className="h-12 rounded bg-slate-300" />
-        </div>
-      </div>
-    </div>
-  );
 }
 
 // "id" agora recebe o SLUG da URL. Se o page.tsx não passar nada, lê da rota.
@@ -137,26 +107,32 @@ export default function PostPage({ id }: { id?: string }) {
     return (
       <div className={shell}>
         <div className="mx-auto w-full max-w-5xl px-4 py-12 sm:px-6">
-          <div className="flex flex-col items-start gap-4 rounded-2xl border border-red-200 bg-white p-6">
-            <p className="text-xl font-bold text-green-950">
-              Não foi possível abrir esta publicação.
-            </p>
-            <p className="text-sm text-red-700">{error}</p>
-            <div className="flex flex-wrap gap-3">
-              <button type="button" onClick={retry} className={secondaryButton}>
-                Tentar novamente
-              </button>
-              <Link href="/blog" className={secondaryButton}>
-                Voltar para publicações
-              </Link>
-            </div>
-          </div>
+          <ErrorState
+            title="Não foi possível abrir esta publicação."
+            message={error}
+            onRetry={retry}
+            backHref="/blog"
+            backLabel="Voltar para publicações"
+          />
         </div>
       </div>
     );
   }
 
-  if (!post) return <PostSkeleton />;
+  if (!post) {
+    return (
+      <DetailSkeleton
+        label="Carregando publicação"
+        className={shell}
+        heroLines={[
+          "h-9 w-48 rounded-full",
+          "mt-5 h-7 w-full max-w-2xl rounded sm:h-9",
+          "mt-3 h-4 w-full max-w-xl rounded",
+        ]}
+        bodyLines={["w-full", "w-full", "w-5/6", "w-2/3"]}
+      />
+    );
+  }
 
   // regra da API: quem editou por último; se nunca editou, quem publicou
   const author = post.updated_by_name ?? post.published_by_name;
@@ -182,9 +158,9 @@ export default function PostPage({ id }: { id?: string }) {
             }`}
           >
             {post.is_fixed && (
-              <span className="mb-3 inline-block rounded-md bg-amber-400 px-2 py-0.5 text-xs font-semibold text-green-950">
+              <Badge tone={ui.tone.highlight} className="mb-3 inline-block">
                 Fixado
-              </span>
+              </Badge>
             )}
 
             <h1 className="text-balance text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-3xl lg:text-4xl">
@@ -282,7 +258,7 @@ export default function PostPage({ id }: { id?: string }) {
               O PAE - IFPAR não é um meio oficial de comunicação do IFRN
             </p>
 
-            <Link href="/blog" className={`inline-flex ${secondaryButton}`}>
+            <Link href="/blog" className={ui.secondaryBtn}>
               Voltar para publicações
             </Link>
           </div>

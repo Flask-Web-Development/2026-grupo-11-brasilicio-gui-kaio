@@ -4,10 +4,15 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 
 import AdminShell from "@/components/admin/AdminShell";
-import { statusLabel, statusTone, typeLabel } from "@/lib/labels/ombudsman";
+import ErrorState from "@/components/ui/ErrorState";
+import EmptyState from "@/components/ui/EmptyState";
+import ListSkeleton from "@/components/ui/ListSkeleton";
+import Badge from "@/components/ui/Badge";
+import ChipGroup from "@/components/ui/ChipGroup";
 
 import { getQuestions } from "@/lib/api/endpoints/ombudsman";
 import { getUsers } from "@/lib/api/endpoints/users";
+import { statusLabel, statusTone, typeLabel } from "@/lib/labels/ombudsman";
 import { errorMessage } from "@/lib/errors";
 import { formatDateTime, toTimestamp } from "@/lib/format";
 import { ui } from "@/lib/ui";
@@ -73,72 +78,45 @@ export default function OuvidoriaPage() {
       description="Todas as solicitações, inclusive as que o aluno ocultou da própria lista."
     >
       {questions.length > 0 && (
-        <div
-          className="flex flex-wrap gap-2"
-          role="group"
-          aria-label="Filtrar por status"
-        >
-          <button
-            type="button"
-            aria-pressed={filter === ""}
-            onClick={() => setFilter("")}
-            className={ui.chip(filter === "")}
-          >
-            Todas ({questions.length})
-          </button>
-          {Object.values(OmbudsmanQuestionStatus).map((s) => (
-            <button
-              key={s}
-              type="button"
-              aria-pressed={filter === s}
-              onClick={() => setFilter(s)}
-              className={ui.chip(filter === s)}
-            >
-              {statusLabel(s)} ({questions.filter((q) => q.status === s).length}
-              )
-            </button>
-          ))}
-        </div>
+        <ChipGroup
+          options={[
+            { value: "", label: `Todas (${questions.length})` },
+            ...Object.values(OmbudsmanQuestionStatus).map((s) => ({
+              value: s,
+              label: `${statusLabel(s)} (${questions.filter((q) => q.status === s).length})`,
+            })),
+          ]}
+          value={filter}
+          onChange={setFilter}
+          label="Filtrar por status"
+        />
       )}
 
       <div className="mt-4">
         {error && (
-          <div className="flex flex-col items-start gap-3 rounded-2xl border border-red-200 bg-white p-6">
-            <p className="text-sm text-red-700">
-              Não foi possível carregar as solicitações. {error}
-            </p>
-            <button type="button" onClick={retry} className={ui.secondaryBtn}>
-              Tentar novamente
-            </button>
-          </div>
+          <ErrorState
+            title="Não foi possível carregar as solicitações."
+            message={error}
+            onRetry={retry}
+          />
         )}
 
         {!error && loading && (
-          <ul
-            className={`${ui.panel} animate-pulse divide-y divide-slate-200 motion-reduce:animate-none`}
-            role="status"
-            aria-label="Carregando solicitações"
-          >
-            {[0, 1, 2].map((i) => (
-              <li key={i} className="space-y-3 p-5">
-                <div className="h-4 w-32 rounded bg-slate-200" />
-                <div className="h-5 w-2/3 rounded bg-slate-200" />
-              </li>
-            ))}
-          </ul>
+          <ListSkeleton
+            label="Carregando solicitações"
+            lines={["h-4 w-32", "h-5 w-2/3"]}
+          />
         )}
 
         {!error && !loading && visible.length === 0 && (
-          <div className={`${ui.panel} p-8 text-center`}>
-            <p className="text-lg font-bold text-green-950">
-              Nenhuma solicitação
-            </p>
-            <p className="mt-1 text-slate-600">
-              {filter
+          <EmptyState
+            title="Nenhuma solicitação"
+            description={
+              filter
                 ? "Não há solicitações com esse status."
-                : "Quando alguém enviar uma solicitação, ela aparece aqui."}
-            </p>
-          </div>
+                : "Quando alguém enviar uma solicitação, ela aparece aqui."
+            }
+          />
         )}
 
         {visible.length > 0 && (
@@ -155,18 +133,17 @@ export default function OuvidoriaPage() {
                   >
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span
-                          className={`rounded-md px-2 py-0.5 text-xs font-semibold ${statusTone(q.status)}`}
-                        >
+                        <Badge tone={statusTone(q.status)}>
                           {statusLabel(q.status)}
-                        </span>
-                        <span className="rounded-md border border-slate-300 px-2 py-0.5 text-xs font-medium text-slate-600">
+                        </Badge>
+                        <Badge
+                          tone="border-slate-300 text-slate-600"
+                          outline={true}
+                        >
                           {typeLabel(q.type)}
-                        </span>
+                        </Badge>
                         {q.deleted_at && (
-                          <span className="rounded-md bg-slate-700 px-2 py-0.5 text-xs font-semibold text-white">
-                            Oculta pelo aluno
-                          </span>
+                          <Badge tone={ui.tone.dark}>Oculta pelo aluno</Badge>
                         )}
                       </div>
 

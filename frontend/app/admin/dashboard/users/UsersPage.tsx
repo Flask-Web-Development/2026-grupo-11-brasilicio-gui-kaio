@@ -4,6 +4,11 @@ import { useCallback, useEffect, useState } from "react";
 import { BiSearch } from "react-icons/bi";
 
 import AdminShell from "@/components/admin/AdminShell";
+import ErrorState from "@/components/ui/ErrorState";
+import EmptyState from "@/components/ui/EmptyState";
+import ListSkeleton from "@/components/ui/ListSkeleton";
+import Badge from "@/components/ui/Badge";
+import ChipGroup from "@/components/ui/ChipGroup";
 
 import { getUsers, updateUserRole } from "@/lib/api/endpoints/users";
 import { errorMessage } from "@/lib/errors";
@@ -135,29 +140,22 @@ export default function UsersPage() {
             />
           </div>
 
-          <div
-            className="flex flex-wrap items-center gap-2"
-            role="group"
-            aria-label="Filtrar por papel"
+          <ChipGroup
+            options={filters.map((f) => ({
+              value: f.value,
+              label: `${f.label} (${f.count})`,
+            }))}
+            value={roleFilter}
+            onChange={(v) => {
+              setRoleFilter(v);
+              setLimit(PAGE_SIZE);
+            }}
+            label="Filtrar por papel"
           >
-            {filters.map((f) => (
-              <button
-                key={f.value}
-                type="button"
-                aria-pressed={roleFilter === f.value}
-                onClick={() => {
-                  setRoleFilter(f.value);
-                  setLimit(PAGE_SIZE);
-                }}
-                className={ui.chip(roleFilter === f.value)}
-              >
-                {f.label} ({f.count})
-              </button>
-            ))}
             <span className="ml-auto text-sm text-slate-500" aria-live="polite">
               {filtered.length} de {users.length}
             </span>
-          </div>
+          </ChipGroup>
         </div>
       )}
 
@@ -181,60 +179,39 @@ export default function UsersPage() {
 
       <div className="mt-4">
         {loadError && (
-          <div className="flex flex-col items-start gap-3 rounded-2xl border border-red-200 bg-white p-6">
-            <p className="text-sm text-red-700">
-              Não foi possível carregar os usuários. {loadError}
-            </p>
-            <button type="button" onClick={retry} className={ui.secondaryBtn}>
-              Tentar novamente
-            </button>
-          </div>
+          <ErrorState
+            title="Não foi possível carregar os usuários."
+            message={loadError}
+            onRetry={retry}
+          />
         )}
 
         {!loadError && loading && (
-          <ul
-            className={`${ui.panel} animate-pulse divide-y divide-slate-200 motion-reduce:animate-none`}
-            role="status"
-            aria-label="Carregando usuários"
-          >
-            {[0, 1, 2, 3].map((i) => (
-              <li key={i} className="space-y-3 p-5">
-                <div className="h-5 w-1/3 rounded bg-slate-200" />
-                <div className="h-4 w-1/2 rounded bg-slate-200" />
-              </li>
-            ))}
-          </ul>
+          <ListSkeleton
+            label="Carregando usuários"
+            rows={4}
+            lines={["h-5 w-1/3", "h-4 w-1/2"]}
+          />
         )}
 
         {!loadError && !loading && users.length === 0 && (
-          <div className={`${ui.panel} p-8 text-center`}>
-            <p className="text-lg font-bold text-green-950">
-              Nenhum usuário cadastrado
-            </p>
-            <p className="mt-1 text-slate-600">
-              As contas aparecem aqui depois do primeiro login.
-            </p>
-          </div>
+          <EmptyState
+            title="Nenhum usuário cadastrado"
+            description="As contas aparecem aqui depois do primeiro login."
+          />
         )}
 
         {users.length > 0 && filtered.length === 0 && (
-          <div
-            className={`${ui.panel} flex flex-col items-center gap-3 p-8 text-center`}
-          >
-            <p className="text-slate-600">
-              Nenhum usuário encontrado com esses filtros.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
+          <EmptyState
+            description="Nenhum usuário encontrado com esses filtros."
+            action={{
+              label: "Limpar filtros",
+              onClick: () => {
                 setQuery("");
                 setRoleFilter("all");
-              }}
-              className={ui.secondaryBtn}
-            >
-              Limpar filtros
-            </button>
-          </div>
+              },
+            }}
+          />
         )}
 
         {shown.length > 0 && (
@@ -310,11 +287,7 @@ export default function UsersPage() {
                     </div>
                   ) : (
                     <div className="flex shrink-0 flex-wrap items-center gap-3">
-                      <span
-                        className={`rounded-md px-2 py-0.5 text-xs font-semibold ${roleTone(u.role)}`}
-                      >
-                        {roleLabel(u.role)}
-                      </span>
+                      <Badge tone={roleTone(u.role)}>{roleLabel(u.role)}</Badge>
 
                       {isStudent(u) && (
                         <button
