@@ -4,11 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 
-import {
-  statusLabel,
-  statusTone,
-  typeLabel,
-} from "@/components/ombudsman/labels";
+import { statusLabel, statusTone, typeLabel } from "@/lib/labels/ombudsman";
 
 import {
   createMessage,

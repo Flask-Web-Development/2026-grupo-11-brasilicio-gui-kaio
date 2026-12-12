@@ -8,6 +8,7 @@ import AdminShell from "@/components/admin/AdminShell";
 import { getUsers, updateUserRole } from "@/lib/api/endpoints/users";
 import { errorMessage } from "@/lib/errors";
 import { ui } from "@/lib/ui";
+import { roleLabel, roleTone } from "@/lib/labels/user";
 
 import { UserRole, type User } from "@/types/user";
 
@@ -15,26 +16,7 @@ const PAGE_SIZE = 30;
 
 type RoleFilter = "all" | "students" | "admins";
 
-const prettify = (value: string) => {
-  const text = value.replace(/_/g, " ").toLowerCase();
-  return text.charAt(0).toUpperCase() + text.slice(1);
-};
-
 const isStudent = (u: User) => u.role === UserRole.STUDENT;
-
-const roleLabel = (role: UserRole) =>
-  role === UserRole.STUDENT
-    ? "Aluno"
-    : role === UserRole.ADMIN
-      ? "Administrador"
-      : prettify(String(role));
-
-const roleBadge = (role: UserRole) =>
-  role === UserRole.STUDENT
-    ? "bg-slate-100 text-slate-600"
-    : role === UserRole.ADMIN
-      ? "bg-green-100 text-green-800"
-      : "bg-green-950 text-white";
 
 const displayName = (u: User) => u.name ?? `matrícula ${u.user_id}`;
 
@@ -327,7 +309,7 @@ export default function UsersPage() {
                   ) : (
                     <div className="flex shrink-0 flex-wrap items-center gap-3">
                       <span
-                        className={`rounded-md px-2 py-0.5 text-xs font-semibold ${roleBadge(u.role)}`}
+                        className={`rounded-md px-2 py-0.5 text-xs font-semibold ${roleTone(u.role)}`}
                       >
                         {roleLabel(u.role)}
                       </span>

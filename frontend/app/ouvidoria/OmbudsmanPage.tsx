@@ -3,11 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 
-import {
-  statusLabel,
-  statusTone,
-  typeLabel,
-} from "@/components/ombudsman/labels";
+import { statusLabel, statusTone, typeLabel } from "@/lib/labels/ombudsman";
 
 import { createQuestion, getQuestions } from "@/lib/api/endpoints/ombudsman";
 import { errorMessage } from "@/lib/errors";

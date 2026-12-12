@@ -4,11 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 
 import AdminShell from "@/components/admin/AdminShell";
-import {
-  statusLabel,
-  statusTone,
-  typeLabel,
-} from "@/components/ombudsman/labels";
+import { statusLabel, statusTone, typeLabel } from "@/lib/labels/ombudsman";
 
 import { getQuestions } from "@/lib/api/endpoints/ombudsman";
 import { getUsers } from "@/lib/api/endpoints/users";
