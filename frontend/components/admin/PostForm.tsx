@@ -1,13 +1,13 @@
 "use client";
 
+import Link from "next/link";
+
 import { useRef, useState } from "react";
+
 import type { Editor } from "@tiptap/react";
+
 import RichTextEditor from "../Tippytappy";
 
-import Link from "next/link";
-import { Bricolage_Grotesque, Source_Serif_4 } from "next/font/google";
-
-import { ui } from "@/components/admin/AdminShell";
 import { slugify } from "@/lib/slug";
 import {
   UPLOADED_IMAGE_PREFIX,
@@ -15,11 +15,11 @@ import {
   pickImageFile,
   uploadImageFile,
 } from "@/lib/imageUpload";
+import { display, reading } from "@/lib/fonts";
+import { ui } from "@/lib/ui";
+
 import { PostStatus } from "@/types/post";
 import type { Tag } from "@/types/tag";
-
-const display = Bricolage_Grotesque({ subsets: ["latin"] });
-const reading = Source_Serif_4({ subsets: ["latin"] });
 
 export const formShell = `${display.className} min-h-[calc(100svh-5rem)] bg-slate-200 text-slate-700 md:min-h-[calc(100svh-4rem)]`;
 
@@ -119,6 +119,18 @@ export function PostFormSkeleton() {
   );
 }
 
+type Props = {
+  mode: "create" | "edit";
+  initial?: PostFormValues;
+  allTags: Tag[];
+  tagsLoading?: boolean;
+  tagsError?: string;
+  locked?: boolean; // post na lixeira: o backend não deixa editar
+  saving: boolean;
+  error: string;
+  onSubmitAction: (values: PostFormValues) => void;
+};
+
 export default function PostForm({
   mode,
   initial,
@@ -128,18 +140,8 @@ export default function PostForm({
   locked = false,
   saving,
   error,
-  onSubmit,
-}: {
-  mode: "create" | "edit";
-  initial?: PostFormValues;
-  allTags: Tag[];
-  tagsLoading?: boolean;
-  tagsError?: string;
-  locked?: boolean; // post na lixeira: o backend não deixa editar
-  saving: boolean;
-  error: string;
-  onSubmit: (values: PostFormValues) => void;
-}) {
+  onSubmitAction,
+}: Props) {
   const start = initial ?? EMPTY;
 
   const editorRef = useRef<Editor | null>(null);
@@ -246,7 +248,7 @@ export default function PostForm({
       return;
     }
 
-    onSubmit({
+    onSubmitAction({
       title: title.trim(),
       slug: finalSlug,
       subtitle: subtitle.trim(),

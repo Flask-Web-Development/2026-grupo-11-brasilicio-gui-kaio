@@ -3,32 +3,20 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
-import AdminShell, { ui } from "@/components/admin/AdminShell";
-import {
-  statusLabel,
-  statusTone,
-  typeLabel,
-} from "@/components/ombudsman/labels";
+import AdminShell from "@/components/admin/AdminShell";
+import { statusLabel, statusTone, typeLabel } from "@/lib/labels/ombudsman";
+
 import { getQuestions } from "@/lib/api/endpoints/ombudsman";
 import { getUsers } from "@/lib/api/endpoints/users";
+import { errorMessage } from "@/lib/errors";
+import { formatDateTime, toTimestamp } from "@/lib/format";
+import { ui } from "@/lib/ui";
+
 import {
   OmbudsmanQuestionStatus,
   type OmbudsmanQuestion,
 } from "@/types/ombudsman";
 import type { User } from "@/types/user";
-
-const errorMessage = (e: unknown) =>
-  e instanceof Error ? e.message : "Erro desconhecido";
-
-const fmtDateTime = (iso: string | null) =>
-  iso
-    ? new Date(iso).toLocaleString("pt-BR", {
-        dateStyle: "short",
-        timeStyle: "short",
-      })
-    : "-";
-
-const time = (iso: string | null | undefined) => (iso ? Date.parse(iso) : 0);
 
 const nameMap = (users: User[]) => {
   const map: Record<string, string> = {};
@@ -76,7 +64,7 @@ export default function OuvidoriaPage() {
     filter ? questions.filter((q) => q.status === filter) : questions
   )
     .slice()
-    .sort((a, b) => time(b.created_at) - time(a.created_at));
+    .sort((a, b) => toTimestamp(b.created_at) - toTimestamp(a.created_at));
 
   return (
     <AdminShell
@@ -106,7 +94,8 @@ export default function OuvidoriaPage() {
               onClick={() => setFilter(s)}
               className={ui.chip(filter === s)}
             >
-              {statusLabel(s)} ({questions.filter((q) => q.status === s).length})
+              {statusLabel(s)} ({questions.filter((q) => q.status === s).length}
+              )
             </button>
           ))}
         </div>
@@ -153,7 +142,9 @@ export default function OuvidoriaPage() {
         )}
 
         {visible.length > 0 && (
-          <ul className={`${ui.panel} divide-y divide-slate-200 overflow-hidden`}>
+          <ul
+            className={`${ui.panel} divide-y divide-slate-200 overflow-hidden`}
+          >
             {visible.map((q) => {
               const name = names[String(q.user_id)];
               return (
@@ -190,7 +181,7 @@ export default function OuvidoriaPage() {
                     </div>
 
                     <p className="shrink-0 text-sm text-slate-500">
-                      {fmtDateTime(q.created_at)}
+                      {formatDateTime(q.created_at) ?? "-"}
                     </p>
                   </Link>
                 </li>

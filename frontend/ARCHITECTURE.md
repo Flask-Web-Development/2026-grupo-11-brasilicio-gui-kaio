@@ -9,7 +9,7 @@ frontend/
 │   ├── blog/                           # Lista pública e post por slug (blog/[PostId])
 │   ├── ouvidoria/                      # Ouvidoria do usuário (lista e conversa)
 │   ├── auth/                           # Login, início do OAuth (suap/) e callback/
-│   ├── admin/                          # Login do Admin Master e painel
+│   └── admin/                          # AdminShell (layout do painel) e PostForm
 │   │   └── dashboard/                  # posts, newpost, edit, trash, tags, users, ouvidoria, images
 │   ├── api/
 │   │   ├── auth/                       # traditional, admin-master, current-user, logout
@@ -19,16 +19,20 @@ frontend/
 ├── components/
 │   ├── Header.tsx                      # Cabeçalho com navegação, entrar e sair
 │   ├── Tippytappy.tsx                  # Editor de texto (TipTap)
-│   ├── admin/                          # AdminShell (layout do painel) e PostForm
-│   └── ombudsman/labels.tsx            # Rótulos de tipo e status da Ouvidoria
+│   └── admin/                          # AdminShell (layout do painel) e PostForm
 ├── lib/
 │   ├── api/
 │   │   ├── client.ts                   # apiFetch, internalFetch e ApiError
 │   │   └── endpoints/                  # Uma função por rota, agrupadas por recurso
 │   ├── auth/                           # Sessão (cookie) e configuração do SUAP
-│   ├── server/backend.ts               # fetch ao backend (somente servidor)
+│   ├── errors.ts                       # errorMessage e isNotFoundError
+│   ├── fonts.ts                        # Fontes do Google (display e reading)
+│   ├── format.ts                       # Datas, toTimestamp (ordenação) e humanize
 │   ├── imageUpload.ts                  # Seletor, validação e upload de imagens
-│   └── slug.ts
+│   ├── labels/                         # Rótulos e cores: ombudsman.ts (tipo e status) e user.ts (papel)
+│   ├── server/backend.ts               # fetch ao backend (somente servidor)
+│   ├── slug.ts
+│   └── ui.ts                           # Classes do Tailwind compartilhadas (botões, campos, chips)
 ├── types/                              # Tipos que espelham os schemas do backend
 ├── proxy.ts                            # Guarda das rotas protegidas
 └── public/
@@ -65,6 +69,8 @@ lib/api/endpoints/*  ──>  apiFetch (client.ts)
 
 - Rotas ficam em `app/`; componentes usados só por uma rota ficam ao lado dela; compartilhados ficam em `components/`.
 - Chamadas ao backend passam por `lib/api/endpoints/`; telas não usam `fetch` direto.
+- Código reaproveitado fica em `lib/`: mensagens de erro (`errors.ts`), datas (`format.ts`), fontes (`fonts.ts`), classes do Tailwind (`ui.ts`) e rótulos (`labels/`). Telas e componentes importam de lá em vez de redefinir.
+- `lib/` não tem JSX: o que renderiza fica em `components/` ou ao lado da rota.
 - Tipos em `types/` devem acompanhar os schemas do backend.
 - `lib/server/` só pode ser importado por código executado no servidor.
 - Segredos nunca em variáveis `NEXT_PUBLIC_*`.

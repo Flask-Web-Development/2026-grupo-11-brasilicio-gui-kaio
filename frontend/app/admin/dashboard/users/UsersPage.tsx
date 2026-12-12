@@ -3,37 +3,20 @@
 import { useCallback, useEffect, useState } from "react";
 import { BiSearch } from "react-icons/bi";
 
-import AdminShell, { ui } from "@/components/admin/AdminShell";
+import AdminShell from "@/components/admin/AdminShell";
+
 import { getUsers, updateUserRole } from "@/lib/api/endpoints/users";
+import { errorMessage } from "@/lib/errors";
+import { ui } from "@/lib/ui";
+import { roleLabel, roleTone } from "@/lib/labels/user";
+
 import { UserRole, type User } from "@/types/user";
 
 const PAGE_SIZE = 30;
 
 type RoleFilter = "all" | "students" | "admins";
 
-const errorMessage = (e: unknown) =>
-  e instanceof Error ? e.message : "Erro desconhecido";
-
-const prettify = (value: string) => {
-  const text = value.replace(/_/g, " ").toLowerCase();
-  return text.charAt(0).toUpperCase() + text.slice(1);
-};
-
 const isStudent = (u: User) => u.role === UserRole.STUDENT;
-
-const roleLabel = (role: UserRole) =>
-  role === UserRole.STUDENT
-    ? "Aluno"
-    : role === UserRole.ADMIN
-      ? "Administrador"
-      : prettify(String(role));
-
-const roleBadge = (role: UserRole) =>
-  role === UserRole.STUDENT
-    ? "bg-slate-100 text-slate-600"
-    : role === UserRole.ADMIN
-      ? "bg-green-100 text-green-800"
-      : "bg-green-950 text-white";
 
 const displayName = (u: User) => u.name ?? `matrícula ${u.user_id}`;
 
@@ -49,7 +32,7 @@ export default function UsersPage() {
   const [limit, setLimit] = useState(PAGE_SIZE);
 
   const [pending, setPending] = useState<{ user: User; role: UserRole } | null>(
-    null
+    null,
   );
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -65,7 +48,9 @@ export default function UsersPage() {
   }, []);
 
   useEffect(() => {
-    load();
+    const handleLoad = () => load();
+
+    handleLoad();
   }, [load]);
 
   function retry() {
@@ -83,7 +68,7 @@ export default function UsersPage() {
       await updateUserRole(user.user_id, { role });
       setPending(null);
       setNotice(
-        `${displayName(user)} agora é ${roleLabel(role).toLowerCase()}. O novo papel vale a partir do próximo login dessa pessoa.`
+        `${displayName(user)} agora é ${roleLabel(role).toLowerCase()}. O novo papel vale a partir do próximo login dessa pessoa.`,
       );
       await load();
     } catch (e) {
@@ -105,13 +90,13 @@ export default function UsersPage() {
           (u.name ?? "").toLowerCase().includes(normalized) ||
           String(u.user_id).toLowerCase().includes(normalized) ||
           (u.email ?? "").toLowerCase().includes(normalized) ||
-          (u.course ?? "").toLowerCase().includes(normalized))
+          (u.course ?? "").toLowerCase().includes(normalized)),
     )
     // administradores primeiro, depois ordem alfabética
     .sort(
       (a, b) =>
         Number(!isStudent(b)) - Number(!isStudent(a)) ||
-        (a.name ?? "zzz").localeCompare(b.name ?? "zzz", "pt-BR")
+        (a.name ?? "zzz").localeCompare(b.name ?? "zzz", "pt-BR"),
     );
 
   const shown = filtered.slice(0, limit);
@@ -253,7 +238,9 @@ export default function UsersPage() {
         )}
 
         {shown.length > 0 && (
-          <ul className={`${ui.panel} divide-y divide-slate-200 overflow-hidden`}>
+          <ul
+            className={`${ui.panel} divide-y divide-slate-200 overflow-hidden`}
+          >
             {shown.map((u) => {
               const details = [u.course, u.campus].filter(Boolean).join(", ");
               const busy = busyId === String(u.user_id);
@@ -269,13 +256,17 @@ export default function UsersPage() {
                       {u.name ?? "(sem nome)"}
                     </p>
                     {u.email && (
-                      <p className="truncate text-sm text-slate-600">{u.email}</p>
+                      <p className="truncate text-sm text-slate-600">
+                        {u.email}
+                      </p>
                     )}
                     <p className="mt-1 text-sm text-slate-500">
                       Matrícula {u.user_id}
                     </p>
                     {details && (
-                      <p className="truncate text-sm text-slate-500">{details}</p>
+                      <p className="truncate text-sm text-slate-500">
+                        {details}
+                      </p>
                     )}
                   </div>
 
@@ -320,7 +311,7 @@ export default function UsersPage() {
                   ) : (
                     <div className="flex shrink-0 flex-wrap items-center gap-3">
                       <span
-                        className={`rounded-md px-2 py-0.5 text-xs font-semibold ${roleBadge(u.role)}`}
+                        className={`rounded-md px-2 py-0.5 text-xs font-semibold ${roleTone(u.role)}`}
                       >
                         {roleLabel(u.role)}
                       </span>

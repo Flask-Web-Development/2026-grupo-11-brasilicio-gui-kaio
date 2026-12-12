@@ -1,31 +1,20 @@
 "use client";
 
-import { useState, useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
-import { Bricolage_Grotesque, Source_Serif_4 } from "next/font/google";
+
+import { useState, useCallback, useEffect, useRef } from "react";
 
 import { getPublicPosts } from "@/lib/api/endpoints/posts";
 import { getTagsByUse } from "@/lib/api/endpoints/tags";
+import { errorMessage } from "@/lib/errors";
+import { formatLongDate } from "@/lib/format";
+import { display, reading } from "@/lib/fonts";
+
 import type { PostSummary } from "@/types/post";
 import type { Tag } from "@/types/tag";
 
-const display = Bricolage_Grotesque({ subsets: ["latin"] });
-const reading = Source_Serif_4({ subsets: ["latin"] });
-
 const POSTS_PER_PAGE = 9;
 const SEARCH_DEBOUNCE_MS = 400;
-
-const longDate = (date: string | null) =>
-  date
-    ? new Date(date).toLocaleDateString("pt-BR", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      })
-    : null;
-
-const errorMessage = (e: unknown) =>
-  e instanceof Error ? e.message : "Erro desconhecido";
 
 const chipClass = (active: boolean) =>
   `rounded-full border px-3 py-1 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700 ${
@@ -112,7 +101,9 @@ export default function BlogView() {
   // Carga inicial e sempre que busca/tag mudam. O requestRef já protege do
   // StrictMode, então o didInit não é mais necessário.
   useEffect(() => {
-    load(true);
+    const handleLoad = () => load(true);
+
+    handleLoad();
   }, [load]);
 
   useEffect(() => {
@@ -298,7 +289,8 @@ export default function BlogView() {
 
                         {/* regra da API: quem editou por último; se nunca editou, quem publicou */}
                         <p className="mt-3 text-sm text-slate-500">
-                          {longDate(post.published_at) ?? "Data não informada"}
+                          {formatLongDate(post.published_at) ??
+                            "Data não informada"}
                           {(post.updated_by_name ?? post.published_by_name)
                             ? `, por ${post.updated_by_name ?? post.published_by_name}`
                             : ""}

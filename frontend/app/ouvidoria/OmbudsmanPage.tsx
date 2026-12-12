@@ -2,37 +2,19 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Bricolage_Grotesque } from "next/font/google";
 
-import { ui } from "@/components/admin/AdminShell";
-import {
-  statusLabel,
-  statusTone,
-  typeLabel,
-} from "@/components/ombudsman/labels";
+import { statusLabel, statusTone, typeLabel } from "@/lib/labels/ombudsman";
+
 import { createQuestion, getQuestions } from "@/lib/api/endpoints/ombudsman";
+import { errorMessage } from "@/lib/errors";
+import { formatLongDate, toTimestamp } from "@/lib/format";
+import { display } from "@/lib/fonts";
+import { ui } from "@/lib/ui";
+
 import {
   OmbudsmanQuestionType,
   type OmbudsmanQuestion,
 } from "@/types/ombudsman";
-
-const display = Bricolage_Grotesque({ subsets: ["latin"] });
-
-const errorMessage = (e: unknown) =>
-  e instanceof Error ? e.message : "Erro desconhecido";
-
-const fmtDate = (iso: string | null) =>
-  iso
-    ? new Date(iso).toLocaleDateString("pt-BR", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      })
-    : "-";
-
-const time = (iso: string | null | undefined) => (iso ? Date.parse(iso) : 0);
-
-const field = `w-full rounded-xl border border-slate-300 bg-white p-4 text-slate-700 placeholder:text-slate-400 ${ui.focus}`;
 
 export default function OmbudsmanPage() {
   const [questions, setQuestions] = useState<OmbudsmanQuestion[]>([]);
@@ -60,7 +42,9 @@ export default function OmbudsmanPage() {
   }, []);
 
   useEffect(() => {
-    load();
+    const handleLoad = () => load();
+
+    handleLoad();
   }, [load]);
 
   function retry() {
@@ -99,7 +83,7 @@ export default function OmbudsmanPage() {
   }
 
   const sorted = [...questions].sort(
-    (a, b) => time(b.created_at) - time(a.created_at),
+    (a, b) => toTimestamp(b.created_at) - toTimestamp(a.created_at),
   );
 
   return (
@@ -172,7 +156,7 @@ export default function OmbudsmanPage() {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Resuma o assunto em uma frase"
-                className={`${field} min-h-11 py-0`}
+                className={`${ui.field} min-h-11 py-0`}
               />
             </div>
 
@@ -189,7 +173,7 @@ export default function OmbudsmanPage() {
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
                 placeholder="Conte com detalhes o que você quer informar ou perguntar"
-                className={`${field} resize-y`}
+                className={`${ui.field} resize-y`}
               />
             </div>
 
@@ -287,7 +271,7 @@ export default function OmbudsmanPage() {
                         </p>
                       </div>
                       <p className="shrink-0 text-sm text-slate-500">
-                        Enviada em {fmtDate(q.created_at)}
+                        Enviada em {formatLongDate(q.created_at) ?? "-"}
                       </p>
                     </Link>
                   </li>

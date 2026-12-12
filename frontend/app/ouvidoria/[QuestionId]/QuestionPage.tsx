@@ -3,14 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { Bricolage_Grotesque, Source_Serif_4 } from "next/font/google";
 
-import { ui } from "@/components/admin/AdminShell";
-import {
-  statusLabel,
-  statusTone,
-  typeLabel,
-} from "@/components/ombudsman/labels";
+import { statusLabel, statusTone, typeLabel } from "@/lib/labels/ombudsman";
+
 import {
   createMessage,
   deleteQuestion,
@@ -21,6 +16,11 @@ import {
 } from "@/lib/api/endpoints/ombudsman";
 import { getCurrentUser, type CurrentUser } from "@/lib/api/endpoints/auth";
 import { getUser } from "@/lib/api/endpoints/users";
+import { errorMessage } from "@/lib/errors";
+import { formatDateTime, toTimestamp } from "@/lib/format";
+import { display, reading } from "@/lib/fonts";
+import { ui } from "@/lib/ui";
+
 import {
   type OmbudsmanMessage,
   type OmbudsmanQuestion,
@@ -28,25 +28,7 @@ import {
 } from "@/types/ombudsman";
 import type { User } from "@/types/user";
 
-const display = Bricolage_Grotesque({ subsets: ["latin"] });
-const reading = Source_Serif_4({ subsets: ["latin"] });
-
 const shell = `${display.className} min-h-[calc(100svh-5rem)] bg-slate-200 text-slate-700 md:min-h-[calc(100svh-4rem)]`;
-
-const textarea = `w-full rounded-xl border border-slate-300 bg-white p-4 text-slate-700 placeholder:text-slate-400 ${ui.focus}`;
-
-const errorMessage = (e: unknown) =>
-  e instanceof Error ? e.message : "Erro desconhecido";
-
-const fmt = (iso: string | null) =>
-  iso
-    ? new Date(iso).toLocaleString("pt-BR", {
-        dateStyle: "short",
-        timeStyle: "short",
-      })
-    : "-";
-
-const time = (iso: string | null | undefined) => (iso ? Date.parse(iso) : 0);
 
 function MessageBlock({
   author,
@@ -101,8 +83,10 @@ function MessageBlock({
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
         <p className="font-semibold text-green-950">{author}</p>
         <p className="text-sm text-slate-500">
-          <time dateTime={createdAt ?? undefined}>{fmt(createdAt)}</time>
-          {updatedAt ? `, editada em ${fmt(updatedAt)}` : ""}
+          <time dateTime={createdAt ?? undefined}>
+            {formatDateTime(createdAt) ?? "-"}
+          </time>
+          {updatedAt ? `, editada em ${formatDateTime(updatedAt) ?? "-"}` : ""}
         </p>
       </div>
 
@@ -117,7 +101,7 @@ function MessageBlock({
             rows={5}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            className={`${textarea} resize-y`}
+            className={`${ui.field} resize-y`}
           />
           {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
           <div className="mt-3 flex gap-2">
@@ -333,7 +317,7 @@ export default function QuestionPage({
     : "Voltar para minhas solicitações";
 
   const thread = [...messages].sort(
-    (a, b) => time(a.created_at) - time(b.created_at),
+    (a, b) => toTimestamp(a.created_at) - toTimestamp(b.created_at),
   );
 
   const authorOf = (userId: string) =>
@@ -405,7 +389,7 @@ export default function QuestionPage({
               <dt className="text-sm text-slate-500">Enviada em</dt>
               <dd className="mt-1 font-semibold text-green-950">
                 <time dateTime={question.created_at ?? undefined}>
-                  {fmt(question.created_at)}
+                  {formatDateTime(question.created_at) ?? "-"}
                 </time>
               </dd>
             </div>
@@ -569,7 +553,7 @@ export default function QuestionPage({
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 placeholder="Escreva sua mensagem"
-                className={`${textarea} resize-y`}
+                className={`${ui.field} resize-y`}
               />
               <p className="mt-2 text-sm text-slate-500">
                 {staffReply

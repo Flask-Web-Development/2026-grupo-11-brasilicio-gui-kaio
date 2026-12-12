@@ -1,24 +1,20 @@
 "use client";
 
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+
 import { useState, useEffect } from "react";
 import { FaUserCircle } from "react-icons/fa";
 import { SlMenu } from "react-icons/sl";
 import { MdClose } from "react-icons/md";
-
-import { usePathname, useRouter } from "next/navigation";
-import { Bricolage_Grotesque } from "next/font/google";
-import Link from "next/link";
 
 import {
   getCurrentUser,
   logout,
   type CurrentUser,
 } from "@/lib/api/endpoints/auth";
-
-const display = Bricolage_Grotesque({ subsets: ["latin"] });
-
-const focus =
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700";
+import { display } from "@/lib/fonts";
+import { ui } from "@/lib/ui";
 
 function isActive(pathname: string, href: string) {
   if (href === "#") return false;
@@ -88,7 +84,7 @@ export default function Header() {
           <a
             href="https://portal.ifrn.edu.br"
             aria-label="Portal do IFRN"
-            className={`shrink-0 rounded-lg ${focus}`}
+            className={`shrink-0 rounded-lg ${ui.focus}`}
           >
             <img
               src="https://ead.ifrn.edu.br/portal/wp-content/uploads/2023/02/ifrn-logo.png"
@@ -101,7 +97,7 @@ export default function Header() {
 
           <Link
             href="/"
-            className={`flex flex-col gap-1 rounded-md leading-none ${focus}`}
+            className={`flex flex-col gap-1 rounded-md leading-none ${ui.focus}`}
           >
             <span className="text-xl font-extrabold tracking-tight text-green-950 sm:text-2xl">
               Portal de Apoio Estudantil IFPAR
@@ -125,7 +121,7 @@ export default function Header() {
                   key={link.label}
                   href={link.href}
                   aria-current={active ? "page" : undefined}
-                  className={`relative flex h-full items-center px-3 text-sm font-semibold transition-colors ${focus} ${
+                  className={`relative flex h-full items-center px-3 text-sm font-semibold transition-colors ${ui.focus} ${
                     active
                       ? "text-green-900 after:absolute after:inset-x-3 after:bottom-0 after:h-0.75 after:rounded-t-full after:bg-green-700"
                       : "text-slate-600 hover:text-green-900"
@@ -145,7 +141,7 @@ export default function Header() {
               <button
                 type="button"
                 onClick={exitAccount}
-                className={`rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 ${focus}`}
+                className={`rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 ${ui.focus}`}
               >
                 Sair
               </button>
@@ -153,7 +149,7 @@ export default function Header() {
           ) : userLoaded ? (
             <Link
               href="/auth"
-              className={`ml-3 hidden items-center gap-2 rounded-full bg-green-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-green-800 lg:inline-flex ${focus}`}
+              className={`ml-3 hidden items-center gap-2 rounded-full bg-green-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-green-800 lg:inline-flex ${ui.focus}`}
             >
               <FaUserCircle className="size-5" aria-hidden />
               Entrar
@@ -166,7 +162,7 @@ export default function Header() {
             aria-controls="menu-mobile"
             aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}
             onClick={() => setMenuOpen((v) => !v)}
-            className={`inline-flex rounded-lg border border-slate-300 p-2 text-slate-700 transition-colors hover:bg-slate-100 lg:hidden ${focus} ${
+            className={`inline-flex rounded-lg border border-slate-300 p-2 text-slate-700 transition-colors hover:bg-slate-100 lg:hidden ${ui.focus} ${
               menuOpen ? "bg-slate-100" : ""
             }`}
           >
@@ -187,7 +183,7 @@ export default function Header() {
                   href={link.href}
                   onClick={() => setMenuOpen(false)}
                   aria-current={active ? "page" : undefined}
-                  className={`rounded-lg px-3 py-3 text-base font-semibold ${focus} ${
+                  className={`rounded-lg px-3 py-3 text-base font-semibold ${ui.focus} ${
                     active
                       ? "bg-green-50 text-green-900"
                       : "text-slate-600 hover:bg-slate-100 hover:text-green-900"
@@ -208,7 +204,7 @@ export default function Header() {
                 <button
                   type="button"
                   onClick={exitAccount}
-                  className={`rounded-full border border-slate-300 py-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 ${focus}`}
+                  className={`rounded-full border border-slate-300 py-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 ${ui.focus}`}
                 >
                   Sair
                 </button>
@@ -217,7 +213,7 @@ export default function Header() {
               <Link
                 href="/auth"
                 onClick={() => setMenuOpen(false)}
-                className={`flex items-center justify-center gap-2 rounded-full bg-green-700 py-3 text-sm font-semibold text-white transition-colors hover:bg-green-800 ${focus}`}
+                className={`flex items-center justify-center gap-2 rounded-full bg-green-700 py-3 text-sm font-semibold text-white transition-colors hover:bg-green-800 ${ui.focus}`}
               >
                 <FaUserCircle className="size-5" aria-hidden />
                 Entrar

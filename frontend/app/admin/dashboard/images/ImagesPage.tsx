@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState, useRef } from "react";
 
-import AdminShell, { ui } from "@/components/admin/AdminShell";
+import AdminShell from "@/components/admin/AdminShell";
+
 import {
   deleteImage,
   getImageUsageCount,
@@ -14,10 +15,10 @@ import {
   pickImageFile,
   validateImageFile,
 } from "@/lib/imageUpload";
-import type { Image } from "@/types/image";
+import { errorMessage } from "@/lib/errors";
+import { ui } from "@/lib/ui";
 
-const errorMessage = (e: unknown) =>
-  e instanceof Error ? e.message : "Erro desconhecido";
+import type { Image } from "@/types/image";
 
 // "https://site.com/pasta/foto%20um.png?x=1" -> "foto um.png"
 // Imagens enviadas não guardam o nome original (o path termina em ".../content").

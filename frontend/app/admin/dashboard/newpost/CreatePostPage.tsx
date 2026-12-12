@@ -7,12 +7,12 @@ import PostForm, {
   toPayload,
   type PostFormValues,
 } from "@/components/admin/PostForm";
+
 import { createPost } from "@/lib/api/endpoints/posts";
 import { getTagsByUse } from "@/lib/api/endpoints/tags";
-import type { Tag } from "@/types/tag";
+import { errorMessage } from "@/lib/errors";
 
-const errorMessage = (e: unknown) =>
-  e instanceof Error ? e.message : "Erro desconhecido";
+import type { Tag } from "@/types/tag";
 
 export default function CreatePostPage() {
   const router = useRouter();
@@ -51,7 +51,7 @@ export default function CreatePostPage() {
       tagsError={tagsError}
       saving={saving}
       error={error}
-      onSubmit={handleSubmit}
+      onSubmitAction={handleSubmit}
     />
   );
 }

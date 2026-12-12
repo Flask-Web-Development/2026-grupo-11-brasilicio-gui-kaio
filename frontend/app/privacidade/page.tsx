@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Bricolage_Grotesque, Source_Serif_4 } from "next/font/google";
 import { FiChevronLeft } from "react-icons/fi";
 
 import Header from "@/components/Header";
 
-const display = Bricolage_Grotesque({ subsets: ["latin"] });
-const reading = Source_Serif_4({ subsets: ["latin"] });
+import { display, reading } from "@/lib/fonts";
 
 export const metadata: Metadata = {
   title: "Privacidade e Cookies",

@@ -2,17 +2,17 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import AdminShell, { ui } from "@/components/admin/AdminShell";
+import AdminShell from "@/components/admin/AdminShell";
+
 import { getPostTrash, restorePost } from "@/lib/api/endpoints/posts";
+import { errorMessage } from "@/lib/errors";
+import { formatShortDate } from "@/lib/format";
+import { ui } from "@/lib/ui";
+
 import type { Post } from "@/types/post";
 
 const TRASH_DAYS = 60;
 const DAY_MS = 86_400_000;
-
-const errorMessage = (e: unknown) =>
-  e instanceof Error ? e.message : "Erro desconhecido";
-const fmtDate = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString("pt-BR") : "data desconhecida";
 
 const daysLabel = (left: number) =>
   left === 0
@@ -40,7 +40,9 @@ export default function TrashPage() {
   }, []);
 
   useEffect(() => {
-    load();
+    const handleLoad = () => load();
+
+    handleLoad();
   }, [load]);
 
   async function handleRestore(post: Post) {
@@ -58,7 +60,10 @@ export default function TrashPage() {
 
   const daysLeft = (deletedAt: string | null) =>
     deletedAt
-      ? Math.max(0, TRASH_DAYS - Math.floor((now - Date.parse(deletedAt)) / DAY_MS))
+      ? Math.max(
+          0,
+          TRASH_DAYS - Math.floor((now - Date.parse(deletedAt)) / DAY_MS),
+        )
       : null;
 
   return (
@@ -100,7 +105,9 @@ export default function TrashPage() {
 
       {!loading && posts.length === 0 && !error && (
         <div className={`${ui.panel} p-8 text-center`}>
-          <p className="text-lg font-bold text-green-950">A lixeira está vazia</p>
+          <p className="text-lg font-bold text-green-950">
+            A lixeira está vazia
+          </p>
           <p className="mt-1 text-slate-600">
             Os posts que você excluir aparecem aqui.
           </p>
@@ -124,7 +131,7 @@ export default function TrashPage() {
                     /{p.slug}
                   </p>
                   <p className="mt-2 text-sm text-slate-500">
-                    Excluído em {fmtDate(p.deleted_at)}
+                    Excluído em {formatShortDate(p.deleted_at) ?? "-"}
                     {p.deleted_by_name ? ` por ${p.deleted_by_name}` : ""}
                   </p>
                   {left !== null && (

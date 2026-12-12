@@ -3,20 +3,19 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-
-import { ui } from "@/components/admin/AdminShell";
 import PostForm, {
   PostFormSkeleton,
   formShell,
   toPayload,
   type PostFormValues,
 } from "@/components/admin/PostForm";
+
 import { getPost, updatePost } from "@/lib/api/endpoints/posts";
 import { getTagsByUse } from "@/lib/api/endpoints/tags";
-import type { Tag } from "@/types/tag";
+import { errorMessage } from "@/lib/errors";
+import { ui } from "@/lib/ui";
 
-const errorMessage = (e: unknown) =>
-  e instanceof Error ? e.message : "Erro desconhecido";
+import type { Tag } from "@/types/tag";
 
 type Loaded = {
   initial: PostFormValues;
@@ -124,7 +123,7 @@ export default function EditPostPage({ PostId }: { PostId: string }) {
       locked={data.deleted}
       saving={saving}
       error={error}
-      onSubmit={handleSubmit}
+      onSubmitAction={handleSubmit}
     />
   );
 }

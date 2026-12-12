@@ -3,17 +3,18 @@
 import { useCallback, useEffect, useState } from "react";
 import { BiSolidEdit, BiSolidTrash } from "react-icons/bi";
 
-import AdminShell, { ui } from "@/components/admin/AdminShell";
+import AdminShell from "@/components/admin/AdminShell";
+
 import {
   createTag,
   deleteTag,
   getTags,
   updateTag,
 } from "@/lib/api/endpoints/tags";
-import type { Tag } from "@/types/tag";
+import { errorMessage } from "@/lib/errors";
+import { ui } from "@/lib/ui";
 
-const errorMessage = (e: unknown) =>
-  e instanceof Error ? e.message : "Erro desconhecido";
+import type { Tag } from "@/types/tag";
 
 export default function TagsPage() {
   const [tags, setTags] = useState<Tag[]>([]);
@@ -39,7 +40,9 @@ export default function TagsPage() {
   }, []);
 
   useEffect(() => {
-    load();
+    const handleLoad = () => load();
+
+    handleLoad();
   }, [load]);
 
   async function handleCreate() {
@@ -98,7 +101,9 @@ export default function TagsPage() {
     }
   }
 
-  const sorted = [...tags].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+  const sorted = [...tags].sort((a, b) =>
+    a.name.localeCompare(b.name, "pt-BR"),
+  );
 
   return (
     <AdminShell
@@ -171,7 +176,9 @@ export default function TagsPage() {
             <p className="mb-2 text-sm text-slate-500" aria-live="polite">
               {tags.length} {tags.length === 1 ? "tag" : "tags"}
             </p>
-            <ul className={`${ui.panel} divide-y divide-slate-200 overflow-hidden`}>
+            <ul
+              className={`${ui.panel} divide-y divide-slate-200 overflow-hidden`}
+            >
               {sorted.map((t) => {
                 const busy = busyId === t.tag_id;
                 return (

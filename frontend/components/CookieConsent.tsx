@@ -43,11 +43,14 @@ export default function CookieConsent() {
   }, [pathname]);
 
   useEffect(() => {
-    const saved = window.localStorage.getItem(STORAGE_KEY);
-    setIsProduction(window.location.hostname === PRODUCTION_HOST);
+    const handleSetCookie = () => {
+      const saved = window.localStorage.getItem(STORAGE_KEY);
+      setIsProduction(window.location.hostname === PRODUCTION_HOST);
+      setChoice(saved === "granted" || saved === "denied" ? saved : null);
+    };
 
-    setChoice(saved === "granted" || saved === "denied" ? saved : null);
-  }, []);
+    handleSetCookie();
+  }, [setIsProduction, setChoice]);
 
   function decide(value: Choice) {
     window.localStorage.setItem(STORAGE_KEY, value ?? "");
