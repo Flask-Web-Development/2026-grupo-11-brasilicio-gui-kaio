@@ -6,7 +6,6 @@ import { SlMenu } from "react-icons/sl";
 import { MdClose } from "react-icons/md";
 
 import { usePathname, useRouter } from "next/navigation";
-import { Bricolage_Grotesque } from "next/font/google";
 import Link from "next/link";
 
 import {
@@ -14,8 +13,7 @@ import {
   logout,
   type CurrentUser,
 } from "@/lib/api/endpoints/auth";
-
-const display = Bricolage_Grotesque({ subsets: ["latin"] });
+import { display } from "@/lib/fonts";
 
 const focus =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700";

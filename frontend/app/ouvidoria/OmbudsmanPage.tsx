@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Bricolage_Grotesque } from "next/font/google";
 
 import { ui } from "@/components/admin/AdminShell";
 import {
@@ -14,13 +13,12 @@ import {
 import { createQuestion, getQuestions } from "@/lib/api/endpoints/ombudsman";
 import { errorMessage } from "@/lib/errors";
 import { formatShortDate, toTimestamp } from "@/lib/format";
+import { display } from "@/lib/fonts";
 
 import {
   OmbudsmanQuestionType,
   type OmbudsmanQuestion,
 } from "@/types/ombudsman";
-
-const display = Bricolage_Grotesque({ subsets: ["latin"] });
 
 const field = `w-full rounded-xl border border-slate-300 bg-white p-4 text-slate-700 placeholder:text-slate-400 ${ui.focus}`;
 

@@ -1,8 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Bricolage_Grotesque } from "next/font/google";
 
-const display = Bricolage_Grotesque({ subsets: ["latin"] });
+import { display } from "@/lib/fonts";
 
 export type AdminSection =
   | "posts"

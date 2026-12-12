@@ -5,9 +5,9 @@ import type { Editor } from "@tiptap/react";
 import RichTextEditor from "../Tippytappy";
 
 import Link from "next/link";
-import { Bricolage_Grotesque, Source_Serif_4 } from "next/font/google";
 
 import { ui } from "@/components/admin/AdminShell";
+
 import { slugify } from "@/lib/slug";
 import {
   UPLOADED_IMAGE_PREFIX,
@@ -15,11 +15,10 @@ import {
   pickImageFile,
   uploadImageFile,
 } from "@/lib/imageUpload";
+import { display, reading } from "@/lib/fonts";
+
 import { PostStatus } from "@/types/post";
 import type { Tag } from "@/types/tag";
-
-const display = Bricolage_Grotesque({ subsets: ["latin"] });
-const reading = Source_Serif_4({ subsets: ["latin"] });
 
 export const formShell = `${display.className} min-h-[calc(100svh-5rem)] bg-slate-200 text-slate-700 md:min-h-[calc(100svh-4rem)]`;
 

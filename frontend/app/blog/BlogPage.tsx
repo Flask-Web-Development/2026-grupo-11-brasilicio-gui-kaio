@@ -2,18 +2,15 @@
 
 import { useState, useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
-import { Bricolage_Grotesque, Source_Serif_4 } from "next/font/google";
 
 import { getPublicPosts } from "@/lib/api/endpoints/posts";
 import { getTagsByUse } from "@/lib/api/endpoints/tags";
 import { errorMessage } from "@/lib/errors";
 import { formatLongDate } from "@/lib/format";
+import { display, reading } from "@/lib/fonts";
 
 import type { PostSummary } from "@/types/post";
 import type { Tag } from "@/types/tag";
-
-const display = Bricolage_Grotesque({ subsets: ["latin"] });
-const reading = Source_Serif_4({ subsets: ["latin"] });
 
 const POSTS_PER_PAGE = 9;
 const SEARCH_DEBOUNCE_MS = 400;

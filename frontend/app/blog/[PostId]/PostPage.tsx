@@ -3,18 +3,15 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { notFound, useParams } from "next/navigation";
-import { Bricolage_Grotesque, Source_Serif_4 } from "next/font/google";
 import { FiChevronLeft } from "react-icons/fi";
 import DOMPurify from "dompurify";
 
 import { getPublicPost } from "@/lib/api/endpoints/posts";
 import { errorMessage, isNotFoundError } from "@/lib/errors";
 import { formatLongDate } from "@/lib/format";
+import { display, reading } from "@/lib/fonts";
 
 import type { PublicPost } from "@/types/post";
-
-const display = Bricolage_Grotesque({ subsets: ["latin"] });
-const reading = Source_Serif_4({ subsets: ["latin"] });
 
 const shell = `${display.className} min-h-[calc(100svh-5rem)] bg-slate-200 text-slate-700 md:min-h-[calc(100svh-4rem)]`;
 

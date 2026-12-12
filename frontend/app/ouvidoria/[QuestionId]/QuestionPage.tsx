@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { Bricolage_Grotesque, Source_Serif_4 } from "next/font/google";
 
 import { ui } from "@/components/admin/AdminShell";
 import {
@@ -24,6 +23,7 @@ import { getCurrentUser, type CurrentUser } from "@/lib/api/endpoints/auth";
 import { getUser } from "@/lib/api/endpoints/users";
 import { errorMessage } from "@/lib/errors";
 import { formatShortDate, toTimestamp } from "@/lib/format";
+import { display, reading } from "@/lib/fonts";
 
 import {
   type OmbudsmanMessage,
@@ -31,9 +31,6 @@ import {
   OmbudsmanQuestionStatus,
 } from "@/types/ombudsman";
 import type { User } from "@/types/user";
-
-const display = Bricolage_Grotesque({ subsets: ["latin"] });
-const reading = Source_Serif_4({ subsets: ["latin"] });
 
 const shell = `${display.className} min-h-[calc(100svh-5rem)] bg-slate-200 text-slate-700 md:min-h-[calc(100svh-4rem)]`;
 
