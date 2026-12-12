@@ -6,12 +6,20 @@
 frontend/
 ├── app/
 │   ├── page.tsx, LandingPage.tsx       # Página inicial
-│   ├── blog/                           # Lista pública e post por slug (blog/[PostId])
-│   ├── ouvidoria/                      # Ouvidoria do usuário (lista e conversa)
+│   ├── blog/                           # Lista pública com busca, filtro por tag e scroll infinito (useInfinitePosts)
+│   │   ├── _components/                # BlogSidebar, PostCard e FeedStatus
+│   │   └── [PostId]/                   # Post por slug
+│   │       └── _components/            # PostHero, PostMeta, PostCover, PostContent e PostFooter
+│   ├── ouvidoria/                      # Ouvidoria do usuário (lista e nova solicitação)
+│   │   └── [QuestionId]/               # Conversa de uma solicitação (aluno e admin)
+│   │       └── _components/            # QuestionHero, QuestionInfo, QuestionActions, MessageThread, MessageItem e ReplyForm
 │   ├── auth/                           # Login, início do OAuth (suap/) e callback/
 │   ├── privacidade/                    # Página fixa de privacidade e cookies
 │   ├── admin/                          # Login do Admin Master e painel
-│   │   └── dashboard/                  # posts, newpost, edit, trash, tags, users, ouvidoria, images
+│   │   └── dashboard/                  # Posts e as seções newpost, edit, trash, tags, users, ouvidoria e images
+│   │       ├── _components/            # Lista de posts: StatsTiles, PostFilters, AdminPostItem e DeletePostDialog
+│   │       ├── images/_components/     # Galeria: UploadPanel, ImageCard, ImageThumb, ImageGridSkeleton e DeleteImageDialog
+│   │       └── users/_components/      # Usuários: UserFilters e UserItem
 │   ├── api/
 │   │   ├── auth/                       # traditional, admin-master, current-user, logout
 │   │   └── backend/[...path]/          # Proxy para o backend FastAPI
@@ -19,13 +27,14 @@ frontend/
 │   └── layout.tsx                      # Layout raiz: SiteShell (Header) e CookieConsent
 ├── components/
 │   ├── CookieConsent.tsx               # Aviso de cookies; carrega o GTM só após "Aceitar"
-│   ├── Tippytappy.tsx                  # Editor de texto (TipTap)
-│   ├── admin/                          # AdminShell (layout do painel) e PostForm
+│   ├── admin/                          # AdminShell (menu e cabeçalho das seções do painel)
+│   │   └── post-form/                  # PostForm (criar e editar post): usePostForm, campos e values
 │   ├── auth/                           # Peças das telas de login: AuthLayout, AuthField, PasswordField, AuthButton e AuthError
-│   ├── layout/                         # SiteShell (estrutura das páginas) e Header
+│   ├── editor/                         # Editor de texto (TipTap): RichTextEditor, Toolbar, botões, extensões e estilos
+│   ├── layout/                         # SiteShell, Header, PageShell, PageHero e DetailLayout
 │   │   └── header/                     # Partes do Header: Brand, NavLinks, AccountActions e MobileMenu
-│   └── ui/                             # Peças genéricas: Badge, ChipGroup, ConfirmDialog, Modal, EmptyState, ErrorState e skeletons
-├── hooks/                              # useAsyncData, useCurrentUser, useLoginForm e hooks de modal (Esc, rolagem, foco)
+│   └── ui/                             # Peças genéricas (veja a tabela abaixo)
+├── hooks/                              # Hooks reutilizáveis (veja a tabela abaixo)
 ├── lib/
 │   ├── api/
 │   │   ├── client.ts                   # apiFetch, internalFetch e ApiError
@@ -34,18 +43,55 @@ frontend/
 │   ├── errors.ts                       # errorMessage e isNotFoundError
 │   ├── fonts.ts                        # Fontes do Google (display e reading)
 │   ├── format.ts                       # Datas, toTimestamp (ordenação) e humanize
-│   ├── imageUpload.ts                  # Seletor, validação e upload de imagens
+│   ├── imageUpload.ts                  # Seletor e validação de imagens; parseImageSrc
+│   ├── images.ts                       # Nome do arquivo e filtro das imagens enviadas (galeria)
 │   ├── labels/                         # Rótulos e cores: ombudsman.ts (tipo e status) e user.ts (papel)
 │   ├── nav.ts                          # Links do Header (navLinksFor) e isActive
+│   ├── ombudsman.ts                    # Permissões na solicitação e autor de cada mensagem
+│   ├── posts.ts                        # isPublished, postHref, autor, linhas de publicação e filtro do painel
+│   ├── sanitize.ts                     # sanitizePostHtml (DOMPurify; só deixa iframes do YouTube)
 │   ├── server/backend.ts               # fetch ao backend (somente servidor)
-│   ├── slug.ts
-│   └── ui.ts                           # Classes do Tailwind compartilhadas (botões, campos, chips)
+│   ├── slug.ts                         # slugify e regras do campo de slug
+│   ├── ui.ts                           # Classes do Tailwind compartilhadas (botões, campos, chips, cores)
+│   ├── urls.ts                         # Links e vídeos do YouTube digitados no editor
+│   └── users.ts                        # isStudent, displayName e filtro/ordem da lista de usuários
 ├── types/                              # Tipos que espelham os schemas do backend
 ├── proxy.ts                            # Guarda das rotas protegidas
 └── public/
 ```
 
 O `app/layout.tsx` monta o cabeçalho para todas as rotas (via `components/layout/SiteShell.tsx`); cada `page.tsx` só define o `metadata` e renderiza o componente de tela (`*Page.tsx`) ao lado dele.
+
+## Como uma tela é organizada
+
+- **`*Page.tsx`**: busca os dados (`useAsyncData`, `useCurrentUser` ou um hook próprio), guarda o estado da tela e faz as ações (criar, salvar, apagar). Quase não tem marcação: monta as peças.
+- **`_components/`** (ao lado da rota): as peças de interface usadas só por aquela tela. Pastas que começam com `_` não viram rota no App Router.
+- **`lib/`**: regras sem interface que dá para testar sozinhas, como filtros, permissões, textos derivados e validações (ex.: `filterPosts`, `getQuestionPermissions`, `isValidSlug`).
+- **Hook de uma tela só**: fica ao lado dela (`app/blog/useInfinitePosts.ts`, `components/admin/post-form/usePostForm.ts`). Hooks usados em mais de um lugar ficam em `hooks/`.
+
+As páginas de detalhe (post, solicitação e editor de post) seguem o mesmo esqueleto: `PageShell` > `PageHero` (faixa verde com `BackLink`) > `DetailLayout` (conteúdo + barra lateral). Enquanto carregam, mostram `DetailSkeleton`; se falharem, `DetailError`.
+
+### Peças genéricas
+
+| Onde | Peça | Para que serve |
+|---|---|---|
+| `components/layout/` | `PageShell` | Fundo e fonte da página, ocupando a altura abaixo do Header |
+| | `PageHero` | Faixa verde do topo das páginas de detalhe |
+| | `DetailLayout` | Conteúdo + barra lateral fixa (em telas grandes) |
+| `components/ui/` | `ErrorState`, `EmptyState` | Erro de carregamento (com "Tentar novamente") e lista vazia |
+| | `ListSkeleton`, `DetailSkeleton`, `DetailError` | Carregamento de listas e páginas de detalhe; erro de página de detalhe |
+| | `Alert` | Aviso em caixa: erro de uma ação, sucesso ou informação |
+| | `Badge`, `TagList` | Selos de status/tipo/papel e tags de um post |
+| | `ChipGroup`, `SearchInput` | Filtros de escolha única e busca com lupa |
+| | `Modal`, `ConfirmDialog`, `InlineConfirm` | Modal, confirmação em modal e confirmação no próprio lugar |
+| | `BackLink`, `MetaList`, `MetaItem` | "Voltar para..." e as informações da barra lateral |
+| `hooks/` | `useAsyncData` | Carrega dados com `loading`, `error`, `retry` e `reload` |
+| | `useCurrentUser` | Quem está logado (atualiza a cada troca de página) |
+| | `useLoginForm` | Estado e envio dos formulários de login |
+| | `useImageUpload` | Envio de imagem com validação, "enviando" e erro |
+| | `useCopyToClipboard` | Copiar texto e mostrar "Copiado" por alguns segundos |
+| | `useDebouncedSearch` | Busca enquanto digita (aplica depois de uma pausa) |
+| | `useEscapeKey`, `useLockBodyScroll`, `useRestoreFocus` | Comportamento de modal e do menu do celular |
 
 ## Fluxo de dados
 
@@ -76,15 +122,17 @@ lib/api/endpoints/*  ──>  apiFetch (client.ts)
 
 ## Convenções
 
-- Rotas ficam em `app/`; componentes usados só por uma rota ficam ao lado dela; compartilhados ficam em `components/`.
+- Rotas ficam em `app/`; componentes usados só por uma rota ficam em `_components/` ao lado dela; compartilhados ficam em `components/`.
+- Um componente por arquivo. A tela (`*Page.tsx`) cuida de dados e ações; as peças recebem tudo por props.
 - Chamadas ao backend passam por `lib/api/endpoints/`; telas não usam `fetch` direto.
-- Código reaproveitado fica em `lib/`: mensagens de erro (`errors.ts`), datas (`format.ts`), fontes (`fonts.ts`), classes do Tailwind (`ui.ts`) e rótulos (`labels/`). Telas e componentes importam de lá em vez de redefinir.
+- Código reaproveitado fica em `lib/`: mensagens de erro (`errors.ts`), datas (`format.ts`), fontes (`fonts.ts`), classes do Tailwind (`ui.ts`), rótulos (`labels/`) e as regras de cada assunto (`posts.ts`, `users.ts`, `ombudsman.ts`, `images.ts`). Telas e componentes importam de lá em vez de redefinir.
 - `lib/` não tem JSX: o que renderiza fica em `components/` ou ao lado da rota.
-- Estados de erro, vazio e carregamento, badges, chips e modais usam `components/ui/`; não recrie esses blocos nas telas. Esses componentes não têm `"use client"`: são importados só por telas de cliente (assim as props de função não precisam do sufixo `Action`).
+- Estados de erro, vazio e carregamento, avisos, badges, chips, buscas, confirmações e modais usam `components/ui/`; não recrie esses blocos nas telas.
+- Só os componentes de tela abertos por um `page.tsx` (e os que precisam ser de cliente por conta própria, como o `Header`) têm `"use client"`. As peças importadas por eles não têm: assim as props de função não precisam do sufixo `Action`.
 - Telas carregam dados com `useAsyncData(fetcher)`: o `fetcher` precisa ser estável (função do módulo ou `useCallback`), senão a busca entra em loop. Use `retry` no "Tentar novamente" e `await reload()` depois de criar, editar ou apagar.
 - Quem está logado vem de `useCurrentUser()`; telas e componentes não chamam `getCurrentUser` direto.
 - Tipos em `types/` devem acompanhar os schemas do backend.
 - `lib/server/` só pode ser importado por código executado no servidor.
 - Segredos nunca em variáveis `NEXT_PUBLIC_*`.
-- Conteúdo HTML de posts só é renderizado depois de sanitizado.
+- Conteúdo HTML de posts só é renderizado depois de sanitizado (`lib/sanitize.ts`).
 - Atualize esta árvore quando criar ou remover módulos.
