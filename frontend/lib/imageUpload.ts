@@ -1,5 +1,3 @@
-import { uploadImage } from "@/lib/api/endpoints/image";
-
 // Mesmas regras do backend (backend/routes/image_route.py): validar aqui só
 // evita mandar um arquivo que seria recusado; o backend valida de novo.
 export const ACCEPTED_IMAGE_TYPES = "image/jpeg,image/png,image/webp,image/gif";
@@ -27,13 +25,6 @@ export function validateImageFile(file: File): void {
 
   if (file.size > MAX_IMAGE_BYTES)
     throw new Error("A imagem precisa ter no máximo 4 MB.");
-}
-
-// valida, envia e devolve o path da imagem (para usar como src ou capa)
-export async function uploadImageFile(file: File): Promise<string> {
-  validateImageFile(file);
-  const image = await uploadImage(file);
-  return image.path;
 }
 
 // URL http(s) completa ou path de imagem enviada; null se for inválido

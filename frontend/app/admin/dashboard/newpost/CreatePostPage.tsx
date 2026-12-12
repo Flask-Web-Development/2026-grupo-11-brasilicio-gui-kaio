@@ -3,10 +3,11 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-import PostForm, {
+import PostForm from "@/components/admin/post-form/PostForm";
+import {
   toPayload,
   type PostFormValues,
-} from "@/components/admin/PostForm";
+} from "@/components/admin/post-form/values";
 
 import { useAsyncData } from "@/hooks/useAsyncData";
 
