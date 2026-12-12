@@ -1,5 +1,3 @@
-"use client";
-
 import Link from "next/link";
 
 import DetailLayout from "@/components/layout/DetailLayout";
