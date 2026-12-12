@@ -1,32 +1,34 @@
 "use client";
 
 import { useState } from "react";
-import { BiSearch } from "react-icons/bi";
 
 import AdminShell from "@/components/admin/AdminShell";
-import ErrorState from "@/components/ui/ErrorState";
+import Alert from "@/components/ui/Alert";
 import EmptyState from "@/components/ui/EmptyState";
+import ErrorState from "@/components/ui/ErrorState";
 import ListSkeleton from "@/components/ui/ListSkeleton";
-import Badge from "@/components/ui/Badge";
-import ChipGroup from "@/components/ui/ChipGroup";
 
 import { useAsyncData } from "@/hooks/useAsyncData";
 
 import { getUsers, updateUserRole } from "@/lib/api/endpoints/users";
 import { errorMessage } from "@/lib/errors";
+import { roleLabel } from "@/lib/labels/user";
 import { ui } from "@/lib/ui";
-import { roleLabel, roleTone } from "@/lib/labels/user";
+import {
+  displayName,
+  filterUsers,
+  isStudent,
+  type RoleFilter,
+} from "@/lib/users";
 
-import { UserRole, type User } from "@/types/user";
+import type { User, UserRole } from "@/types/user";
+
+import UserFilters from "./_components/UserFilters";
+import UserItem from "./_components/UserItem";
 
 const PAGE_SIZE = 30;
 
-type RoleFilter = "all" | "students" | "admins";
-
-const isStudent = (u: User) => u.role === UserRole.STUDENT;
-
-const displayName = (u: User) => u.name ?? `matrícula ${u.user_id}`;
-
+// contas cadastradas: busca, filtro e troca de papel (aluno/administrador)
 export default function UsersPage() {
   const {
     data,
@@ -44,10 +46,33 @@ export default function UsersPage() {
   const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");
   const [limit, setLimit] = useState(PAGE_SIZE);
 
+  // troca de papel esperando confirmação
   const [pending, setPending] = useState<{ user: User; role: UserRole } | null>(
     null,
   );
   const [busyId, setBusyId] = useState<string | null>(null);
+
+  // nova busca ou filtro volta a mostrar só a primeira "página"
+  function changeQuery(value: string) {
+    setQuery(value);
+    setLimit(PAGE_SIZE);
+  }
+
+  function changeRoleFilter(value: RoleFilter) {
+    setRoleFilter(value);
+    setLimit(PAGE_SIZE);
+  }
+
+  function clearFilters() {
+    setQuery("");
+    setRoleFilter("all");
+  }
+
+  function askRole(user: User, role: UserRole) {
+    setNotice("");
+    setActionError("");
+    setPending({ user, role });
+  }
 
   async function confirmRole() {
     if (!pending) return;
@@ -70,34 +95,9 @@ export default function UsersPage() {
     }
   }
 
-  const normalized = query.trim().toLowerCase();
-
-  const filtered = users
-    .filter(
-      (u) =>
-        (roleFilter === "all" ||
-          (roleFilter === "students" ? isStudent(u) : !isStudent(u))) &&
-        (!normalized ||
-          (u.name ?? "").toLowerCase().includes(normalized) ||
-          String(u.user_id).toLowerCase().includes(normalized) ||
-          (u.email ?? "").toLowerCase().includes(normalized) ||
-          (u.course ?? "").toLowerCase().includes(normalized)),
-    )
-    // administradores primeiro, depois ordem alfabética
-    .sort(
-      (a, b) =>
-        Number(!isStudent(b)) - Number(!isStudent(a)) ||
-        (a.name ?? "zzz").localeCompare(b.name ?? "zzz", "pt-BR"),
-    );
-
+  const filtered = filterUsers(users, query, roleFilter);
   const shown = filtered.slice(0, limit);
-
   const adminsCount = users.filter((u) => !isStudent(u)).length;
-  const filters: { value: RoleFilter; label: string; count: number }[] = [
-    { value: "all", label: "Todos", count: users.length },
-    { value: "students", label: "Alunos", count: users.length - adminsCount },
-    { value: "admins", label: "Administradores", count: adminsCount },
-  ];
 
   return (
     <AdminShell
@@ -106,62 +106,28 @@ export default function UsersPage() {
       description="Contas cadastradas e seus papéis. Administradores acessam este painel."
     >
       {users.length > 0 && (
-        <div className="flex flex-col gap-3">
-          <div className="relative">
-            <BiSearch
-              size={20}
-              aria-hidden="true"
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-            />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setLimit(PAGE_SIZE);
-              }}
-              placeholder="Buscar por nome, matrícula, e-mail ou curso"
-              aria-label="Buscar usuários"
-              className={`${ui.input} pl-10`}
-            />
-          </div>
-
-          <ChipGroup
-            options={filters.map((f) => ({
-              value: f.value,
-              label: `${f.label} (${f.count})`,
-            }))}
-            value={roleFilter}
-            onChange={(v) => {
-              setRoleFilter(v);
-              setLimit(PAGE_SIZE);
-            }}
-            label="Filtrar por papel"
-          >
-            <span className="ml-auto text-sm text-slate-500" aria-live="polite">
-              {filtered.length} de {users.length}
-            </span>
-          </ChipGroup>
-        </div>
+        <UserFilters
+          query={query}
+          onQueryChange={changeQuery}
+          role={roleFilter}
+          onRoleChange={changeRoleFilter}
+          counts={{
+            all: users.length,
+            students: users.length - adminsCount,
+            admins: adminsCount,
+          }}
+          shown={filtered.length}
+          total={users.length}
+        />
       )}
 
       {notice && (
-        <p
-          role="status"
-          className="mt-4 rounded-2xl border border-green-200 bg-green-50 p-4 text-sm text-green-800"
-        >
+        <Alert tone="success" className="mt-4">
           {notice}
-        </p>
+        </Alert>
       )}
 
-      {actionError && (
-        <p
-          role="alert"
-          className="mt-4 rounded-2xl border border-red-200 bg-white p-4 text-sm text-red-700"
-        >
-          {actionError}
-        </p>
-      )}
+      {actionError && <Alert className="mt-4">{actionError}</Alert>}
 
       <div className="mt-4">
         {loadError && (
@@ -190,13 +156,7 @@ export default function UsersPage() {
         {users.length > 0 && filtered.length === 0 && (
           <EmptyState
             description="Nenhum usuário encontrado com esses filtros."
-            action={{
-              label: "Limpar filtros",
-              onClick: () => {
-                setQuery("");
-                setRoleFilter("all");
-              },
-            }}
+            action={{ label: "Limpar filtros", onClick: clearFilters }}
           />
         )}
 
@@ -204,109 +164,21 @@ export default function UsersPage() {
           <ul
             className={`${ui.panel} divide-y divide-slate-200 overflow-hidden`}
           >
-            {shown.map((u) => {
-              const details = [u.course, u.campus].filter(Boolean).join(", ");
-              const busy = busyId === String(u.user_id);
-              const isPending = pending?.user.user_id === u.user_id;
-
-              return (
-                <li
-                  key={u.user_id}
-                  className="flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between lg:gap-6"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-lg font-bold leading-snug text-green-950">
-                      {u.name ?? "(sem nome)"}
-                    </p>
-                    {u.email && (
-                      <p className="truncate text-sm text-slate-600">
-                        {u.email}
-                      </p>
-                    )}
-                    <p className="mt-1 text-sm text-slate-500">
-                      Matrícula {u.user_id}
-                    </p>
-                    {details && (
-                      <p className="truncate text-sm text-slate-500">
-                        {details}
-                      </p>
-                    )}
-                  </div>
-
-                  {isPending && pending ? (
-                    <div className="flex flex-col gap-3 lg:max-w-sm">
-                      <div>
-                        <p className="font-semibold text-green-950">
-                          {pending.role === UserRole.ADMIN
-                            ? `Tornar ${displayName(u)} administrador?`
-                            : `Tornar ${displayName(u)} aluno?`}
-                        </p>
-                        <p className="text-sm text-slate-600">
-                          {pending.role === UserRole.ADMIN
-                            ? "A pessoa passa a acessar este painel."
-                            : "A pessoa perde o acesso a este painel."}{" "}
-                          Vale a partir do próximo login.
-                        </p>
-                      </div>
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => setPending(null)}
-                          className={ui.secondaryBtn}
-                        >
-                          Cancelar
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={confirmRole}
-                          className={
-                            pending.role === UserRole.ADMIN
-                              ? ui.primaryBtn
-                              : ui.dangerSolidBtn
-                          }
-                        >
-                          {busy ? "Salvando..." : "Confirmar"}
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex shrink-0 flex-wrap items-center gap-3">
-                      <Badge tone={roleTone(u.role)}>{roleLabel(u.role)}</Badge>
-
-                      {isStudent(u) && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setNotice("");
-                            setActionError("");
-                            setPending({ user: u, role: UserRole.ADMIN });
-                          }}
-                          className={ui.secondaryBtn}
-                        >
-                          Tornar administrador
-                        </button>
-                      )}
-
-                      {u.role === UserRole.ADMIN && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setNotice("");
-                            setActionError("");
-                            setPending({ user: u, role: UserRole.STUDENT });
-                          }}
-                          className={ui.dangerBtn}
-                        >
-                          Tornar aluno
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </li>
-              );
-            })}
+            {shown.map((u) => (
+              <UserItem
+                key={u.user_id}
+                user={u}
+                pendingRole={
+                  pending && pending.user.user_id === u.user_id
+                    ? pending.role
+                    : null
+                }
+                busy={busyId === String(u.user_id)}
+                onAskRole={(role) => askRole(u, role)}
+                onCancel={() => setPending(null)}
+                onConfirm={confirmRole}
+              />
+            ))}
           </ul>
         )}
 
