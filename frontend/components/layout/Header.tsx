@@ -1,34 +1,35 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
 import { useState } from "react";
-import { FaUserCircle } from "react-icons/fa";
 import { SlMenu } from "react-icons/sl";
 import { MdClose } from "react-icons/md";
+
+import AccountActions from "@/components/layout/header/AccountActions";
+import Brand from "@/components/layout/header/Brand";
+import MobileMenu from "@/components/layout/header/MobileMenu";
+import NavLinks from "@/components/layout/header/NavLinks";
 
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 
 import { logout } from "@/lib/api/endpoints/auth";
 import { display } from "@/lib/fonts";
+import { navLinksFor } from "@/lib/nav";
 import { ui } from "@/lib/ui";
 
-function isActive(pathname: string, href: string) {
-  if (href === "#") return false;
-  if (href === "/") return pathname === "/";
-  return pathname.startsWith(href);
-}
+const MOBILE_MENU_ID = "menu-mobile";
 
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const closeMenu = () => setMenuOpen(false);
 
   // userLoaded: só mostra "Entrar" depois da primeira resposta
   const { user, loaded: userLoaded, setUser } = useCurrentUser();
 
   // Esc fecha o menu do celular
-  useEscapeKey(() => setMenuOpen(false), menuOpen);
+  useEscapeKey(closeMenu, menuOpen);
 
   const pathname = usePathname();
   // o Header não é recriado na navegação: fecha o menu quando a rota muda
@@ -39,8 +40,7 @@ export default function Header() {
   }
 
   const router = useRouter();
-
-  const displayName = user?.name ?? user?.username ?? "Conta";
+  const links = navLinksFor(user?.isAdmin === true);
 
   const exitAccount = async () => {
     try {
@@ -54,104 +54,28 @@ export default function Header() {
     }
   };
 
-  const NAV_LINKS = user?.isAdmin
-    ? [
-        { label: "Início", href: "/" },
-        { label: "Posts", href: "/blog" },
-        { label: "Ouvidoria", href: "/ouvidoria" },
-        { label: "Painel", href: "/admin/dashboard" },
-      ]
-    : [
-        { label: "Início", href: "/" },
-        { label: "Posts", href: "/blog" },
-        { label: "Ouvidoria", href: "/ouvidoria" },
-      ];
-
   return (
     <header
-      className={`${display.className} relative h-full border-b border-slate-300 bg-white z-100`}
+      className={`${display.className} relative z-100 h-full border-b border-slate-300 bg-white`}
     >
       <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-        <div className="flex items-center gap-3">
-          <a
-            href="https://portal.ifrn.edu.br"
-            aria-label="Portal do IFRN"
-            className={`shrink-0 rounded-lg ${ui.focus}`}
-          >
-            <img
-              src="https://ead.ifrn.edu.br/portal/wp-content/uploads/2023/02/ifrn-logo.png"
-              alt="Logo do Instituto Federal do Rio Grande do Norte"
-              className="size-10 sm:size-11"
-            />
-          </a>
-
-          <span className="h-8 w-px bg-slate-300" aria-hidden />
-
-          <Link
-            href="/"
-            className={`flex flex-col gap-1 rounded-md leading-none ${ui.focus}`}
-          >
-            <span className="text-xl font-extrabold tracking-tight text-green-950 sm:text-2xl">
-              Portal de Apoio Estudantil IFPAR
-            </span>
-            <span className="text-xs text-slate-500">
-              IFRN campus Parnamirim
-            </span>
-          </Link>
-        </div>
+        <Brand />
 
         <div className="flex h-full items-center gap-1">
-          {/* Desktop: links + Entrar */}
-          <nav
-            aria-label="Principal"
-            className="hidden h-full items-center lg:flex"
-          >
-            {NAV_LINKS.map((link) => {
-              const active = isActive(pathname, link.href);
-              return (
-                <Link
-                  key={link.label}
-                  href={link.href}
-                  aria-current={active ? "page" : undefined}
-                  className={`relative flex h-full items-center px-3 text-sm font-semibold transition-colors ${ui.focus} ${
-                    active
-                      ? "text-green-900 after:absolute after:inset-x-3 after:bottom-0 after:h-0.75 after:rounded-t-full after:bg-green-700"
-                      : "text-slate-600 hover:text-green-900"
-                  }`}
-                >
-                  {link.label}
-                </Link>
-              );
-            })}
-          </nav>
+          {/* desktop: links + conta */}
+          <NavLinks links={links} pathname={pathname} variant="desktop" />
+          <AccountActions
+            user={user}
+            loaded={userLoaded}
+            onLogout={exitAccount}
+            variant="desktop"
+          />
 
-          {user ? (
-            <div className="hidden ml-3 items-center gap-3 lg:flex">
-              <span className="text-sm text-slate-600 bg-slate-100 px-2 py-2 rounded-full">
-                {displayName}
-              </span>
-              <button
-                type="button"
-                onClick={exitAccount}
-                className={`rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 ${ui.focus}`}
-              >
-                Sair
-              </button>
-            </div>
-          ) : userLoaded ? (
-            <Link
-              href="/auth"
-              className={`ml-3 hidden items-center gap-2 rounded-full bg-green-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-green-800 lg:inline-flex ${ui.focus}`}
-            >
-              <FaUserCircle className="size-5" aria-hidden />
-              Entrar
-            </Link>
-          ) : null}
-
-          {/* Celular: só o botão de menu */}
+          {/* celular: só o botão de menu */}
           <button
+            type="button"
             aria-expanded={menuOpen}
-            aria-controls="menu-mobile"
+            aria-controls={MOBILE_MENU_ID}
             aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}
             onClick={() => setMenuOpen((v) => !v)}
             className={`inline-flex rounded-lg border border-slate-300 p-2 text-slate-700 transition-colors hover:bg-slate-100 lg:hidden ${ui.focus} ${
@@ -163,56 +87,16 @@ export default function Header() {
         </div>
       </div>
 
-      {/* Menu mobile: links + Entrar */}
       {menuOpen && (
-        <div className="absolute inset-x-0 top-full border-b border-slate-300 bg-white px-4 pb-4 pt-2 lg:hidden">
-          <nav aria-label="Principal" className="flex flex-col">
-            {NAV_LINKS.map((link) => {
-              const active = isActive(pathname, link.href);
-              return (
-                <Link
-                  key={link.label}
-                  href={link.href}
-                  onClick={() => setMenuOpen(false)}
-                  aria-current={active ? "page" : undefined}
-                  className={`rounded-lg px-3 py-3 text-base font-semibold ${ui.focus} ${
-                    active
-                      ? "bg-green-50 text-green-900"
-                      : "text-slate-600 hover:bg-slate-100 hover:text-green-900"
-                  }`}
-                >
-                  {link.label}
-                </Link>
-              );
-            })}
-          </nav>
-
-          <div className="mt-3 border-t border-slate-200 pt-3">
-            {user ? (
-              <div className="flex flex-col gap-2">
-                <span className="px-3 text-sm text-slate-600">
-                  {displayName}
-                </span>
-                <button
-                  type="button"
-                  onClick={exitAccount}
-                  className={`rounded-full border border-slate-300 py-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 ${ui.focus}`}
-                >
-                  Sair
-                </button>
-              </div>
-            ) : userLoaded ? (
-              <Link
-                href="/auth"
-                onClick={() => setMenuOpen(false)}
-                className={`flex items-center justify-center gap-2 rounded-full bg-green-700 py-3 text-sm font-semibold text-white transition-colors hover:bg-green-800 ${ui.focus}`}
-              >
-                <FaUserCircle className="size-5" aria-hidden />
-                Entrar
-              </Link>
-            ) : null}
-          </div>
-        </div>
+        <MobileMenu
+          id={MOBILE_MENU_ID}
+          links={links}
+          pathname={pathname}
+          user={user}
+          userLoaded={userLoaded}
+          onLogout={exitAccount}
+          onClose={closeMenu}
+        />
       )}
     </header>
   );
