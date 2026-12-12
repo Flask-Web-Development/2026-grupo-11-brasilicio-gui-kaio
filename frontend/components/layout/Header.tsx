@@ -24,11 +24,19 @@ function isActive(pathname: string, href: string) {
 
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const pathname = usePathname();
-  const router = useRouter();
   const [user, setUser] = useState<CurrentUser | null>(null);
   // só mostra "Entrar" depois da 1ª resposta de getCurrentUser (evita o piscar)
   const [userLoaded, setUserLoaded] = useState(false);
+
+  const pathname = usePathname();
+  // o Header não é recriado na navegação: fecha o menu quando a rota muda
+  const [lastPathname, setLastPathname] = useState(pathname);
+  if (pathname !== lastPathname) {
+    setLastPathname(pathname);
+    setMenuOpen(false);
+  }
+
+  const router = useRouter();
 
   // consulta quem está logado a cada troca de página (ex.: logo após o login)
   useEffect(() => {
