@@ -11,14 +11,17 @@ function stringValue(value: unknown) {
   return typeof value === "string" && value.trim() ? value.trim() : undefined;
 }
 
-function errorResponse(message: string, status = 400) {
-  return NextResponse.json({ error: message }, { status });
+// Em vez de mostrar um JSON cru, volta para a tela de login com um aviso.
+// O motivo técnico fica só no log do servidor.
+function errorResponse(request: Request, message: string, status = 400) {
+  console.error("[SUAP OAuth] login failed", { message, status });
+  return NextResponse.redirect(new URL("/auth?erro=suap", request.url));
 }
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
   if (url.searchParams.has("error")) {
-    return errorResponse("SUAP authorization was not completed");
+    return errorResponse(request, "SUAP authorization was not completed");
   }
 
   const code = url.searchParams.get("code");
@@ -28,9 +31,9 @@ export async function GET(request: Request) {
   cookieStore.delete(STATE_COOKIE);
 
   if (!returnedState || !storedState || returnedState !== storedState) {
-    return errorResponse("Invalid OAuth state");
+    return errorResponse(request, "Invalid OAuth state");
   }
-  if (!code) return errorResponse("Authorization code is missing");
+  if (!code) return errorResponse(request, "Authorization code is missing");
 
   let stage = "token";
   try {
@@ -43,7 +46,7 @@ export async function GET(request: Request) {
       stringValue(identity.username) ??
       stringValue(identity.email);
     if (!subject)
-      return errorResponse("SUAP returned an invalid identity", 502);
+      return errorResponse(request, "SUAP returned an invalid identity", 502);
 
     const syncSecret = process.env.SUAP_SYNC_SECRET;
     const username =
@@ -58,7 +61,11 @@ export async function GET(request: Request) {
     const course = stringValue(identity.curso) ?? stringValue(identity.course);
     const campus = stringValue(identity.campus);
     if (!syncSecret) {
-      return errorResponse("User synchronization is not configured", 500);
+      return errorResponse(
+        request,
+        "User synchronization is not configured",
+        500,
+      );
     }
 
     stage = "backend-sync";
@@ -75,7 +82,7 @@ export async function GET(request: Request) {
       console.error("[SUAP OAuth] backend synchronization rejected request", {
         status: userResponse.status,
       });
-      return errorResponse("Unable to synchronize SUAP user", 502);
+      return errorResponse(request, "Unable to synchronize SUAP user", 502);
     }
 
     stage = "backend-login";
@@ -95,7 +102,7 @@ export async function GET(request: Request) {
       console.error("[SUAP OAuth] backend token exchange failed", {
         status: loginResponse.status,
       });
-      return errorResponse("Unable to authenticate SUAP user", 502);
+      return errorResponse(request, "Unable to authenticate SUAP user", 502);
     }
 
     const user = (await userResponse.json()) as {
@@ -123,6 +130,10 @@ export async function GET(request: Request) {
       stage,
       message: error instanceof Error ? error.message : "Unknown error",
     });
-    return errorResponse("Unable to complete SUAP authentication", 502);
+    return errorResponse(
+      request,
+      "Unable to complete SUAP authentication",
+      502,
+    );
   }
 }

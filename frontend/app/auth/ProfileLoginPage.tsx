@@ -1,8 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 
 import { FaEye } from "react-icons/fa";
 import { FaEyeSlash } from "react-icons/fa";
@@ -19,6 +18,17 @@ export default function ProfileLoginPage() {
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
+  // o callback do SUAP volta para /auth?erro=suap quando o login falha
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("erro") === "suap") {
+      setErro(
+        "Não foi possível entrar pelo SUAP agora. Tente novamente em alguns instantes.",
+      );
+      window.history.replaceState(null, "", "/auth");
+    }
+  }, []);
+
   const handleLogin = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErro(null);
@@ -28,7 +38,7 @@ export default function ProfileLoginPage() {
       await loginTraditional({ username, password });
       router.push("/");
     } catch {
-      setErro("Não foi possível entrar. Verifique seu e-mail e senha.");
+      setErro("Não foi possível entrar. Verifique sua matrícula e senha.");
     } finally {
       setCarregando(false);
     }

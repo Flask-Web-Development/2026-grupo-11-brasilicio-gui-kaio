@@ -60,7 +60,7 @@ export default function AdminLogin() {
                 router.push("/");
               } catch {
                 setErro(
-                  "Não foi possível entrar. Verifique seu e-mail e senha.",
+                  "Não foi possível entrar. Verifique seu nome de usuário e senha.",
                 );
               } finally {
                 setCarregando(false);

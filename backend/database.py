@@ -24,7 +24,9 @@ elif database_url.startswith("postgresql://"):
 class Base(DeclarativeBase):
     pass
 
-engine = create_engine(database_url)
+# pool_pre_ping: antes de usar uma conexão guardada no pool, testa se ela ainda está viva e, se o PostgreSQL já a fechou, abre outra.
+# pool_recycle: descarta conexões com mais de 5 minutos.
+engine = create_engine(database_url, pool_pre_ping=True, pool_recycle=300)
 SessionLocal = sessionmaker(bind=engine, autoflush=False)
 
 
