@@ -21,9 +21,11 @@ frontend/
 │   ├── CookieConsent.tsx               # Aviso de cookies; carrega o GTM só após "Aceitar"
 │   ├── Tippytappy.tsx                  # Editor de texto (TipTap)
 │   ├── admin/                          # AdminShell (layout do painel) e PostForm
+│   ├── auth/                           # Peças das telas de login: AuthLayout, AuthField, PasswordField, AuthButton e AuthError
 │   ├── layout/                         # SiteShell (estrutura das páginas) e Header
+│   │   └── header/                     # Partes do Header: Brand, NavLinks, AccountActions e MobileMenu
 │   └── ui/                             # Peças genéricas: Badge, ChipGroup, ConfirmDialog, Modal, EmptyState, ErrorState e skeletons
-├── hooks/                              # useAsyncData, useCurrentUser e hooks de modal (Esc, rolagem, foco)
+├── hooks/                              # useAsyncData, useCurrentUser, useLoginForm e hooks de modal (Esc, rolagem, foco)
 ├── lib/
 │   ├── api/
 │   │   ├── client.ts                   # apiFetch, internalFetch e ApiError
@@ -34,6 +36,7 @@ frontend/
 │   ├── format.ts                       # Datas, toTimestamp (ordenação) e humanize
 │   ├── imageUpload.ts                  # Seletor, validação e upload de imagens
 │   ├── labels/                         # Rótulos e cores: ombudsman.ts (tipo e status) e user.ts (papel)
+│   ├── nav.ts                          # Links do Header (navLinksFor) e isActive
 │   ├── server/backend.ts               # fetch ao backend (somente servidor)
 │   ├── slug.ts
 │   └── ui.ts                           # Classes do Tailwind compartilhadas (botões, campos, chips)
@@ -65,6 +68,8 @@ lib/api/endpoints/*  ──>  apiFetch (client.ts)
 - `lib/auth/session.ts` cria, lê e apaga o cookie `ifpar_session` (HttpOnly, AES-256-GCM, 8 horas) com o JWT do backend, o papel e o nome.
 - `lib/auth/suap.ts` guarda as URLs e o escopo do OAuth do SUAP.
 - `app/auth/suap` inicia o OAuth (state em cookie) e `app/auth/callback` conclui: troca o código, lê o perfil, chama `POST /users/suap` e `POST /login/oauth` no backend e cria a sessão.
+- Se o login pelo SUAP falha, o callback redireciona para `/auth?erro=suap`; o `app/auth/page.tsx` lê esse parâmetro no servidor e passa `suapError` para a tela, que mostra o aviso e limpa a URL.
+- As duas telas de login (`/auth` e `/admin`) usam os componentes de `components/auth/` e o hook `useLoginForm` (estado, envio e redirecionamento para `/`).
 - `app/api/auth/traditional` e `app/api/auth/admin-master` criam a sessão pelos outros dois logins.
 - `app/api/auth/current-user` (GET) informa à interface quem está logado, sem expor o token; `app/api/auth/logout` (POST) apaga a sessão.
 - `proxy.ts` redireciona para `/auth` quem não tem sessão nas rotas protegidas e quem não é admin em `/admin/dashboard/**`. A autorização real é sempre do backend.
