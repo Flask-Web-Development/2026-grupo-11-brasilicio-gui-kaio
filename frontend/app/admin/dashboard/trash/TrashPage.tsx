@@ -6,14 +6,12 @@ import AdminShell, { ui } from "@/components/admin/AdminShell";
 
 import { getPostTrash, restorePost } from "@/lib/api/endpoints/posts";
 import { errorMessage } from "@/lib/errors";
+import { formatShortDate } from "@/lib/format";
 
 import type { Post } from "@/types/post";
 
 const TRASH_DAYS = 60;
 const DAY_MS = 86_400_000;
-
-const fmtDate = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString("pt-BR") : "data desconhecida";
 
 const daysLabel = (left: number) =>
   left === 0
@@ -130,7 +128,7 @@ export default function TrashPage() {
                     /{p.slug}
                   </p>
                   <p className="mt-2 text-sm text-slate-500">
-                    Excluído em {fmtDate(p.deleted_at)}
+                    Excluído em {formatShortDate(p.deleted_at)}
                     {p.deleted_by_name ? ` por ${p.deleted_by_name}` : ""}
                   </p>
                   {left !== null && (

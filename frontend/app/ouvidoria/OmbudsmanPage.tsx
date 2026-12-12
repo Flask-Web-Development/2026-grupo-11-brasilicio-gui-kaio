@@ -13,6 +13,7 @@ import {
 
 import { createQuestion, getQuestions } from "@/lib/api/endpoints/ombudsman";
 import { errorMessage } from "@/lib/errors";
+import { formatShortDate, toTimestamp } from "@/lib/format";
 
 import {
   OmbudsmanQuestionType,
@@ -20,17 +21,6 @@ import {
 } from "@/types/ombudsman";
 
 const display = Bricolage_Grotesque({ subsets: ["latin"] });
-
-const fmtDate = (iso: string | null) =>
-  iso
-    ? new Date(iso).toLocaleDateString("pt-BR", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      })
-    : "-";
-
-const time = (iso: string | null | undefined) => (iso ? Date.parse(iso) : 0);
 
 const field = `w-full rounded-xl border border-slate-300 bg-white p-4 text-slate-700 placeholder:text-slate-400 ${ui.focus}`;
 
@@ -99,7 +89,7 @@ export default function OmbudsmanPage() {
   }
 
   const sorted = [...questions].sort(
-    (a, b) => time(b.created_at) - time(a.created_at),
+    (a, b) => toTimestamp(b.created_at) - toTimestamp(a.created_at),
   );
 
   return (
@@ -287,7 +277,7 @@ export default function OmbudsmanPage() {
                         </p>
                       </div>
                       <p className="shrink-0 text-sm text-slate-500">
-                        Enviada em {fmtDate(q.created_at)}
+                        Enviada em {formatShortDate(q.created_at)}
                       </p>
                     </Link>
                   </li>

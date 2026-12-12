@@ -17,22 +17,21 @@ import {
   getPosts,
 } from "@/lib/api/endpoints/posts";
 import { errorMessage } from "@/lib/errors";
+import { formatShortDate } from "@/lib/format";
 
 import { PostStatus } from "@/types/post";
 import type { Post, PostDashboard } from "@/types/post";
-
-const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("pt-BR");
 
 const isPublished = (p: Post) => p.status === PostStatus.PUBLICADO;
 
 const publicationLine = (p: Post) =>
   p.published_at
-    ? `Publicado${p.published_by_name ? ` por ${p.published_by_name}` : ""} em ${fmtDate(p.published_at)}`
+    ? `Publicado${p.published_by_name ? ` por ${p.published_by_name}` : ""} em ${formatShortDate(p.published_at)}`
     : "Ainda não publicado";
 
 const editLine = (p: Post) =>
   p.updated_at && p.updated_by_name
-    ? `Editado por ${p.updated_by_name} em ${fmtDate(p.updated_at)}`
+    ? `Editado por ${p.updated_by_name} em ${formatShortDate(p.updated_at)}`
     : null;
 
 export default function DashboardPage() {

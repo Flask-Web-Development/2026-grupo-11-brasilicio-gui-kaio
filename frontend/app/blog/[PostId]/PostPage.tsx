@@ -9,6 +9,7 @@ import DOMPurify from "dompurify";
 
 import { getPublicPost } from "@/lib/api/endpoints/posts";
 import { errorMessage, isNotFoundError } from "@/lib/errors";
+import { formatLongDate } from "@/lib/format";
 
 import type { PublicPost } from "@/types/post";
 
@@ -20,15 +21,6 @@ const shell = `${display.className} min-h-[calc(100svh-5rem)] bg-slate-200 text-
 const focusGreen =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700";
 const secondaryButton = `rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:border-green-700 hover:text-green-800 ${focusGreen}`;
-
-const longDate = (date: string | null) =>
-  date
-    ? new Date(date).toLocaleDateString("pt-BR", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      })
-    : null;
 
 // Estilo do HTML do TipTap na página pública. O Tailwind zera listas e títulos,
 // então eles são restaurados aqui; imagens e vídeos nunca passam da largura.
@@ -170,8 +162,8 @@ export default function PostPage({ id }: { id?: string }) {
 
   // regra da API: quem editou por último; se nunca editou, quem publicou
   const author = post.updated_by_name ?? post.published_by_name;
-  const published = longDate(post.published_at);
-  const edited = longDate(post.updated_at);
+  const published = formatLongDate(post.published_at);
+  const edited = formatLongDate(post.updated_at);
   const image = post.thumbnail_url;
 
   return (
