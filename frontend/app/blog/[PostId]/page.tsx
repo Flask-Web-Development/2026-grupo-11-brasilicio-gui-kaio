@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 
 import { fetchBackend } from "@/lib/server/backend";
 
-import Header from "@/components/Header";
 import PostPage from "./PostPage";
 
 export async function generateMetadata({
@@ -32,15 +31,5 @@ export default async function Page({
 }) {
   const { PostId } = await params;
 
-  return (
-    <div className="grid grid-rows-[5rem_1fr] md:grid-rows-[4rem_1fr] min-h-screen">
-      <div className="sticky top-0 z-100">
-        <Header />
-      </div>
-
-      <div>
-        <PostPage id={PostId} />
-      </div>
-    </div>
-  );
+  return <PostPage id={PostId} />;
 }
