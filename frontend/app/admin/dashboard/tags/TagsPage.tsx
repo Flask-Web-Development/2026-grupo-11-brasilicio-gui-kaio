@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { BiSolidEdit, BiSolidTrash } from "react-icons/bi";
 
 import AdminShell from "@/components/admin/AdminShell";
+import EmptyState from "@/components/ui/EmptyState";
 
 import {
   createTag,
@@ -161,14 +162,10 @@ export default function TagsPage() {
         )}
 
         {!loading && tags.length === 0 && (
-          <div className={`${ui.panel} p-8 text-center`}>
-            <p className="text-lg font-bold text-green-950">
-              Nenhuma tag cadastrada
-            </p>
-            <p className="mt-1 text-slate-600">
-              Crie a primeira tag no campo acima.
-            </p>
-          </div>
+          <EmptyState
+            title="Nenhuma tag cadastrada"
+            description="Crie a primeira tag no campo acima."
+          />
         )}
 
         {tags.length > 0 && (

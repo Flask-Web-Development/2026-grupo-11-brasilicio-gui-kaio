@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState, useCallback, useEffect, useRef } from "react";
 
 import ErrorState from "@/components/ui/ErrorState";
+import EmptyState from "@/components/ui/EmptyState";
 
 import { getPublicPosts } from "@/lib/api/endpoints/posts";
 import { getTagsByUse } from "@/lib/api/endpoints/tags";
@@ -323,22 +324,19 @@ export default function BlogView() {
           )}
 
           {!isLoading && !error && posts.length === 0 && (
-            <div className="flex flex-col items-start gap-3 rounded-2xl border border-slate-300 bg-white p-6">
-              <p className="text-slate-600">
-                {hasFilters
+            <EmptyState
+              align="start"
+              description={
+                hasFilters
                   ? "Nenhuma publicação encontrada. Tente outro termo ou outra tag."
-                  : "Ainda não há publicações."}
-              </p>
-              {hasFilters && (
-                <button
-                  type="button"
-                  onClick={clearFilters}
-                  className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:border-green-700 hover:text-green-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700"
-                >
-                  Limpar filtros
-                </button>
-              )}
-            </div>
+                  : "Ainda não há publicações."
+              }
+              action={
+                hasFilters
+                  ? { label: "Limpar filtros", onClick: clearFilters }
+                  : undefined
+              }
+            />
           )}
 
           {!hasMore && !isLoading && !error && posts.length > 0 && (

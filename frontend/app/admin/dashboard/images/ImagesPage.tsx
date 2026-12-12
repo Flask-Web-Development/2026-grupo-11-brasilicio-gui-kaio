@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, useRef } from "react";
 
 import AdminShell from "@/components/admin/AdminShell";
+import EmptyState from "@/components/ui/EmptyState";
 
 import {
   deleteImage,
@@ -268,14 +269,10 @@ export default function ImagesPage() {
       )}
 
       {images?.length === 0 && (
-        <div className={`${ui.panel} p-8 text-center`}>
-          <p className="text-lg font-bold text-green-950">
-            Nenhuma imagem enviada
-          </p>
-          <p className="mt-1 text-slate-600">
-            Envie a primeira imagem pelo botão acima.
-          </p>
-        </div>
+        <EmptyState
+          title="Nenhuma imagem enviada"
+          description="Envie a primeira imagem pelo botão acima."
+        />
       )}
 
       {images && images.length > 0 && (

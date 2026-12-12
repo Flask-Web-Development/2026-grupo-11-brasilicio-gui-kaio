@@ -11,6 +11,7 @@ import {
 
 import AdminShell from "@/components/admin/AdminShell";
 import ErrorState from "@/components/ui/ErrorState";
+import EmptyState from "@/components/ui/EmptyState";
 
 import {
   deletePost,
@@ -216,34 +217,23 @@ export default function DashboardPage() {
         )}
 
         {!error && !loading && posts.length === 0 && (
-          <div className={`${ui.panel} p-8 text-center`}>
-            <p className="text-lg font-bold text-green-950">
-              Nenhum post ainda
-            </p>
-            <p className="mt-1 text-slate-600">
-              Crie o primeiro post para ele aparecer no blog.
-            </p>
-          </div>
+          <EmptyState
+            title="Nenhum post ainda"
+            description="Crie o primeiro post para ele aparecer no blog."
+          />
         )}
 
         {!error && posts.length > 0 && filtered.length === 0 && (
-          <div
-            className={`${ui.panel} flex flex-col items-center gap-3 p-8 text-center`}
-          >
-            <p className="text-slate-600">
-              Nenhum post encontrado com esses filtros.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
+          <EmptyState
+            description="Nenhum post encontrado com esses filtros."
+            action={{
+              label: "Limpar filtros",
+              onClick: () => {
                 setQuery("");
                 setStatusFilter("");
-              }}
-              className={ui.secondaryBtn}
-            >
-              Limpar filtros
-            </button>
-          </div>
+              },
+            }}
+          />
         )}
 
         {filtered.length > 0 && (

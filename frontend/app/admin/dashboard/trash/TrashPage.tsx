@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import AdminShell from "@/components/admin/AdminShell";
 import ErrorState from "@/components/ui/ErrorState";
+import EmptyState from "@/components/ui/EmptyState";
 
 import { getPostTrash, restorePost } from "@/lib/api/endpoints/posts";
 import { errorMessage } from "@/lib/errors";
@@ -100,14 +101,10 @@ export default function TrashPage() {
       )}
 
       {!loading && posts.length === 0 && !error && (
-        <div className={`${ui.panel} p-8 text-center`}>
-          <p className="text-lg font-bold text-green-950">
-            A lixeira está vazia
-          </p>
-          <p className="mt-1 text-slate-600">
-            Os posts que você excluir aparecem aqui.
-          </p>
-        </div>
+        <EmptyState
+          title="A lixeira está vazia"
+          description="Os posts que você excluir aparecem aqui."
+        />
       )}
 
       {posts.length > 0 && (

@@ -5,6 +5,7 @@ import { BiSearch } from "react-icons/bi";
 
 import AdminShell from "@/components/admin/AdminShell";
 import ErrorState from "@/components/ui/ErrorState";
+import EmptyState from "@/components/ui/EmptyState";
 
 import { getUsers, updateUserRole } from "@/lib/api/endpoints/users";
 import { errorMessage } from "@/lib/errors";
@@ -205,34 +206,23 @@ export default function UsersPage() {
         )}
 
         {!loadError && !loading && users.length === 0 && (
-          <div className={`${ui.panel} p-8 text-center`}>
-            <p className="text-lg font-bold text-green-950">
-              Nenhum usuário cadastrado
-            </p>
-            <p className="mt-1 text-slate-600">
-              As contas aparecem aqui depois do primeiro login.
-            </p>
-          </div>
+          <EmptyState
+            title="Nenhum usuário cadastrado"
+            description="As contas aparecem aqui depois do primeiro login."
+          />
         )}
 
         {users.length > 0 && filtered.length === 0 && (
-          <div
-            className={`${ui.panel} flex flex-col items-center gap-3 p-8 text-center`}
-          >
-            <p className="text-slate-600">
-              Nenhum usuário encontrado com esses filtros.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
+          <EmptyState
+            description="Nenhum usuário encontrado com esses filtros."
+            action={{
+              label: "Limpar filtros",
+              onClick: () => {
                 setQuery("");
                 setRoleFilter("all");
-              }}
-              className={ui.secondaryBtn}
-            >
-              Limpar filtros
-            </button>
-          </div>
+              },
+            }}
+          />
         )}
 
         {shown.length > 0 && (

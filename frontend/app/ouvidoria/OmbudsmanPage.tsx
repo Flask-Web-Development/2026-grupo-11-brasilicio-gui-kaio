@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 
 import ErrorState from "@/components/ui/ErrorState";
+import EmptyState from "@/components/ui/EmptyState";
 
 import { createQuestion, getQuestions } from "@/lib/api/endpoints/ombudsman";
 import { statusLabel, statusTone, typeLabel } from "@/lib/labels/ombudsman";
@@ -232,11 +233,10 @@ export default function OmbudsmanPage() {
             )}
 
             {!loadError && !loading && sorted.length === 0 && (
-              <div className={`${ui.panel} p-6`}>
-                <p className="text-slate-600">
-                  Você ainda não enviou nenhuma solicitação.
-                </p>
-              </div>
+              <EmptyState
+                align="start"
+                description="Você ainda não enviou nenhuma solicitação."
+              />
             )}
 
             {sorted.length > 0 && (

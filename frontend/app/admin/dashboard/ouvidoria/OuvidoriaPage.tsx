@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import AdminShell from "@/components/admin/AdminShell";
 import ErrorState from "@/components/ui/ErrorState";
+import EmptyState from "@/components/ui/EmptyState";
 
 import { getQuestions } from "@/lib/api/endpoints/ombudsman";
 import { getUsers } from "@/lib/api/endpoints/users";
@@ -127,16 +128,14 @@ export default function OuvidoriaPage() {
         )}
 
         {!error && !loading && visible.length === 0 && (
-          <div className={`${ui.panel} p-8 text-center`}>
-            <p className="text-lg font-bold text-green-950">
-              Nenhuma solicitação
-            </p>
-            <p className="mt-1 text-slate-600">
-              {filter
+          <EmptyState
+            title="Nenhuma solicitação"
+            description={
+              filter
                 ? "Não há solicitações com esse status."
-                : "Quando alguém enviar uma solicitação, ela aparece aqui."}
-            </p>
-          </div>
+                : "Quando alguém enviar uma solicitação, ela aparacerá aqui."
+            }
+          />
         )}
 
         {visible.length > 0 && (
