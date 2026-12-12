@@ -90,7 +90,6 @@ export default function EditPostPage({ PostId }: { PostId: string }) {
     return (
       <DetailSkeleton
         label="Carregando post"
-        className={formShell}
         heroLines={[
           "h-9 w-48 rounded-full",
           "mt-5 h-9 w-full max-w-2xl rounded",

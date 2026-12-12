@@ -239,7 +239,6 @@ export default function QuestionPage({
       return (
         <DetailSkeleton
           label="Carregando solicitação"
-          className={shell}
           heroLines={[
             "h-9 w-56 rounded-full",
             "mt-5 h-6 w-40 rounded",

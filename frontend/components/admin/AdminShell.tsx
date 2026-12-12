@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { display } from "@/lib/fonts";
+import PageShell from "@/components/layout/PageShell";
+
 import { ui } from "@/lib/ui";
 
 export type AdminSection =
@@ -39,9 +40,7 @@ export default function AdminShell({
   children: ReactNode;
 }) {
   return (
-    <div
-      className={`${display.className} min-h-[calc(100svh-5rem)] bg-slate-200 text-slate-700 md:min-h-[calc(100svh-4rem)]`}
-    >
+    <PageShell>
       <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-8 lg:py-12">
         <nav
           aria-label="Seções do painel"
@@ -82,6 +81,6 @@ export default function AdminShell({
           {children}
         </main>
       </div>
-    </div>
+    </PageShell>
   );
 }

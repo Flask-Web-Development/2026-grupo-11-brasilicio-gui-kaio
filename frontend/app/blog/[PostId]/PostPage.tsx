@@ -105,7 +105,6 @@ export default function PostPage({ id }: { id?: string }) {
     return (
       <DetailSkeleton
         label="Carregando publicação"
-        className={shell}
         heroLines={[
           "h-9 w-48 rounded-full",
           "mt-5 h-7 w-full max-w-2xl rounded sm:h-9",
