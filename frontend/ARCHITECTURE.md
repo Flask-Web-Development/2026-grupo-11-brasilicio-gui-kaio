@@ -9,8 +9,8 @@ frontend/
 │   ├── blog/                           # Lista pública e post por slug (blog/[PostId])
 │   ├── ouvidoria/                      # Ouvidoria do usuário (lista e conversa)
 │   ├── auth/                           # Login, início do OAuth (suap/) e callback/
-│   ├── admin/                          # AdminShell (layout do painel) e PostForm
-│   └── layout/                         # SiteShell (estrutura das páginas) e Header
+│   ├── privacidade/                    # Página fixa de privacidade e cookies
+│   ├── admin/                          # Login do Admin Master e painel
 │   │   └── dashboard/                  # posts, newpost, edit, trash, tags, users, ouvidoria, images
 │   ├── api/
 │   │   ├── auth/                       # traditional, admin-master, current-user, logout
@@ -18,9 +18,11 @@ frontend/
 │   ├── globals.css
 │   └── layout.tsx                      # Layout raiz: SiteShell (Header) e CookieConsent
 ├── components/
+│   ├── CookieConsent.tsx               # Aviso de cookies; carrega o GTM só após "Aceitar"
 │   ├── Tippytappy.tsx                  # Editor de texto (TipTap)
 │   ├── admin/                          # AdminShell (layout do painel) e PostForm
-│   └── layout/                         # SiteShell (estrutura das páginas) e Header
+│   ├── layout/                         # SiteShell (estrutura das páginas) e Header
+│   └── ui/                             # Peças genéricas: Badge, ChipGroup, ConfirmDialog, Modal, EmptyState, ErrorState e skeletons
 ├── lib/
 │   ├── api/
 │   │   ├── client.ts                   # apiFetch, internalFetch e ApiError
@@ -72,6 +74,7 @@ lib/api/endpoints/*  ──>  apiFetch (client.ts)
 - Chamadas ao backend passam por `lib/api/endpoints/`; telas não usam `fetch` direto.
 - Código reaproveitado fica em `lib/`: mensagens de erro (`errors.ts`), datas (`format.ts`), fontes (`fonts.ts`), classes do Tailwind (`ui.ts`) e rótulos (`labels/`). Telas e componentes importam de lá em vez de redefinir.
 - `lib/` não tem JSX: o que renderiza fica em `components/` ou ao lado da rota.
+- Estados de erro, vazio e carregamento, badges, chips e modais usam `components/ui/`; não recrie esses blocos nas telas. Esses componentes não têm `"use client"`: são importados só por telas de cliente (assim as props de função não precisam do sufixo `Action`).
 - Tipos em `types/` devem acompanhar os schemas do backend.
 - `lib/server/` só pode ser importado por código executado no servidor.
 - Segredos nunca em variáveis `NEXT_PUBLIC_*`.
