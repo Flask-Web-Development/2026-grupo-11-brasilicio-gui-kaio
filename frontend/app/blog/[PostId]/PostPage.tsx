@@ -258,7 +258,7 @@ export default function PostPage({ id }: { id?: string }) {
               O PAE - IFPAR não é um meio oficial de comunicação do IFRN
             </p>
 
-            <Link href="/blog" className={`inline-flex ${ui.secondaryBtn}`}>
+            <Link href="/blog" className={ui.secondaryBtn}>
               Voltar para publicações
             </Link>
           </div>

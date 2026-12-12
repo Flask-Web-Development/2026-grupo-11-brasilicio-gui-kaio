@@ -84,6 +84,7 @@ export default function TrashPage() {
             setLoading(true);
             load();
           }}
+          className="mb-4"
         />
       )}
 

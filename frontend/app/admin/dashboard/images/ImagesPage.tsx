@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, useRef } from "react";
 
 import AdminShell from "@/components/admin/AdminShell";
 import EmptyState from "@/components/ui/EmptyState";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
 import {
   deleteImage,
@@ -20,7 +21,6 @@ import { errorMessage } from "@/lib/errors";
 import { ui } from "@/lib/ui";
 
 import type { Image } from "@/types/image";
-import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
 // "https://site.com/pasta/foto%20um.png?x=1" -> "foto um.png"
 // Imagens enviadas não guardam o nome original (o path termina em ".../content").
@@ -308,30 +308,28 @@ export default function ImagesPage() {
       )}
 
       {toDelete && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/60 p-4 sm:items-center"
-          onClick={() => !deleting && setToDelete(null)}
+        <ConfirmDialog
+          title="Apagar esta imagem?"
+          description={
+            <>
+              {toDelete.count > 0
+                ? `Ela é usada em ${toDelete.count} ${toDelete.count === 1 ? "post" : "posts"}. Se você apagar, deixa de aparecer ${toDelete.count === 1 ? "nele" : "neles"}. `
+                : "Ela não é usada em nenhum post. "}
+              Essa ação não pode ser desfeita.
+            </>
+          }
+          confirmLabel="Apagar imagem"
+          busyLabel="Apagando..."
+          busy={deleting}
+          error={deleteError}
+          onConfirm={confirmRemove}
+          onCancel={() => setToDelete(null)}
+          returnFocusTo={toDelete.opener}
         >
-          <ConfirmDialog
-            title="Apagar essa imagem?"
-            description={
-              <p id="delete-image-desc" className="mt-2 text-slate-600">
-                {toDelete.count > 0
-                  ? `Ela é usada em ${toDelete.count} ${toDelete.count === 1 ? "post" : "posts"}. Se você apagar, deixa de aparecer ${toDelete.count === 1 ? "nele" : "neles"}. `
-                  : "Ela não é usada em nenhum post. "}
-                Essa ação não pode ser desfeita.
-              </p>
-            }
-            confirmLabel="Apagar imagem"
-            busyLabel="Apagando..."
-            onConfirm={confirmRemove}
-            onCancel={() => setToDelete(null)}
-          >
-            <div className="mb-4 overflow-hidden rounded-xl border border-slate-200">
-              <Thumb src={toDelete.image.path} />
-            </div>
-          </ConfirmDialog>
-        </div>
+          <div className="mb-4 overflow-hidden rounded-xl border border-slate-200">
+            <Thumb src={toDelete.image.path} />
+          </div>
+        </ConfirmDialog>
       )}
     </AdminShell>
   );

@@ -150,6 +150,7 @@ export default function UsersPage() {
               setRoleFilter(v);
               setLimit(PAGE_SIZE);
             }}
+            label="Filtrar por papel"
           >
             <span className="ml-auto text-sm text-slate-500" aria-live="polite">
               {filtered.length} de {users.length}

@@ -316,17 +316,15 @@ export default function PostForm({
             >
               <fieldset className="min-w-0 py-4">
                 <legend className="text-sm text-slate-500">Status</legend>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  <ChipGroup
-                    options={[
-                      { value: PostStatus.RASCUNHO, label: "Rascunho" },
-                      { value: PostStatus.PUBLICADO, label: "Publicado" },
-                    ]}
-                    value={status}
-                    onChange={changeStatus}
-                    className="mt-2"
-                  />
-                </div>
+                <ChipGroup
+                  options={[
+                    { value: PostStatus.RASCUNHO, label: "Rascunho" },
+                    { value: PostStatus.PUBLICADO, label: "Publicado" },
+                  ]}
+                  value={status}
+                  onChange={changeStatus}
+                  className="mt-2"
+                />
                 {revertingToDraft && (
                   <p className="mt-3 text-sm text-slate-600">
                     Ao voltar para rascunho, o post sai do blog e a data de

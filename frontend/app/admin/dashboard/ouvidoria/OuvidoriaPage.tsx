@@ -80,10 +80,10 @@ export default function OuvidoriaPage() {
       {questions.length > 0 && (
         <ChipGroup
           options={[
-            { value: "", label: `Todas ${questions.length}` },
+            { value: "", label: `Todas (${questions.length})` },
             ...Object.values(OmbudsmanQuestionStatus).map((s) => ({
               value: s,
-              label: `${statusLabel(s)} ${questions.filter((q) => q.status === s).length}`,
+              label: `${statusLabel(s)} (${questions.filter((q) => q.status === s).length})`,
             })),
           ]}
           value={filter}
@@ -114,7 +114,7 @@ export default function OuvidoriaPage() {
             description={
               filter
                 ? "Não há solicitações com esse status."
-                : "Quando alguém enviar uma solicitação, ela aparacerá aqui."
+                : "Quando alguém enviar uma solicitação, ela aparece aqui."
             }
           />
         )}

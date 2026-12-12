@@ -305,11 +305,11 @@ export default function DashboardPage() {
         <ConfirmDialog
           title="Mover para a lixeira?"
           description={
-            <p id="delete-desc" className="mt-2 text-slate-600">
+            <>
               “{toDelete.title}” sai do blog e fica na lixeira por 60 dias.
               Nesse prazo você pode restaurá-lo, e ele volta como rascunho.
               Depois disso, é apagado de vez.
-            </p>
+            </>
           }
           confirmLabel="Mover para a lixeira"
           busyLabel="Movendo..."
