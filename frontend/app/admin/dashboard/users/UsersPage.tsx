@@ -8,6 +8,7 @@ import ErrorState from "@/components/ui/ErrorState";
 import EmptyState from "@/components/ui/EmptyState";
 import ListSkeleton from "@/components/ui/ListSkeleton";
 import Badge from "@/components/ui/Badge";
+import ChipGroup from "@/components/ui/ChipGroup";
 
 import { getUsers, updateUserRole } from "@/lib/api/endpoints/users";
 import { errorMessage } from "@/lib/errors";
@@ -139,29 +140,21 @@ export default function UsersPage() {
             />
           </div>
 
-          <div
-            className="flex flex-wrap items-center gap-2"
-            role="group"
-            aria-label="Filtrar por papel"
+          <ChipGroup
+            options={filters.map((f) => ({
+              value: f.value,
+              label: `${f.label} (${f.count})`,
+            }))}
+            value={roleFilter}
+            onChange={(v) => {
+              setRoleFilter(v);
+              setLimit(PAGE_SIZE);
+            }}
           >
-            {filters.map((f) => (
-              <button
-                key={f.value}
-                type="button"
-                aria-pressed={roleFilter === f.value}
-                onClick={() => {
-                  setRoleFilter(f.value);
-                  setLimit(PAGE_SIZE);
-                }}
-                className={ui.chip(roleFilter === f.value)}
-              >
-                {f.label} ({f.count})
-              </button>
-            ))}
             <span className="ml-auto text-sm text-slate-500" aria-live="polite">
               {filtered.length} de {users.length}
             </span>
-          </div>
+          </ChipGroup>
         </div>
       )}
 

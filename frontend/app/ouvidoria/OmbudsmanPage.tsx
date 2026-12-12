@@ -7,6 +7,7 @@ import ErrorState from "@/components/ui/ErrorState";
 import EmptyState from "@/components/ui/EmptyState";
 import ListSkeleton from "@/components/ui/ListSkeleton";
 import Badge from "@/components/ui/Badge";
+import ChipGroup from "@/components/ui/ChipGroup";
 
 import { createQuestion, getQuestions } from "@/lib/api/endpoints/ombudsman";
 import { statusLabel, statusTone, typeLabel } from "@/lib/labels/ombudsman";
@@ -133,19 +134,14 @@ export default function OmbudsmanPage() {
               <legend className="mb-2 text-sm font-medium text-slate-700">
                 Tipo
               </legend>
-              <div className="flex flex-wrap gap-2">
-                {Object.values(OmbudsmanQuestionType).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    aria-pressed={type === t}
-                    onClick={() => setType(t)}
-                    className={ui.chip(type === t)}
-                  >
-                    {typeLabel(t)}
-                  </button>
-                ))}
-              </div>
+              <ChipGroup
+                options={Object.values(OmbudsmanQuestionType).map((t) => ({
+                  value: t,
+                  label: typeLabel(t),
+                }))}
+                value={type}
+                onChange={setType}
+              />
             </fieldset>
 
             <div className="mt-5">

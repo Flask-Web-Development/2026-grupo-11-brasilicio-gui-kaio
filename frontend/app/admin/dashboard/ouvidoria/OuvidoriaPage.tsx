@@ -8,6 +8,7 @@ import ErrorState from "@/components/ui/ErrorState";
 import EmptyState from "@/components/ui/EmptyState";
 import ListSkeleton from "@/components/ui/ListSkeleton";
 import Badge from "@/components/ui/Badge";
+import ChipGroup from "@/components/ui/ChipGroup";
 
 import { getQuestions } from "@/lib/api/endpoints/ombudsman";
 import { getUsers } from "@/lib/api/endpoints/users";
@@ -77,32 +78,18 @@ export default function OuvidoriaPage() {
       description="Todas as solicitações, inclusive as que o aluno ocultou da própria lista."
     >
       {questions.length > 0 && (
-        <div
-          className="flex flex-wrap gap-2"
-          role="group"
-          aria-label="Filtrar por status"
-        >
-          <button
-            type="button"
-            aria-pressed={filter === ""}
-            onClick={() => setFilter("")}
-            className={ui.chip(filter === "")}
-          >
-            Todas ({questions.length})
-          </button>
-          {Object.values(OmbudsmanQuestionStatus).map((s) => (
-            <button
-              key={s}
-              type="button"
-              aria-pressed={filter === s}
-              onClick={() => setFilter(s)}
-              className={ui.chip(filter === s)}
-            >
-              {statusLabel(s)} ({questions.filter((q) => q.status === s).length}
-              )
-            </button>
-          ))}
-        </div>
+        <ChipGroup
+          options={[
+            { value: "", label: `Todas ${questions.length}` },
+            ...Object.values(OmbudsmanQuestionStatus).map((s) => ({
+              value: s,
+              label: `${statusLabel(s)} ${questions.filter((q) => q.status === s).length}`,
+            })),
+          ]}
+          value={filter}
+          onChange={setFilter}
+          label="Filtrar por status"
+        />
       )}
 
       <div className="mt-4">

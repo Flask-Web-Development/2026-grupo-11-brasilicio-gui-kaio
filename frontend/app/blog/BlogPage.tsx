@@ -7,6 +7,7 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import ErrorState from "@/components/ui/ErrorState";
 import EmptyState from "@/components/ui/EmptyState";
 import Badge from "@/components/ui/Badge";
+import ChipGroup from "@/components/ui/ChipGroup";
 
 import { getPublicPosts } from "@/lib/api/endpoints/posts";
 import { getTagsByUse } from "@/lib/api/endpoints/tags";
@@ -20,13 +21,6 @@ import type { Tag } from "@/types/tag";
 
 const POSTS_PER_PAGE = 9;
 const SEARCH_DEBOUNCE_MS = 400;
-
-const chipClass = (active: boolean) =>
-  `rounded-full border px-3 py-1 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700 ${
-    active
-      ? "border-green-900 bg-green-900 text-white"
-      : "border-slate-300 text-slate-600 hover:border-green-700 hover:text-green-800"
-  }`;
 
 export default function BlogView() {
   const [posts, setPosts] = useState<PostSummary[]>([]);
@@ -187,34 +181,19 @@ export default function BlogView() {
           </form>
 
           {tags.length > 0 && (
-            <div
-              className="mt-4 flex flex-wrap gap-2"
-              role="group"
-              aria-label="Filtrar por tag"
-            >
-              <button
-                type="button"
-                aria-pressed={tagId === ""}
-                onClick={() => setTagId("")}
-                className={chipClass(tagId === "")}
-              >
-                Todas
-              </button>
-              {tags.map((t) => {
-                const id = String(t.tag_id);
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={tagId === id}
-                    onClick={() => setTagId(tagId === id ? "" : id)}
-                    className={chipClass(tagId === id)}
-                  >
-                    {t.name}
-                  </button>
-                );
-              })}
-            </div>
+            <ChipGroup
+              options={[
+                { value: "", label: "Todas" },
+                ...tags.map((t) => ({
+                  value: String(t.tag_id),
+                  label: t.name,
+                })),
+              ]}
+              value={tagId}
+              onChange={(id) => setTagId(id === tagId ? "" : id)}
+              label="Filtrar por tag"
+              className="mt-4"
+            />
           )}
 
           <p

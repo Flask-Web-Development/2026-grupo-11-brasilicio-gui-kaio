@@ -8,6 +8,7 @@ import { useRef, useState } from "react";
 
 import Badge from "@/components/ui/Badge";
 import RichTextEditor from "@/components/Tippytappy";
+import ChipGroup from "@/components/ui/ChipGroup";
 
 import { slugify } from "@/lib/slug";
 import {
@@ -316,22 +317,15 @@ export default function PostForm({
               <fieldset className="min-w-0 py-4">
                 <legend className="text-sm text-slate-500">Status</legend>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    aria-pressed={!published}
-                    onClick={() => changeStatus(PostStatus.RASCUNHO)}
-                    className={ui.chip(!published)}
-                  >
-                    Rascunho
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={published}
-                    onClick={() => changeStatus(PostStatus.PUBLICADO)}
-                    className={ui.chip(published)}
-                  >
-                    Publicado
-                  </button>
+                  <ChipGroup
+                    options={[
+                      { value: PostStatus.RASCUNHO, label: "Rascunho" },
+                      { value: PostStatus.PUBLICADO, label: "Publicado" },
+                    ]}
+                    value={status}
+                    onChange={changeStatus}
+                    className="mt-2"
+                  />
                 </div>
                 {revertingToDraft && (
                   <p className="mt-3 text-sm text-slate-600">

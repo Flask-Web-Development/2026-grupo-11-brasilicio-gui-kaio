@@ -14,6 +14,7 @@ import ErrorState from "@/components/ui/ErrorState";
 import EmptyState from "@/components/ui/EmptyState";
 import ListSkeleton from "@/components/ui/ListSkeleton";
 import Badge from "@/components/ui/Badge";
+import ChipGroup from "@/components/ui/ChipGroup";
 
 import {
   deletePost,
@@ -170,26 +171,16 @@ export default function DashboardPage() {
             />
           </div>
 
-          <div
-            className="flex flex-wrap items-center gap-2"
-            role="group"
-            aria-label="Filtrar por status"
+          <ChipGroup
+            options={filters}
+            value={statusFilter}
+            onChange={setStatusFilter}
+            label="Filtrar por status"
           >
-            {filters.map((f) => (
-              <button
-                key={f.label}
-                type="button"
-                aria-pressed={statusFilter === f.value}
-                onClick={() => setStatusFilter(f.value)}
-                className={ui.chip(statusFilter === f.value)}
-              >
-                {f.label}
-              </button>
-            ))}
             <span className="ml-auto text-sm text-slate-500" aria-live="polite">
               {filtered.length} de {posts.length}
             </span>
-          </div>
+          </ChipGroup>
         </div>
       )}
 
