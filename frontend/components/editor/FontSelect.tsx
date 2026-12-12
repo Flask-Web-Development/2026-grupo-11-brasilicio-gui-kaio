@@ -1,0 +1,38 @@
+import type { Editor } from "@tiptap/react";
+
+import { focusRing } from "./styles";
+
+const FONTS = [
+  { label: "Padrão", value: "" },
+  { label: "Arial", value: "Arial, sans-serif" },
+  { label: "Georgia", value: "Georgia, serif" },
+  { label: "Times New Roman", value: "'Times New Roman', serif" },
+  { label: "Verdana", value: "Verdana, sans-serif" },
+  { label: "Courier New", value: "'Courier New', monospace" },
+];
+
+// seletor de fonte do texto ("Padrão" tira a fonte escolhida)
+export default function FontSelect({ editor }: { editor: Editor }) {
+  function setFont(value: string) {
+    if (value) {
+      editor.chain().focus().setFontFamily(value).run();
+    } else {
+      editor.chain().focus().unsetFontFamily().run();
+    }
+  }
+
+  return (
+    <select
+      aria-label="Fonte do texto"
+      value={editor.getAttributes("textStyle").fontFamily ?? ""}
+      onChange={(e) => setFont(e.target.value)}
+      className={`h-9 max-w-40 rounded-lg bg-transparent px-2 text-sm hover:bg-slate-200 ${focusRing}`}
+    >
+      {FONTS.map((font) => (
+        <option key={font.label} value={font.value}>
+          {font.label}
+        </option>
+      ))}
+    </select>
+  );
+}

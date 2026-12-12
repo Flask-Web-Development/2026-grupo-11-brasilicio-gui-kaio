@@ -7,7 +7,7 @@ import type { Editor } from "@tiptap/react";
 import { useRef, useState } from "react";
 
 import Badge from "@/components/ui/Badge";
-import RichTextEditor from "@/components/Tippytappy";
+import RichTextEditor from "@/components/editor/RichTextEditor";
 import ChipGroup from "@/components/ui/ChipGroup";
 
 import { slugify } from "@/lib/slug";
