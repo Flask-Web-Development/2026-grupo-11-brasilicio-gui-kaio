@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { FiChevronLeft } from "react-icons/fi";
 
 import ErrorState from "@/components/ui/ErrorState";
+import DetailSkeleton from "@/components/ui/DetailSkeleton";
 
 import { getPublicPost } from "@/lib/api/endpoints/posts";
 import { errorMessage, isNotFoundError } from "@/lib/errors";
@@ -59,38 +60,6 @@ function sanitizeContent(html: string) {
     ADD_TAGS: ["iframe"],
     ADD_ATTR: ["allow", "allowfullscreen", "frameborder"],
   });
-}
-
-function PostSkeleton() {
-  return (
-    <div
-      className={`${shell} animate-pulse motion-reduce:animate-none`}
-      role="status"
-    >
-      <span className="sr-only">Carregando publicação</span>
-
-      <div className="bg-green-950">
-        <div className="mx-auto w-full max-w-5xl px-4 pb-8 pt-5 sm:px-6 sm:pb-10 sm:pt-6">
-          <div className="h-9 w-48 rounded-full bg-green-900" />
-          <div className="mt-5 h-7 w-full max-w-2xl rounded bg-green-900 sm:h-9" />
-          <div className="mt-3 h-4 w-full max-w-xl rounded bg-green-900" />
-        </div>
-      </div>
-
-      <div className="mx-auto grid w-full max-w-5xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-10 lg:py-12">
-        <div className="space-y-4 rounded-2xl border border-slate-300 bg-white p-6 sm:p-10 lg:order-first">
-          <div className="h-5 w-full rounded bg-slate-200" />
-          <div className="h-5 w-full rounded bg-slate-200" />
-          <div className="h-5 w-5/6 rounded bg-slate-200" />
-          <div className="h-5 w-2/3 rounded bg-slate-200" />
-        </div>
-        <div className="space-y-4 lg:order-last">
-          <div className="h-12 rounded bg-slate-300" />
-          <div className="h-12 rounded bg-slate-300" />
-        </div>
-      </div>
-    </div>
-  );
 }
 
 // "id" agora recebe o SLUG da URL. Se o page.tsx não passar nada, lê da rota.
@@ -149,7 +118,20 @@ export default function PostPage({ id }: { id?: string }) {
     );
   }
 
-  if (!post) return <PostSkeleton />;
+  if (!post) {
+    return (
+      <DetailSkeleton
+        label="Carregando publicação"
+        className={shell}
+        heroLines={[
+          "h-9 w-48 rounded-full",
+          "mt-5 h-7 w-full max-w-2xl rounded sm:h-9",
+          "mt-3 h-4 w-full max-w-xl rounded",
+        ]}
+        bodyLines={["w-full", "w-full", "w-5/6", "w-2/3"]}
+      />
+    );
+  }
 
   // regra da API: quem editou por último; se nunca editou, quem publicou
   const author = post.updated_by_name ?? post.published_by_name;

@@ -6,6 +6,7 @@ import { BiSearch } from "react-icons/bi";
 import AdminShell from "@/components/admin/AdminShell";
 import ErrorState from "@/components/ui/ErrorState";
 import EmptyState from "@/components/ui/EmptyState";
+import ListSkeleton from "@/components/ui/ListSkeleton";
 
 import { getUsers, updateUserRole } from "@/lib/api/endpoints/users";
 import { errorMessage } from "@/lib/errors";
@@ -191,18 +192,11 @@ export default function UsersPage() {
         )}
 
         {!loadError && loading && (
-          <ul
-            className={`${ui.panel} animate-pulse divide-y divide-slate-200 motion-reduce:animate-none`}
-            role="status"
-            aria-label="Carregando usuários"
-          >
-            {[0, 1, 2, 3].map((i) => (
-              <li key={i} className="space-y-3 p-5">
-                <div className="h-5 w-1/3 rounded bg-slate-200" />
-                <div className="h-4 w-1/2 rounded bg-slate-200" />
-              </li>
-            ))}
-          </ul>
+          <ListSkeleton
+            label="Carregando usuários"
+            rows={4}
+            lines={["h-5 w-1/3", "h-4 w-1/2"]}
+          />
         )}
 
         {!loadError && !loading && users.length === 0 && (

@@ -6,6 +6,7 @@ import Link from "next/link";
 import AdminShell from "@/components/admin/AdminShell";
 import ErrorState from "@/components/ui/ErrorState";
 import EmptyState from "@/components/ui/EmptyState";
+import ListSkeleton from "@/components/ui/ListSkeleton";
 
 import { getQuestions } from "@/lib/api/endpoints/ombudsman";
 import { getUsers } from "@/lib/api/endpoints/users";
@@ -113,18 +114,10 @@ export default function OuvidoriaPage() {
         )}
 
         {!error && loading && (
-          <ul
-            className={`${ui.panel} animate-pulse divide-y divide-slate-200 motion-reduce:animate-none`}
-            role="status"
-            aria-label="Carregando solicitações"
-          >
-            {[0, 1, 2].map((i) => (
-              <li key={i} className="space-y-3 p-5">
-                <div className="h-4 w-32 rounded bg-slate-200" />
-                <div className="h-5 w-2/3 rounded bg-slate-200" />
-              </li>
-            ))}
-          </ul>
+          <ListSkeleton
+            label="Carregando solicitações"
+            lines={["h-4 w-32", "h-5 w-2/3"]}
+          />
         )}
 
         {!error && !loading && visible.length === 0 && (

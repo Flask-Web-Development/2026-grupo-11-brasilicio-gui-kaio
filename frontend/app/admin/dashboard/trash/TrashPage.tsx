@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import AdminShell from "@/components/admin/AdminShell";
 import ErrorState from "@/components/ui/ErrorState";
 import EmptyState from "@/components/ui/EmptyState";
+import ListSkeleton from "@/components/ui/ListSkeleton";
 
 import { getPostTrash, restorePost } from "@/lib/api/endpoints/posts";
 import { errorMessage } from "@/lib/errors";
@@ -86,18 +87,11 @@ export default function TrashPage() {
       )}
 
       {loading && posts.length === 0 && !error && (
-        <ul
-          className={`${ui.panel} animate-pulse divide-y divide-slate-200 motion-reduce:animate-none`}
-          role="status"
-          aria-label="Carregando lixeira"
-        >
-          {[0, 1].map((i) => (
-            <li key={i} className="space-y-3 p-5">
-              <div className="h-5 w-2/3 rounded bg-slate-200" />
-              <div className="h-4 w-1/2 rounded bg-slate-200" />
-            </li>
-          ))}
-        </ul>
+        <ListSkeleton
+          label="Carregando lixeira"
+          rows={2}
+          lines={["h-5 w-2/3", "h-4 w-1/2"]}
+        />
       )}
 
       {!loading && posts.length === 0 && !error && (

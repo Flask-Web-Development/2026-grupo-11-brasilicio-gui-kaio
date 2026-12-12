@@ -1,20 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
+
+import { useEffect, useState } from "react";
+
 import PostForm, {
-  PostFormSkeleton,
   formShell,
   toPayload,
   type PostFormValues,
 } from "@/components/admin/PostForm";
 import ErrorState from "@/components/ui/ErrorState";
+import DetailSkeleton from "@/components/ui/DetailSkeleton";
 
 import { getPost, updatePost } from "@/lib/api/endpoints/posts";
 import { getTagsByUse } from "@/lib/api/endpoints/tags";
 import { errorMessage } from "@/lib/errors";
-import { ui } from "@/lib/ui";
 
 import type { Tag } from "@/types/tag";
 
@@ -101,7 +101,20 @@ export default function EditPostPage({ PostId }: { PostId: string }) {
     );
   }
 
-  if (!data) return <PostFormSkeleton />;
+  if (!data) {
+    return (
+      <DetailSkeleton
+        label="Carregando post"
+        className={formShell}
+        heroLines={[
+          "h-9 w-48 rounded-full",
+          "mt-5 h-9 w-full max-w-2xl rounded",
+          "mt-4 h-5 w-full max-w-xl rounded",
+        ]}
+        bodyLines={["w-full", "w-full", "w-2/3"]}
+      />
+    );
+  }
 
   return (
     <PostForm

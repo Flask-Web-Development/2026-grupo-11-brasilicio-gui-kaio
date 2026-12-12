@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 
 import ErrorState from "@/components/ui/ErrorState";
+import DetailSkeleton from "@/components/ui/DetailSkeleton";
 
 import {
   createMessage,
@@ -153,35 +154,6 @@ function MessageBlock({
   );
 }
 
-function QuestionSkeleton() {
-  return (
-    <div
-      className={`${shell} animate-pulse motion-reduce:animate-none`}
-      role="status"
-    >
-      <span className="sr-only">Carregando solicitação</span>
-      <div className="bg-green-950">
-        <div className="mx-auto w-full max-w-5xl px-4 pb-8 pt-5 sm:px-6 sm:pb-10 sm:pt-6">
-          <div className="h-9 w-56 rounded-full bg-green-900" />
-          <div className="mt-5 h-6 w-40 rounded bg-green-900" />
-          <div className="mt-3 h-9 w-full max-w-2xl rounded bg-green-900" />
-        </div>
-      </div>
-      <div className="mx-auto grid w-full max-w-5xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-10 lg:py-12">
-        <div className="space-y-4 rounded-2xl border border-slate-300 bg-white p-6 sm:p-10 lg:order-first">
-          <div className="h-5 w-full rounded bg-slate-200" />
-          <div className="h-5 w-5/6 rounded bg-slate-200" />
-          <div className="h-5 w-2/3 rounded bg-slate-200" />
-        </div>
-        <div className="space-y-4 lg:order-last">
-          <div className="h-12 rounded bg-slate-300" />
-          <div className="h-12 rounded bg-slate-300" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
 // "QuestionId" pode vir por prop (page.tsx) ou da própria rota
 export default function QuestionPage({
   QuestionId: idProp,
@@ -279,7 +251,21 @@ export default function QuestionPage({
   }
 
   if (!question) {
-    if (!loadError) return <QuestionSkeleton />;
+    if (!loadError) {
+      return (
+        <DetailSkeleton
+          label="Carregando solicitação"
+          className={shell}
+          heroLines={[
+            "h-9 w-56 rounded-full",
+            "mt-5 h-6 w-40 rounded",
+            "mt-3 h-9 w-full max-w-2xl rounded",
+          ]}
+          bodyLines={["w-full", "w-5/6", "w-2/3"]}
+        />
+      );
+    }
+
     return (
       <div className={shell}>
         <div className="mx-auto w-full max-w-5xl px-4 py-12 sm:px-6">
