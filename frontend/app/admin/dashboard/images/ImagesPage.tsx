@@ -20,6 +20,7 @@ import { errorMessage } from "@/lib/errors";
 import { ui } from "@/lib/ui";
 
 import type { Image } from "@/types/image";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
 // "https://site.com/pasta/foto%20um.png?x=1" -> "foto um.png"
 // Imagens enviadas não guardam o nome original (o path termina em ".../content").
@@ -75,12 +76,10 @@ export default function ImagesPage() {
   const [toDelete, setToDelete] = useState<{
     image: Image;
     count: number;
+    opener: HTMLElement | null;
   } | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
-  // botão que abriu o modal: recebe o foco de volta quando ele fecha
-  const deleteOpener = useRef<HTMLElement | null>(null);
-  const modalOpen = toDelete !== null;
 
   const canAdd = images !== null && !uploading;
 
@@ -108,27 +107,6 @@ export default function ImagesPage() {
     },
     [],
   );
-
-  // modal aberto: trava a rolagem do fundo; ao fechar, devolve o foco
-  useEffect(() => {
-    if (!modalOpen) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      deleteOpener.current?.focus();
-    };
-  }, [modalOpen]);
-
-  // Esc fecha o modal de exclusão
-  useEffect(() => {
-    if (!toDelete) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !deleting) setToDelete(null);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [toDelete, deleting]);
 
   async function handleUpload() {
     setAddError("");
@@ -167,13 +145,13 @@ export default function ImagesPage() {
 
   // primeiro descobre em quantos posts a imagem é usada, depois pede confirmação
   async function askRemove(image: Image) {
-    deleteOpener.current = document.activeElement as HTMLElement | null;
+    const opener = document.activeElement as HTMLElement | null;
     setError("");
     setBusyId(image.image_id);
     try {
       const count = await getImageUsageCount(image.image_id);
       setDeleteError("");
-      setToDelete({ image, count });
+      setToDelete({ image, count, opener });
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -334,55 +312,25 @@ export default function ImagesPage() {
           className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/60 p-4 sm:items-center"
           onClick={() => !deleting && setToDelete(null)}
         >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-image-title"
-            aria-describedby="delete-image-desc"
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-2xl border border-slate-300 bg-white p-6 shadow-xl"
+          <ConfirmDialog
+            title="Apagar essa imagem?"
+            description={
+              <p id="delete-image-desc" className="mt-2 text-slate-600">
+                {toDelete.count > 0
+                  ? `Ela é usada em ${toDelete.count} ${toDelete.count === 1 ? "post" : "posts"}. Se você apagar, deixa de aparecer ${toDelete.count === 1 ? "nele" : "neles"}. `
+                  : "Ela não é usada em nenhum post. "}
+                Essa ação não pode ser desfeita.
+              </p>
+            }
+            confirmLabel="Apagar imagem"
+            busyLabel="Apagando..."
+            onConfirm={confirmRemove}
+            onCancel={() => setToDelete(null)}
           >
             <div className="mb-4 overflow-hidden rounded-xl border border-slate-200">
               <Thumb src={toDelete.image.path} />
             </div>
-
-            <h3
-              id="delete-image-title"
-              className="text-xl font-bold text-green-950"
-            >
-              Apagar esta imagem?
-            </h3>
-            <p id="delete-image-desc" className="mt-2 text-slate-600">
-              {toDelete.count > 0
-                ? `Ela é usada em ${toDelete.count} ${toDelete.count === 1 ? "post" : "posts"}. Se você apagar, deixa de aparecer ${toDelete.count === 1 ? "nele" : "neles"}. `
-                : "Ela não é usada em nenhum post. "}
-              Essa ação não pode ser desfeita.
-            </p>
-
-            {deleteError && (
-              <p className="mt-3 text-sm text-red-700">{deleteError}</p>
-            )}
-
-            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <button
-                type="button"
-                autoFocus
-                disabled={deleting}
-                onClick={() => setToDelete(null)}
-                className={ui.secondaryBtn}
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                disabled={deleting}
-                onClick={confirmRemove}
-                className={ui.dangerSolidBtn}
-              >
-                {deleting ? "Apagando..." : "Apagar imagem"}
-              </button>
-            </div>
-          </div>
+          </ConfirmDialog>
         </div>
       )}
     </AdminShell>

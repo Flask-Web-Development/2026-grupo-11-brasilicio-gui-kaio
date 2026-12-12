@@ -15,6 +15,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import ListSkeleton from "@/components/ui/ListSkeleton";
 import Badge from "@/components/ui/Badge";
 import ChipGroup from "@/components/ui/ChipGroup";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
 import {
   deletePost,
@@ -71,16 +72,6 @@ export default function DashboardPage() {
 
     handleLoad();
   }, [load]);
-
-  // Esc fecha o modal de exclusão
-  useEffect(() => {
-    if (!toDelete) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !deleting) setToDelete(null);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [toDelete, deleting]);
 
   function retry() {
     setLoading(true);
@@ -311,52 +302,22 @@ export default function DashboardPage() {
       </div>
 
       {toDelete && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/60 p-4 sm:items-center"
-          onClick={() => !deleting && setToDelete(null)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-title"
-            aria-describedby="delete-desc"
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-2xl border border-slate-300 bg-white p-6 shadow-xl"
-          >
-            <h3 id="delete-title" className="text-xl font-bold text-green-950">
-              Mover para a lixeira?
-            </h3>
+        <ConfirmDialog
+          title="Mover para a lixeira?"
+          description={
             <p id="delete-desc" className="mt-2 text-slate-600">
               “{toDelete.title}” sai do blog e fica na lixeira por 60 dias.
               Nesse prazo você pode restaurá-lo, e ele volta como rascunho.
               Depois disso, é apagado de vez.
             </p>
-
-            {deleteError && (
-              <p className="mt-3 text-sm text-red-700">{deleteError}</p>
-            )}
-
-            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <button
-                type="button"
-                autoFocus
-                disabled={deleting}
-                onClick={() => setToDelete(null)}
-                className={ui.secondaryBtn}
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                disabled={deleting}
-                onClick={confirmDelete}
-                className={ui.dangerSolidBtn}
-              >
-                {deleting ? "Movendo..." : "Mover para a lixeira"}
-              </button>
-            </div>
-          </div>
-        </div>
+          }
+          confirmLabel="Mover para a lixeira"
+          busyLabel="Movendo..."
+          busy={deleting}
+          error={deleteError}
+          onConfirm={confirmDelete}
+          onCancel={() => setToDelete(null)}
+        />
       )}
     </AdminShell>
   );
