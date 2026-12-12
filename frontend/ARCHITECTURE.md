@@ -23,6 +23,7 @@ frontend/
 │   ├── admin/                          # AdminShell (layout do painel) e PostForm
 │   ├── layout/                         # SiteShell (estrutura das páginas) e Header
 │   └── ui/                             # Peças genéricas: Badge, ChipGroup, ConfirmDialog, Modal, EmptyState, ErrorState e skeletons
+├── hooks/                              # useAsyncData, useCurrentUser e hooks de modal (Esc, rolagem, foco)
 ├── lib/
 │   ├── api/
 │   │   ├── client.ts                   # apiFetch, internalFetch e ApiError
@@ -47,7 +48,7 @@ O `app/layout.tsx` monta o cabeçalho para todas as rotas (via `components/layou
 
 ```text
 Tela (*Page.tsx)
-   │  chama
+   │  useAsyncData(fetcher) ou ação do usuário
    ▼
 lib/api/endpoints/*  ──>  apiFetch (client.ts)
                               │  fetch /api/backend/<rota>
@@ -75,6 +76,8 @@ lib/api/endpoints/*  ──>  apiFetch (client.ts)
 - Código reaproveitado fica em `lib/`: mensagens de erro (`errors.ts`), datas (`format.ts`), fontes (`fonts.ts`), classes do Tailwind (`ui.ts`) e rótulos (`labels/`). Telas e componentes importam de lá em vez de redefinir.
 - `lib/` não tem JSX: o que renderiza fica em `components/` ou ao lado da rota.
 - Estados de erro, vazio e carregamento, badges, chips e modais usam `components/ui/`; não recrie esses blocos nas telas. Esses componentes não têm `"use client"`: são importados só por telas de cliente (assim as props de função não precisam do sufixo `Action`).
+- Telas carregam dados com `useAsyncData(fetcher)`: o `fetcher` precisa ser estável (função do módulo ou `useCallback`), senão a busca entra em loop. Use `retry` no "Tentar novamente" e `await reload()` depois de criar, editar ou apagar.
+- Quem está logado vem de `useCurrentUser()`; telas e componentes não chamam `getCurrentUser` direto.
 - Tipos em `types/` devem acompanhar os schemas do backend.
 - `lib/server/` só pode ser importado por código executado no servidor.
 - Segredos nunca em variáveis `NEXT_PUBLIC_*`.
