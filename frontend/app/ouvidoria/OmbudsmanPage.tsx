@@ -27,7 +27,7 @@ export default function OmbudsmanPage() {
     error: loadError,
     retry,
     reload,
-  } = useAsyncData(getQuestions);
+  } = useAsyncData(getQuestions, "ombudsman:mine");
   const questions = data ?? [];
 
   const [type, setType] = useState<OmbudsmanQuestionType>(

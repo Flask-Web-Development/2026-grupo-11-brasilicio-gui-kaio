@@ -1,3 +1,9 @@
+import { clearCache } from "@/lib/cache";
+
+// POST, PUT, PATCH e DELETE mudam dados: o que estava em cache pode ter ficado velho
+const changesData = (method?: string) =>
+  method !== undefined && !["GET", "HEAD"].includes(method.toUpperCase());
+
 export class ApiError extends Error {
   status: number;
   details?: unknown;
@@ -91,6 +97,7 @@ export async function apiFetch<T = unknown>(
     const { message, details } = getResponseErrorMessage(data, response.status);
     throw new ApiError(message, response.status, details);
   }
+  if (changesData(options.method)) clearCache();
 
   if (data === null) return undefined as T;
   if (typeof data === "object" && data !== null && "data" in data) {
@@ -115,6 +122,7 @@ export async function internalFetch<T = unknown>(
     const { message, details } = getResponseErrorMessage(data, response.status);
     throw new ApiError(message, response.status, details);
   }
+  if (changesData(options.method)) clearCache(); // inclui login e logout
   if (data === null) return undefined as T;
   return data as T;
 }

@@ -34,7 +34,10 @@ const fetchOmbudsman = () =>
   );
 
 export default function OuvidoriaPage() {
-  const { data, loading, error, retry } = useAsyncData(fetchOmbudsman);
+  const { data, loading, error, retry } = useAsyncData(
+    fetchOmbudsman,
+    "ombudsman:admin",
+  );
   const questions = data?.questions ?? [];
   const names = data?.names ?? {};
   const [filter, setFilter] = useState("");

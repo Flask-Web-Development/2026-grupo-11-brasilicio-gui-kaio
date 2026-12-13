@@ -1,19 +1,33 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { getPublicPosts } from "@/lib/api/endpoints/posts";
+import { readCache, writeCache } from "@/lib/cache";
 import { errorMessage } from "@/lib/errors";
 
-import type { PostSummary } from "@/types/post";
+import type { PostPage, PostSummary } from "@/types/post";
 
 const POSTS_PER_PAGE = 9;
+
+// 1ª página de cada busca fica em cache (lib/cache): ao voltar para o blog a
+// lista aparece na hora e é atualizada por trás; as seguintes vêm pelo scroll
+const firstPageKey = (searchKey: string) => `posts:blog:${searchKey}`;
 
 // Lista do blog com scroll infinito: busca a página 1 sempre que o termo ou a
 // tag mudam, e a próxima página quando o "sentinela" (fim da lista) aparece na tela.
 export function useInfinitePosts(q: string, tagId: string) {
-  const [posts, setPosts] = useState<PostSummary[]>([]);
-  const [total, setTotal] = useState<number | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [hasMore, setHasMore] = useState(true);
+  const searchKey = JSON.stringify([q, tagId]);
+  const cachedFirstPage = () => readCache<PostPage>(firstPageKey(searchKey));
+
+  const [posts, setPosts] = useState<PostSummary[]>(
+    () => cachedFirstPage()?.items ?? [],
+  );
+  const [total, setTotal] = useState<number | null>(
+    () => cachedFirstPage()?.total ?? null,
+  );
+  const [isLoading, setIsLoading] = useState(() => !cachedFirstPage());
+  const [hasMore, setHasMore] = useState(
+    () => cachedFirstPage()?.has_next ?? true,
+  );
   const [error, setError] = useState("");
 
   // elemento no fim da lista: quando fica visível, carrega mais
@@ -26,15 +40,15 @@ export function useInfinitePosts(q: string, tagId: string) {
   const nextPageRef = useRef(1); // a API começa na página 1
   const requestRef = useRef(0); // descarta respostas de buscas antigas
 
-  // nova busca: limpa a lista na hora, sem esperar a resposta
-  const searchKey = JSON.stringify([q, tagId]);
+  // nova busca: troca a lista na hora (pelo cache, ou vazia), sem esperar a resposta
   const [currentKey, setCurrentKey] = useState(searchKey);
   if (searchKey !== currentKey) {
+    const hit = cachedFirstPage();
     setCurrentKey(searchKey);
-    setPosts([]);
-    setTotal(null);
-    setHasMore(true);
-    setIsLoading(true);
+    setPosts(hit?.items ?? []);
+    setTotal(hit?.total ?? null);
+    setHasMore(hit?.has_next ?? true);
+    setIsLoading(!hit);
     setError("");
   }
 
@@ -48,6 +62,7 @@ export function useInfinitePosts(q: string, tagId: string) {
       getPublicPosts({ page, per_page: POSTS_PER_PAGE, q, tag_id: tagId })
         .then((data) => {
           if (id !== requestRef.current) return;
+          if (page === 1) writeCache(firstPageKey(JSON.stringify([q, tagId])), data);
           setPosts((prev) => (reset ? data.items : [...prev, ...data.items]));
           setTotal(data.total);
           setHasMore(data.has_next);

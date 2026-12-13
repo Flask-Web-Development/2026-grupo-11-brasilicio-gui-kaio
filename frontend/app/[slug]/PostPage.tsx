@@ -31,7 +31,10 @@ export default function PostPage({ slug }: { slug: string }) {
       }),
     [slug],
   );
-  const { data: post, loading, error, retry } = useAsyncData(fetchPost);
+  const { data: post, loading, error, retry } = useAsyncData(
+    fetchPost,
+    `posts:public:${slug}`,
+  );
 
   if (!slug || (!loading && !error && post === null)) notFound();
 

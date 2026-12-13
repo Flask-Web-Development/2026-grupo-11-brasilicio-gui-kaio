@@ -31,7 +31,10 @@ const fetchDashboard = () => Promise.all([getPosts(), getPostDashboard()]);
 
 // painel: contadores, busca e lista de posts
 export default function DashboardPage() {
-  const { data, loading, error, retry, reload } = useAsyncData(fetchDashboard);
+  const { data, loading, error, retry, reload } = useAsyncData(
+    fetchDashboard,
+    "posts:dashboard",
+  );
   const [posts, stats] = data ?? [[], null];
 
   const [query, setQuery] = useState("");

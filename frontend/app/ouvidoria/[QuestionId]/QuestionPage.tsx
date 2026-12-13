@@ -45,7 +45,10 @@ export default function QuestionPage({ questionId }: { questionId: string }) {
       ]),
     [questionId],
   );
-  const { data, error: loadError, retry, reload } = useAsyncData(fetchThread);
+  const { data, error: loadError, retry, reload } = useAsyncData(
+    fetchThread,
+    `ombudsman:thread:${questionId}`,
+  );
   const [question, messages] = data ?? [null, []];
 
   // o admin consulta os dados de identificação do solicitante (se falhar, não aparece)

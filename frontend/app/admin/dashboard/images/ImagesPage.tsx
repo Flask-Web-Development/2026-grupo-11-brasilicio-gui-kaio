@@ -38,7 +38,7 @@ export default function ImagesPage() {
     setData: setImages,
     error: loadError,
     retry,
-  } = useAsyncData(fetchUploaded);
+  } = useAsyncData(fetchUploaded, "images:uploaded");
 
   // erro de ações (copiar endereço, verificar uso); o de carregamento vem do hook
   const [error, setError] = useState("");
