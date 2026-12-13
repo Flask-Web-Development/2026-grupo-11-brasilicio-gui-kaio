@@ -24,7 +24,7 @@ export default function CreatePostPage() {
     data: allTags,
     loading: tagsLoading,
     error: tagsError,
-  } = useAsyncData(fetchAllTags);
+  } = useAsyncData(fetchAllTags, "tags:by-use");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 

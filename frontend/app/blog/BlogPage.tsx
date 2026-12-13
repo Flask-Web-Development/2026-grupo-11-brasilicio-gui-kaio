@@ -21,7 +21,7 @@ const fetchTopTags = () => getTagsByUse(10);
 
 // blog: busca, filtro por tag e lista com scroll infinito
 export default function BlogPage() {
-  const tags = useAsyncData(fetchTopTags).data ?? [];
+  const tags = useAsyncData(fetchTopTags, "tags:top").data ?? [];
   const { search, setSearch, query, applyNow, clear } =
     useDebouncedSearch(SEARCH_DEBOUNCE_MS);
   const [tagId, setTagId] = useState("");

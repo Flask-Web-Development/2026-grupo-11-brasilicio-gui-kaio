@@ -34,7 +34,7 @@ export default function TrashPage() {
     error: loadError,
     retry,
     reload,
-  } = useAsyncData(getPostTrash);
+  } = useAsyncData(getPostTrash, "posts:trash");
   const posts = data ?? [];
   const [actionError, setActionError] = useState("");
   const [restoringId, setRestoringId] = useState<string | null>(null);

@@ -21,7 +21,10 @@ import { ui } from "@/lib/ui";
 import type { Tag } from "@/types/tag";
 
 export default function TagsPage() {
-  const { data, loading, error: loadError, reload } = useAsyncData(getTags);
+  const { data, loading, error: loadError, reload } = useAsyncData(
+    getTags,
+    "tags:all",
+  );
   const tags = data ?? [];
   const [actionError, setActionError] = useState("");
 

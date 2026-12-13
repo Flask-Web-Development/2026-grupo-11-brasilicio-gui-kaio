@@ -36,7 +36,7 @@ export default function UsersPage() {
     error: loadError,
     retry,
     reload,
-  } = useAsyncData(getUsers);
+  } = useAsyncData(getUsers, "users:all");
   const users = data ?? [];
 
   const [actionError, setActionError] = useState("");

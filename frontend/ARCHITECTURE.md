@@ -88,7 +88,7 @@ As páginas de detalhe (post, solicitação e editor de post) seguem o mesmo esq
 | | `ChipGroup`, `SearchInput` | Filtros de escolha única e busca com lupa |
 | | `Modal`, `ConfirmDialog`, `InlineConfirm` | Modal, confirmação em modal e confirmação no próprio lugar |
 | | `BackLink`, `MetaList`, `MetaItem` | "Voltar para..." e as informações da barra lateral |
-| `hooks/` | `useAsyncData` | Carrega dados com `loading`, `error`, `retry` e `reload` |
+| `hooks/` | `useAsyncData` | Carrega dados com `loading`, `error`, `retry` e `reload`; com uma chave, guarda em cache (`lib/cache.ts`) |
 | | `useCurrentUser` | Quem está logado (atualiza a cada troca de página) |
 | | `useLoginForm` | Estado e envio dos formulários de login |
 | | `useImageUpload` | Envio de imagem com validação, "enviando" e erro |
@@ -133,6 +133,7 @@ lib/api/endpoints/*  ──>  apiFetch (client.ts)
 - Estados de erro, vazio e carregamento, avisos, badges, chips, buscas, confirmações e modais usam `components/ui/`; não recrie esses blocos nas telas.
 - Só os componentes de tela abertos por um `page.tsx` (e os que precisam ser de cliente por conta própria, como o `Header`) têm `"use client"`. As peças importadas por eles não têm: assim as props de função não precisam do sufixo `Action`.
 - Telas carregam dados com `useAsyncData(fetcher)`: o `fetcher` precisa ser estável (função do módulo ou `useCallback`), senão a busca entra em loop. Use `retry` no "Tentar novamente" e `await reload()` depois de criar, editar ou apagar.
+- Para a tela abrir na hora quando a pessoa volta a ela, passe uma chave: `useAsyncData(fetcher, "posts:dashboard")`. Os dados ficam em memória na aba (`lib/cache.ts`): aparecem na hora e são atualizados por trás. A chave muda junto com o fetcher (`posts:public:${slug}`). Qualquer POST/PUT/DELETE (e login/logout) limpa o cache inteiro, então não é preciso invalidar à mão. Telas de edição de formulário (ex.: editar post) não usam cache, para não abrir com valores velhos.
 - Quem está logado vem de `useCurrentUser()`; telas e componentes não chamam `getCurrentUser` direto.
 - Tipos em `types/` devem acompanhar os schemas do backend.
 - `lib/server/` só pode ser importado por código executado no servidor.
