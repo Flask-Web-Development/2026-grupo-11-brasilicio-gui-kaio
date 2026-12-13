@@ -45,6 +45,7 @@ frontend/
 │   ├── fonts.ts                        # Fontes do Google (display e reading)
 │   ├── format.ts                       # Datas, toTimestamp (ordenação) e humanize
 │   ├── imageUpload.ts                  # Seletor e validação de imagens; parseImageSrc
+│   ├── cover.ts                        # Enquadramento da capa (foco + zoom) e o estilo que recorta a imagem
 │   ├── images.ts                       # Nome do arquivo e filtro das imagens enviadas (galeria)
 │   ├── labels/                         # Rótulos e cores: ombudsman.ts (tipo e status) e user.ts (papel)
 │   ├── nav.ts                          # Links do Header (navLinksFor) e isActive
@@ -83,6 +84,7 @@ As páginas de detalhe (post, solicitação e editor de post) seguem o mesmo esq
 | | `ListSkeleton`, `DetailSkeleton`, `DetailError` | Carregamento de listas e páginas de detalhe; erro de página de detalhe |
 | | `Alert` | Aviso em caixa: erro de uma ação, sucesso ou informação |
 | | `Badge`, `TagList` | Selos de status/tipo/papel e tags de um post |
+| | `CoverImage` | Capa de post já recortada pelo enquadramento salvo (blog, post e painel) |
 | | `ChipGroup`, `SearchInput` | Filtros de escolha única e busca com lupa |
 | | `Modal`, `ConfirmDialog`, `InlineConfirm` | Modal, confirmação em modal e confirmação no próprio lugar |
 | | `BackLink`, `MetaList`, `MetaItem` | "Voltar para..." e as informações da barra lateral |

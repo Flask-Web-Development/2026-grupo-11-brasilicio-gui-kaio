@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from sqlalchemy import String, ForeignKey, Integer, Enum, Index, text, Uuid
+from sqlalchemy import Float, String, ForeignKey, Integer, Enum, Index, text, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 import enum
@@ -33,6 +33,12 @@ class PostImage(Base):
     width: Mapped[int | None] = mapped_column(Integer, nullable=True)
     height: Mapped[int | None] = mapped_column(Integer, nullable=True)
     alt: Mapped[str | None] = mapped_column(String, nullable=True)
+    # Enquadramento da capa (só no vínculo THUMBNAIL): ponto de foco em % da
+    # imagem (0-100) e zoom (1-3). Fica no vínculo, não na Image, para a mesma
+    # imagem poder aparecer inteira no corpo do post ou em outros posts.
+    focus_x: Mapped[float | None] = mapped_column(Float, nullable=True)
+    focus_y: Mapped[float | None] = mapped_column(Float, nullable=True)
+    zoom: Mapped[float | None] = mapped_column(Float, nullable=True)
 
     post: Mapped[Post] = relationship(back_populates="post_images")
     image: Mapped[Image] = relationship(back_populates="post_images")

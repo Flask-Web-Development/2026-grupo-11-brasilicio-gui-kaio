@@ -94,7 +94,9 @@ export default function PostForm({
                 <ThumbnailField
                   url={form.thumbnailUrl}
                   alt={form.thumbnailAlt}
-                  onUrlChange={form.setThumbnailUrl}
+                  crop={form.thumbnailCrop}
+                  onUrlChange={form.changeThumbnailUrl}
+                  onCropChange={form.setThumbnailCrop}
                   onAltChange={form.setThumbnailAlt}
                   onUpload={form.uploadThumbnail}
                   onRemove={form.removeThumbnail}

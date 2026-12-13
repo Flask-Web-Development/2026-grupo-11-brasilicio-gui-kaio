@@ -73,6 +73,18 @@ def create_db():
                 connection.exec_driver_sql(
                     'ALTER TABLE "Image" ADD COLUMN content_type VARCHAR(100)'
                 )
+            # enquadramento da capa (bancos criados antes dessas colunas)
+            link_columns = {
+                row[1]
+                for row in connection.exec_driver_sql(
+                    'PRAGMA table_info("Mapping_Post_Image")'
+                )
+            }
+            for column in ("focus_x", "focus_y", "zoom"):
+                if column not in link_columns:
+                    connection.exec_driver_sql(
+                        f'ALTER TABLE "Mapping_Post_Image" ADD COLUMN {column} FLOAT'
+                    )
         elif engine.dialect.name == "postgresql":
             connection.exec_driver_sql(
                 'ALTER TABLE "Image" ADD COLUMN IF NOT EXISTS data BYTEA'
@@ -80,6 +92,10 @@ def create_db():
             connection.exec_driver_sql(
                 'ALTER TABLE "Image" ADD COLUMN IF NOT EXISTS content_type VARCHAR(100)'
             )
+            for column in ("focus_x", "focus_y", "zoom"):
+                connection.exec_driver_sql(
+                    f'ALTER TABLE "Mapping_Post_Image" ADD COLUMN IF NOT EXISTS {column} FLOAT'
+                )
 
 def get_db():
     db = SessionLocal()

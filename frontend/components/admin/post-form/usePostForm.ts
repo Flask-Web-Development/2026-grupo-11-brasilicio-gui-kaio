@@ -3,6 +3,7 @@ import type { Editor } from "@tiptap/react";
 
 import { useImageUpload } from "@/hooks/useImageUpload";
 
+import { DEFAULT_COVER_CROP, type CoverCrop } from "@/lib/cover";
 import { parseImageSrc, pickImageFile } from "@/lib/imageUpload";
 import {
   finalizeSlug,
@@ -43,6 +44,7 @@ export function usePostForm({ mode, initial, onSubmitAction }: UsePostFormOption
   const [tags, setTags] = useState<string[]>(start.tags);
   const [thumbnailUrl, setThumbnailUrl] = useState(start.thumbnailUrl);
   const [thumbnailAlt, setThumbnailAlt] = useState(start.thumbnailAlt);
+  const [thumbnailCrop, setThumbnailCrop] = useState<CoverCrop>(start.thumbnailCrop);
   const [localError, setLocalError] = useState("");
   const thumbnailUpload = useImageUpload();
 
@@ -80,15 +82,21 @@ export function usePostForm({ mode, initial, onSubmitAction }: UsePostFormOption
     );
   }
 
+  // outra imagem de capa: o enquadramento da anterior não vale mais
+  function changeThumbnailUrl(value: string) {
+    setThumbnailUrl(value);
+    setThumbnailCrop(DEFAULT_COVER_CROP);
+  }
+
   async function uploadThumbnail() {
     const file = await pickImageFile();
     if (!file) return;
     const image = await thumbnailUpload.upload(file);
-    if (image) setThumbnailUrl(image.path);
+    if (image) changeThumbnailUrl(image.path);
   }
 
   function removeThumbnail() {
-    setThumbnailUrl("");
+    changeThumbnailUrl("");
     setThumbnailAlt("");
   }
 
@@ -149,6 +157,7 @@ export function usePostForm({ mode, initial, onSubmitAction }: UsePostFormOption
       tags,
       thumbnailUrl: parsedThumbnail,
       thumbnailAlt: thumbnailAlt.trim(),
+      thumbnailCrop,
     });
   }
 
@@ -163,6 +172,7 @@ export function usePostForm({ mode, initial, onSubmitAction }: UsePostFormOption
     tags,
     thumbnailUrl,
     thumbnailAlt,
+    thumbnailCrop,
     // estado calculado
     published,
     fixedPreview: isFixed && published, // mostra a faixa e o selo "Fixado", como no blog
@@ -187,8 +197,9 @@ export function usePostForm({ mode, initial, onSubmitAction }: UsePostFormOption
     changeStatus,
     setIsFixed,
     toggleTag,
-    setThumbnailUrl,
+    changeThumbnailUrl,
     setThumbnailAlt,
+    setThumbnailCrop,
     uploadThumbnail,
     removeThumbnail,
     submit,
