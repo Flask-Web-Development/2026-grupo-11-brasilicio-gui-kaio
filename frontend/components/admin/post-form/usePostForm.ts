@@ -4,7 +4,13 @@ import type { Editor } from "@tiptap/react";
 import { useImageUpload } from "@/hooks/useImageUpload";
 
 import { parseImageSrc, pickImageFile } from "@/lib/imageUpload";
-import { finalizeSlug, isValidSlug, sanitizeSlug, slugify } from "@/lib/slug";
+import {
+  finalizeSlug,
+  isReservedSlug,
+  isValidSlug,
+  sanitizeSlug,
+  slugify,
+} from "@/lib/slug";
 
 import { PostStatus } from "@/types/post";
 
@@ -109,6 +115,14 @@ export function usePostForm({ mode, initial, onSubmitAction }: UsePostFormOption
       return;
     }
 
+    if (isReservedSlug(finalSlug)) {
+      setLocalError(
+        `"${finalSlug}" é o endereço de uma página do site. Escolha outro slug.`,
+      );
+      slugRef.current?.focus();
+      return;
+    }
+
     const thumbnail = thumbnailUrl.trim();
     const parsedThumbnail = thumbnail ? parseImageSrc(thumbnail) : "";
     if (parsedThumbnail === null) {
@@ -153,7 +167,7 @@ export function usePostForm({ mode, initial, onSubmitAction }: UsePostFormOption
     published,
     fixedPreview: isFixed && published, // mostra a faixa e o selo "Fixado", como no blog
     revertingToDraft: start.status === PostStatus.PUBLICADO && !published,
-    slugInvalid: slug.length > 0 && !isValidSlug(slug),
+    slugInvalid: slug.length > 0 && (!isValidSlug(slug) || isReservedSlug(slug)),
     contentMissing: Boolean(localError) && !content.trim(),
     localError,
     uploadingThumbnail: thumbnailUpload.uploading,

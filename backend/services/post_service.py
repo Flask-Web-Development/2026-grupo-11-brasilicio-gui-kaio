@@ -24,6 +24,16 @@ PUBLIC_POST_LOAD_OPTIONS = (
 def get_post(post_id: UUID, session: Session) -> Post | None:
     return session.get(Post, post_id)
 
+# Posts ficam em /<slug> no frontend, então o slug não pode ser o nome de uma
+# rota do site. Mesma lista do frontend (frontend/lib/slug.ts, RESERVED_SLUGS).
+RESERVED_SLUGS = frozenset({"admin", "api", "auth", "blog", "ouvidoria", "privacidade"})
+
+def check_slug_available(slug: str, session: Session, exclude_id: UUID | None = None) -> None:
+    if slug in RESERVED_SLUGS:
+        raise ValueError("Slug is reserved for a site page")
+    if slug_in_use(slug, session, exclude_id):
+        raise ValueError("Slug already in use")
+
 def slug_in_use(slug: str, session: Session, exclude_id: UUID | None = None) -> bool:
     statement = select(Post.post_id).where(Post.slug == slug)
     if exclude_id is not None:
@@ -84,8 +94,7 @@ def set_thumbnail_alt(post: Post, alt: str | None) -> None:
 def create_post(data: PostCreate, published_by: str | None, session: Session) -> Post:
     if data.status == Status.PUBLICADO and published_by is None:
         raise ValueError("Publishing requires a persisted SUAP user")
-    if slug_in_use(data.slug, session):
-        raise ValueError("Slug already in use")
+    check_slug_available(data.slug, session)
     tags = get_tags(data.tags, session)
     post_images = get_post_images(data.images, session)
     post = Post(**data.model_dump(exclude={"tags", "images", "thumbnail_url", "thumbnail_alt"}))
@@ -260,8 +269,8 @@ def update_post(
         if field in values and values[field] is None:
             raise ValueError(f"{field} cannot be null")
 
-    if "slug" in values and slug_in_use(values["slug"], session, post.post_id):
-        raise ValueError("Slug already in use")
+    if "slug" in values and values["slug"] != post.slug:
+        check_slug_available(values["slug"], session, post.post_id)
 
     next_status = values.get("status", post.status)
     next_is_fixed = values.get("is_fixed", post.is_fixed)

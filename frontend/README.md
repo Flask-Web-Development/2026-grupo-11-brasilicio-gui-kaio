@@ -66,7 +66,7 @@ O escopo OAuth pedido ao SUAP é `identificacao email`.
 | Rota | Quem acessa |
 | ---- | ----------- |
 | `/` | público |
-| `/blog`, `/blog/<slug>` | público |
+| `/blog`, `/<slug>` (post; `/blog/<slug>` redireciona) | público |
 | `/auth` | público |
 | `/admin` | público (login do Admin Master) |
 | `/ouvidoria`, `/ouvidoria/<id>` | usuário logado |

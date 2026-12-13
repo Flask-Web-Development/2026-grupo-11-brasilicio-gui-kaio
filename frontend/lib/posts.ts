@@ -9,7 +9,7 @@ export const isPublished = (post: Pick<Post, "status">) =>
   post.status === PostStatus.PUBLICADO;
 
 // endereço público do post
-export const postHref = (slug: string) => `/blog/${encodeURIComponent(slug)}`;
+export const postHref = (slug: string) => `/${encodeURIComponent(slug)}`;
 
 // autor exibido no blog (regra da API): quem editou por último; se nunca editou, quem publicou
 export const authorName = (

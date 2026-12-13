@@ -8,8 +8,9 @@ frontend/
 │   ├── page.tsx, LandingPage.tsx       # Página inicial
 │   ├── blog/                           # Lista pública com busca, filtro por tag e scroll infinito (useInfinitePosts)
 │   │   ├── _components/                # BlogSidebar, PostCard e FeedStatus
-│   │   └── [PostId]/                   # Post por slug
-│   │       └── _components/            # PostHero, PostMeta, PostCover, PostContent e PostFooter
+│   │   └── [PostId]/                   # Endereço antigo (/blog/<slug>): redireciona para /<slug>
+│   ├── [slug]/                         # Post público em /<slug> (slugs com nome de rota são proibidos: lib/slug)
+│   │   └── _components/                # PostHero, PostMeta, PostCover, PostContent e PostFooter
 │   ├── ouvidoria/                      # Ouvidoria do usuário (lista e nova solicitação)
 │   │   └── [QuestionId]/               # Conversa de uma solicitação (aluno e admin)
 │   │       └── _components/            # QuestionHero, QuestionInfo, QuestionActions, MessageThread, MessageItem e ReplyForm

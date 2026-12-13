@@ -8,7 +8,7 @@ Plataforma web que centraliza as informações do IFRN Campus Parnamirim em um s
 
 - Página inicial e blog com posts recentes e posts fixados no topo.
 - Busca por título, subtítulo, conteúdo e filtro por tag, com paginação.
-- Página de cada post, acessada pelo slug (`/blog/<slug>`), com tags, autor e datas.
+- Página de cada post, acessada pelo slug (`/<slug>`; o endereço antigo `/blog/<slug>` redireciona), com tags, autor e datas.
 
 ### Usuários autenticados (SUAP)
 
