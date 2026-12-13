@@ -52,7 +52,7 @@ export default function BlogSidebar({
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="Buscar publicações"
-          className="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-2 text-slate-700 placeholder:text-slate-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700"
+          className={`w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-2 text-slate-700 placeholder:text-slate-400 ${ui.focus}`}
         />
       </form>
 

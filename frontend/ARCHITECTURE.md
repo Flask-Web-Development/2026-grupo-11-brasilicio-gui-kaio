@@ -54,9 +54,10 @@ frontend/
 │   ├── sanitize.ts                     # sanitizePostHtml (DOMPurify; só deixa iframes do YouTube)
 │   ├── server/backend.ts               # fetch ao backend (somente servidor)
 │   ├── slug.ts                         # slugify e regras do campo de slug
-│   ├── ui.ts                           # Classes do Tailwind compartilhadas (botões, campos, chips, cores)
+│   ├── ui.ts                           # Classes do Tailwind compartilhadas (botões, campos, chips, cores; variantes douradas p/ fundo escuro)
 │   ├── urls.ts                         # Links e vídeos do YouTube digitados no editor
-│   └── users.ts                        # isStudent, displayName e filtro/ordem da lista de usuários
+│   ├── users.ts                        # isStudent, displayName e filtro/ordem da lista de usuários
+│   └── version.ts                      # APP_VERSION (do package.json, atualizado pelo Release Please) e link das notas
 ├── types/                              # Tipos que espelham os schemas do backend
 ├── proxy.ts                            # Guarda das rotas protegidas
 └── public/
