@@ -4,12 +4,13 @@ import { useRouter } from "next/navigation";
 
 import { useCallback, useState } from "react";
 
-import PostForm, {
-  formShell,
+import PostForm from "@/components/admin/post-form/PostForm";
+import {
+  postToFormValues,
   toPayload,
   type PostFormValues,
-} from "@/components/admin/PostForm";
-import ErrorState from "@/components/ui/ErrorState";
+} from "@/components/admin/post-form/values";
+import DetailError from "@/components/ui/DetailError";
 import DetailSkeleton from "@/components/ui/DetailSkeleton";
 
 import { useAsyncData } from "@/hooks/useAsyncData";
@@ -35,17 +36,7 @@ export default function EditPostPage({ PostId }: { PostId: string }) {
     (): Promise<Loaded> =>
       Promise.all([getPost(PostId), getTagsByUse(0).catch(() => null)]).then(
         ([post, tags]) => ({
-          initial: {
-            title: post.title,
-            slug: post.slug,
-            subtitle: post.subtitle ?? "",
-            content: post.content,
-            status: post.status,
-            isFixed: post.is_fixed,
-            tags: post.tags.map((t) => t.tag_id),
-            thumbnailUrl: post.thumbnail_url ?? "",
-            thumbnailAlt: post.thumbnail_alt ?? "",
-          },
+          initial: postToFormValues(post),
           allTags: tags ?? post.tags,
           tagsFailed: tags === null,
           deleted: post.deleted_at !== null,
@@ -72,17 +63,13 @@ export default function EditPostPage({ PostId }: { PostId: string }) {
 
   if (loadError) {
     return (
-      <div className={formShell}>
-        <div className="mx-auto w-full max-w-5xl px-4 py-12 sm:px-6">
-          <ErrorState
-            title="Não foi possível abrir este post."
-            message={loadError}
-            onRetry={retry}
-            backHref="/admin/dashboard"
-            backLabel="Voltar para posts"
-          />
-        </div>
-      </div>
+      <DetailError
+        title="Não foi possível abrir este post."
+        message={loadError}
+        onRetry={retry}
+        backHref="/admin/dashboard"
+        backLabel="Voltar para posts"
+      />
     );
   }
 
@@ -90,7 +77,6 @@ export default function EditPostPage({ PostId }: { PostId: string }) {
     return (
       <DetailSkeleton
         label="Carregando post"
-        className={formShell}
         heroLines={[
           "h-9 w-48 rounded-full",
           "mt-5 h-9 w-full max-w-2xl rounded",

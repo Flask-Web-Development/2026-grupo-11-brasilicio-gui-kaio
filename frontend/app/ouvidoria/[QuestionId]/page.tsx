@@ -6,6 +6,12 @@ export const metadata: Metadata = {
   title: "Solicitação da Ouvidoria",
 };
 
-export default function Page() {
-  return <QuestionPage />;
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ QuestionId: string }>;
+}) {
+  const { QuestionId } = await params;
+
+  return <QuestionPage questionId={QuestionId} />;
 }

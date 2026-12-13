@@ -1,77 +1,26 @@
 "use client";
 
-import Link from "next/link";
-import { notFound, useParams } from "next/navigation";
-
-import DOMPurify from "dompurify";
-
 import { useCallback } from "react";
-import { FiChevronLeft } from "react-icons/fi";
+import { notFound } from "next/navigation";
 
-import ErrorState from "@/components/ui/ErrorState";
+import DetailLayout from "@/components/layout/DetailLayout";
+import PageShell from "@/components/layout/PageShell";
+import DetailError from "@/components/ui/DetailError";
 import DetailSkeleton from "@/components/ui/DetailSkeleton";
-import Badge from "@/components/ui/Badge";
 
 import { useAsyncData } from "@/hooks/useAsyncData";
 
 import { getPublicPost } from "@/lib/api/endpoints/posts";
 import { isNotFoundError } from "@/lib/errors";
-import { formatLongDate } from "@/lib/format";
-import { display, reading } from "@/lib/fonts";
-import { ui } from "@/lib/ui";
 
-const shell = `${display.className} min-h-[calc(100svh-5rem)] bg-slate-200 text-slate-700 md:min-h-[calc(100svh-4rem)]`;
+import PostContent from "./_components/PostContent";
+import PostCover from "./_components/PostCover";
+import PostFooter from "./_components/PostFooter";
+import PostHero from "./_components/PostHero";
+import PostMeta from "./_components/PostMeta";
 
-// Estilo do HTML do TipTap na página pública. O Tailwind zera listas e títulos,
-// então eles são restaurados aqui; imagens e vídeos nunca passam da largura.
-const contentClass = [
-  "[&_p]:my-4",
-  "[&_h1]:mt-8 [&_h1]:mb-3 [&_h1]:text-3xl [&_h1]:font-bold [&_h1]:text-green-950",
-  "[&_h2]:mt-8 [&_h2]:mb-3 [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-green-950",
-  "[&_h3]:mt-6 [&_h3]:mb-2 [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:text-green-950",
-  "[&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-6",
-  "[&_ol]:my-4 [&_ol]:list-decimal [&_ol]:pl-6",
-  "[&_blockquote]:my-6 [&_blockquote]:border-l-4 [&_blockquote]:border-slate-300 [&_blockquote]:pl-4 [&_blockquote]:text-slate-600",
-  "[&_a]:text-green-800 [&_a]:underline [&_a]:underline-offset-2",
-  // imagens: respeitam a largura escolhida no editor, mas nunca estouram a coluna
-  "[&_img]:inline-block [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-lg [&_img]:align-middle",
-  // vídeo do YouTube: ocupa a largura toda em 16:9 (o iframe vem com 640x360 fixo)
-  "[&_div[data-youtube-video]]:my-6",
-  "[&_iframe]:aspect-video [&_iframe]:h-auto [&_iframe]:w-full [&_iframe]:rounded-xl",
-].join(" ");
-
-// O conteúdo é HTML gerado pelo TipTap. Sanitiza antes de renderizar e só deixa
-// passar <iframe> de vídeo do YouTube (o resto dos iframes é removido).
-let youtubeHookAdded = false;
-function sanitizeContent(html: string) {
-  if (!youtubeHookAdded) {
-    DOMPurify.addHook("afterSanitizeAttributes", (node: Node) => {
-      if (
-        node instanceof HTMLIFrameElement &&
-        !/^https:\/\/(www\.)?youtube(-nocookie)?\.com\/embed\//.test(
-          node.getAttribute("src") ?? "",
-        )
-      ) {
-        node.remove();
-      }
-    });
-    youtubeHookAdded = true;
-  }
-  return DOMPurify.sanitize(html, {
-    ADD_TAGS: ["iframe"],
-    ADD_ATTR: ["allow", "allowfullscreen", "frameborder"],
-  });
-}
-
-// "id" agora recebe o SLUG da URL. Se o page.tsx não passar nada, lê da rota.
-export default function PostPage({ id }: { id?: string }) {
-  const params = useParams<{
-    slug?: string;
-    postId?: string;
-    PostId?: string;
-  }>();
-  const slug = id ?? params.slug ?? params.postId ?? params.PostId ?? "";
-
+// post público do blog, aberto pelo slug da URL
+export default function PostPage({ slug }: { slug: string }) {
   // 404 não é erro de tela: vira null e mostra a página "não encontrado"
   const fetchPost = useCallback(
     () =>
@@ -87,17 +36,13 @@ export default function PostPage({ id }: { id?: string }) {
 
   if (error) {
     return (
-      <div className={shell}>
-        <div className="mx-auto w-full max-w-5xl px-4 py-12 sm:px-6">
-          <ErrorState
-            title="Não foi possível abrir esta publicação."
-            message={error}
-            onRetry={retry}
-            backHref="/blog"
-            backLabel="Voltar para publicações"
-          />
-        </div>
-      </div>
+      <DetailError
+        title="Não foi possível abrir esta publicação."
+        message={error}
+        onRetry={retry}
+        backHref="/blog"
+        backLabel="Voltar para publicações"
+      />
     );
   }
 
@@ -105,7 +50,6 @@ export default function PostPage({ id }: { id?: string }) {
     return (
       <DetailSkeleton
         label="Carregando publicação"
-        className={shell}
         heroLines={[
           "h-9 w-48 rounded-full",
           "mt-5 h-7 w-full max-w-2xl rounded sm:h-9",
@@ -116,136 +60,30 @@ export default function PostPage({ id }: { id?: string }) {
     );
   }
 
-  // regra da API: quem editou por último; se nunca editou, quem publicou
-  const author = post.updated_by_name ?? post.published_by_name;
-  const published = formatLongDate(post.published_at);
-  const edited = formatLongDate(post.updated_at);
-  const image = post.thumbnail_url;
-
   return (
-    <div className={shell}>
-      <header className="bg-green-950">
-        <div className="mx-auto w-full max-w-5xl px-4 pb-8 pt-5 sm:px-6 sm:pb-10 sm:pt-6">
-          <Link
-            href="/blog"
-            className="inline-flex items-center place-content-center gap-2 rounded-full border border-green-100/40 bg-green-900 px-4 py-2 text-sm font-semibold text-white transition-colors hover:border-green-100 hover:bg-green-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
-          >
-            <FiChevronLeft size={20} />
-            Voltar para publicações
-          </Link>
+    <PageShell>
+      <PostHero
+        title={post.title}
+        subtitle={post.subtitle}
+        isFixed={post.is_fixed}
+      />
 
-          <div
-            className={`mt-5 max-w-3xl border-l-4 pl-4 sm:pl-5 ${
-              post.is_fixed ? "border-amber-400" : "border-transparent"
-            }`}
-          >
-            {post.is_fixed && (
-              <Badge tone={ui.tone.highlight} className="mb-3 inline-block">
-                Fixado
-              </Badge>
-            )}
-
-            <h1 className="text-balance text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-3xl lg:text-4xl">
-              {post.title}
-            </h1>
-
-            {post.subtitle && (
-              <p
-                className={`${reading.className} mt-3 text-base leading-relaxed text-green-100/80 sm:text-lg`}
-              >
-                {post.subtitle}
-              </p>
-            )}
-          </div>
-        </div>
-      </header>
-
-      <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-10 lg:py-12">
-        <aside
-          aria-label="Informações da publicação"
-          className="lg:order-last lg:sticky lg:top-24 lg:self-start"
-        >
-          <dl className="divide-y divide-slate-300 border-y border-slate-300">
-            {author && (
-              <div className="py-4">
-                <dt className="text-sm text-slate-500">Autor</dt>
-                <dd className="mt-1 font-semibold text-green-950">{author}</dd>
-              </div>
-            )}
-
-            <div className="py-4">
-              <dt className="text-sm text-slate-500">Publicado em</dt>
-              <dd className="mt-1 font-semibold text-green-950">
-                {published ? (
-                  <time dateTime={post.published_at ?? undefined}>
-                    {published}
-                  </time>
-                ) : (
-                  "Data não informada"
-                )}
-              </dd>
-            </div>
-
-            {edited && edited !== published && (
-              <div className="py-4">
-                <dt className="text-sm text-slate-500">Atualizado em</dt>
-                <dd className="mt-1 font-semibold text-green-950">
-                  <time dateTime={post.updated_at ?? undefined}>{edited}</time>
-                </dd>
-              </div>
-            )}
-
-            {post.tags.length > 0 && (
-              <div className="py-4">
-                <dt className="text-sm text-slate-500">Tags</dt>
-                <dd className="mt-2">
-                  <ul className="flex flex-wrap gap-2">
-                    {post.tags.map((t) => (
-                      <li
-                        key={t.tag_id}
-                        className="rounded-md border border-slate-300 bg-white px-2 py-0.5 text-xs font-medium text-slate-600"
-                      >
-                        {t.name}
-                      </li>
-                    ))}
-                  </ul>
-                </dd>
-              </div>
-            )}
-          </dl>
-        </aside>
-
-        <article className="min-w-0 rounded-2xl border border-slate-300 bg-white p-6 sm:p-6 lg:order-first">
-          {image && (
-            <img
-              src={image}
-              // vazio = decorativa (o leitor de tela pula)
-              alt={post.thumbnail_alt ?? ""}
-              className="mb-8 aspect-video w-full rounded-xl bg-slate-100 object-cover"
-              onError={(e) => {
-                // link quebrado: some com a capa em vez de mostrar o ícone de erro
-                e.currentTarget.hidden = true;
-              }}
-            />
+      <DetailLayout
+        wide
+        asideLabel="Informações da publicação"
+        aside={<PostMeta post={post} />}
+      >
+        <article className="rounded-2xl border border-slate-300 bg-white p-6">
+          {post.thumbnail_url && (
+            <PostCover src={post.thumbnail_url} alt={post.thumbnail_alt} />
           )}
 
-          {/* content é HTML do TipTap (sanitizado); contentClass estiliza títulos, listas, imagens e vídeos */}
-          <div
-            className={`${reading.className} ${contentClass} max-w-prose text-lg leading-8 text-slate-700 sm:text-xl sm:leading-9`}
-            dangerouslySetInnerHTML={{ __html: sanitizeContent(post.content) }}
-          />
+          {/* HTML do TipTap, sanitizado dentro do PostContent */}
+          <PostContent html={post.content} />
 
-          <div className="mt-10 border-t border-slate-200 pt-6">
-            <p className="mb-4 text-xs text-slate-500">
-              O PAE - IFPAR não é um meio oficial de comunicação do IFRN
-            </p>
-
-            <Link href="/blog" className={ui.secondaryBtn}>
-              Voltar para publicações
-            </Link>
-          </div>
+          <PostFooter />
         </article>
-      </div>
-    </div>
+      </DetailLayout>
+    </PageShell>
   );
 }

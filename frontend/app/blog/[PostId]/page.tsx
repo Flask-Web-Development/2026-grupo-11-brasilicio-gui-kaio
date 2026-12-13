@@ -31,5 +31,5 @@ export default async function Page({
 }) {
   const { PostId } = await params;
 
-  return <PostPage id={PostId} />;
+  return <PostPage slug={PostId} />;
 }

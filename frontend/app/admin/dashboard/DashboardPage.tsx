@@ -2,20 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import {
-  BiSearch,
-  BiSolidEdit,
-  BiSolidFilePlus,
-  BiSolidTrash,
-} from "react-icons/bi";
+import { BiSolidFilePlus } from "react-icons/bi";
 
 import AdminShell from "@/components/admin/AdminShell";
-import ErrorState from "@/components/ui/ErrorState";
 import EmptyState from "@/components/ui/EmptyState";
+import ErrorState from "@/components/ui/ErrorState";
 import ListSkeleton from "@/components/ui/ListSkeleton";
-import Badge from "@/components/ui/Badge";
-import ChipGroup from "@/components/ui/ChipGroup";
-import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
 import { useAsyncData } from "@/hooks/useAsyncData";
 
@@ -25,32 +17,25 @@ import {
   getPosts,
 } from "@/lib/api/endpoints/posts";
 import { errorMessage } from "@/lib/errors";
-import { formatShortDate } from "@/lib/format";
+import { filterPosts, type PostStatusFilter } from "@/lib/posts";
 import { ui } from "@/lib/ui";
 
-import { PostStatus } from "@/types/post";
 import type { Post } from "@/types/post";
+
+import AdminPostItem from "./_components/AdminPostItem";
+import DeletePostDialog from "./_components/DeletePostDialog";
+import PostFilters from "./_components/PostFilters";
+import StatsTiles from "./_components/StatsTiles";
 
 const fetchDashboard = () => Promise.all([getPosts(), getPostDashboard()]);
 
-const isPublished = (p: Post) => p.status === PostStatus.PUBLICADO;
-
-const publicationLine = (p: Post) =>
-  p.published_at
-    ? `Publicado${p.published_by_name ? ` por ${p.published_by_name}` : ""} em ${formatShortDate(p.published_at)}`
-    : "Ainda não publicado";
-
-const editLine = (p: Post) =>
-  p.updated_at && p.updated_by_name
-    ? `Editado por ${p.updated_by_name} em ${formatShortDate(p.updated_at)}`
-    : null;
-
+// painel: contadores, busca e lista de posts
 export default function DashboardPage() {
   const { data, loading, error, retry, reload } = useAsyncData(fetchDashboard);
   const [posts, stats] = data ?? [[], null];
 
   const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"" | PostStatus>("");
+  const [statusFilter, setStatusFilter] = useState<PostStatusFilter>("");
 
   const [toDelete, setToDelete] = useState<Post | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -77,27 +62,12 @@ export default function DashboardPage() {
     }
   }
 
-  const normalized = query.trim().toLowerCase();
-  const filtered = posts.filter(
-    (p) =>
-      (!statusFilter || p.status === statusFilter) &&
-      (!normalized ||
-        p.title.toLowerCase().includes(normalized) ||
-        p.slug.toLowerCase().includes(normalized) ||
-        (p.published_by_name ?? "").toLowerCase().includes(normalized)),
-  );
+  function clearFilters() {
+    setQuery("");
+    setStatusFilter("");
+  }
 
-  const tiles: [string, number | undefined][] = [
-    ["Total", stats?.total],
-    ["Publicados", stats?.published],
-    ["Rascunhos", stats?.drafts],
-  ];
-
-  const filters: { value: "" | PostStatus; label: string }[] = [
-    { value: "", label: "Todos" },
-    { value: PostStatus.PUBLICADO, label: "Publicados" },
-    { value: PostStatus.RASCUNHO, label: "Rascunhos" },
-  ];
+  const filtered = filterPosts(posts, query, statusFilter);
 
   return (
     <AdminShell
@@ -111,46 +81,17 @@ export default function DashboardPage() {
         </Link>
       }
     >
-      <dl className={`${ui.panel} grid grid-cols-3 divide-x divide-slate-200`}>
-        {tiles.map(([label, value]) => (
-          <div key={label} className="flex flex-col-reverse px-4 py-5 sm:px-6">
-            <dt className="mt-1 text-sm text-slate-500">{label}</dt>
-            <dd className="text-3xl font-extrabold tracking-tight text-green-950">
-              {value ?? "–"}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <StatsTiles stats={stats} />
 
       {posts.length > 0 && (
-        <div className="mt-6 flex flex-col gap-3">
-          <div className="relative">
-            <BiSearch
-              size={20}
-              aria-hidden="true"
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-            />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar por título, slug ou autor"
-              aria-label="Buscar posts"
-              className={`${ui.input} pl-10`}
-            />
-          </div>
-
-          <ChipGroup
-            options={filters}
-            value={statusFilter}
-            onChange={setStatusFilter}
-            label="Filtrar por status"
-          >
-            <span className="ml-auto text-sm text-slate-500" aria-live="polite">
-              {filtered.length} de {posts.length}
-            </span>
-          </ChipGroup>
-        </div>
+        <PostFilters
+          query={query}
+          onQueryChange={setQuery}
+          status={statusFilter}
+          onStatusChange={setStatusFilter}
+          shown={filtered.length}
+          total={posts.length}
+        />
       )}
 
       <div className="mt-4">
@@ -179,13 +120,7 @@ export default function DashboardPage() {
         {!error && posts.length > 0 && filtered.length === 0 && (
           <EmptyState
             description="Nenhum post encontrado com esses filtros."
-            action={{
-              label: "Limpar filtros",
-              onClick: () => {
-                setQuery("");
-                setStatusFilter("");
-              },
-            }}
+            action={{ label: "Limpar filtros", onClick: clearFilters }}
           />
         )}
 
@@ -193,104 +128,20 @@ export default function DashboardPage() {
           <ul
             className={`${ui.panel} divide-y divide-slate-200 overflow-hidden`}
           >
-            {filtered.map((p) => {
-              const edited = editLine(p);
-              return (
-                <li
-                  key={p.post_id}
-                  className={`flex flex-col gap-4 border-l-4 p-5 lg:flex-row lg:items-center lg:justify-between lg:gap-6 ${
-                    p.is_fixed ? "border-amber-400" : "border-transparent"
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge
-                        tone={
-                          isPublished(p) ? ui.tone.success : ui.tone.neutral
-                        }
-                      >
-                        {isPublished(p) ? "Publicado" : "Rascunho"}
-                      </Badge>
-                      {p.is_fixed && (
-                        <Badge tone={ui.tone.warning}>Fixado</Badge>
-                      )}
-                    </div>
-
-                    <p className="mt-2 line-clamp-2 text-lg font-bold leading-snug text-green-950">
-                      {p.title}
-                    </p>
-                    <p className="mt-0.5 truncate text-sm text-slate-500">
-                      /{p.slug}
-                    </p>
-
-                    {p.tags.length > 0 && (
-                      <ul
-                        className="mt-2 flex flex-wrap gap-1.5"
-                        aria-label="Tags"
-                      >
-                        {p.tags.map((t) => (
-                          <li
-                            key={t.tag_id}
-                            className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600"
-                          >
-                            {t.name}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-
-                    <p className="mt-2 text-sm text-slate-500">
-                      {publicationLine(p)}
-                    </p>
-                    {edited && (
-                      <p className="text-sm text-slate-500">{edited}</p>
-                    )}
-                  </div>
-
-                  <div className="flex shrink-0 flex-wrap gap-2">
-                    {isPublished(p) && (
-                      <Link
-                        href={`/blog/${encodeURIComponent(p.slug)}`}
-                        className={ui.secondaryBtn}
-                      >
-                        Ver no blog
-                      </Link>
-                    )}
-                    <Link
-                      href={`/admin/dashboard/edit/${p.post_id}`}
-                      className={ui.secondaryBtn}
-                    >
-                      <BiSolidEdit size={18} aria-hidden="true" />
-                      Editar
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => askDelete(p)}
-                      className={ui.dangerBtn}
-                    >
-                      <BiSolidTrash size={18} aria-hidden="true" />
-                      Excluir
-                    </button>
-                  </div>
-                </li>
-              );
-            })}
+            {filtered.map((post) => (
+              <AdminPostItem
+                key={post.post_id}
+                post={post}
+                onDelete={() => askDelete(post)}
+              />
+            ))}
           </ul>
         )}
       </div>
 
       {toDelete && (
-        <ConfirmDialog
-          title="Mover para a lixeira?"
-          description={
-            <>
-              “{toDelete.title}” sai do blog e fica na lixeira por 60 dias.
-              Nesse prazo você pode restaurá-lo, e ele volta como rascunho.
-              Depois disso, é apagado de vez.
-            </>
-          }
-          confirmLabel="Mover para a lixeira"
-          busyLabel="Movendo..."
+        <DeletePostDialog
+          post={toDelete}
           busy={deleting}
           error={deleteError}
           onConfirm={confirmDelete}
