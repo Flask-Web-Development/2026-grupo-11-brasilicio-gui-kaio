@@ -78,7 +78,7 @@ export default function Header() {
             aria-controls={MOBILE_MENU_ID}
             aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}
             onClick={() => setMenuOpen((v) => !v)}
-            className={`inline-flex rounded-lg border border-slate-300 p-2 text-slate-700 transition-colors hover:bg-slate-100 lg:hidden ${ui.focus} ${
+            className={`inline-flex rounded-lg border border-slate-300 p-2 text-slate-700 ${ui.pressable} hover:bg-slate-100 active:bg-slate-200 lg:hidden ${ui.focus} ${
               menuOpen ? "bg-slate-100" : ""
             }`}
           >

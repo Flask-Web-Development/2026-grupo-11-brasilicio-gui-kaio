@@ -28,8 +28,10 @@ export default function ToolButton({
       // não tira o foco do texto ao clicar
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
-      className={`flex size-9 shrink-0 items-center justify-center rounded-lg text-slate-700 transition-colors hover:bg-slate-300/70 disabled:cursor-not-allowed disabled:opacity-40 ${
-        active ? "bg-amber-200 text-green-950" : ""
+      className={`flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 ${
+        active
+          ? "bg-amber-200 text-green-950 hover:bg-amber-300 active:bg-amber-400"
+          : "text-slate-700 hover:bg-slate-300/70 active:bg-slate-400/70"
       } ${focusRing}`}
     >
       {children}

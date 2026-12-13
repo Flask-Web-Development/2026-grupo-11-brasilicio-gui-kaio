@@ -47,7 +47,7 @@ export default function AccountActions({
         <button
           type="button"
           onClick={onLogout}
-          className={`${s.logout} text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 ${ui.focus}`}
+          className={`${s.logout} text-sm font-semibold text-slate-700 ${ui.pressable} hover:bg-slate-100 active:bg-slate-200 ${ui.focus}`}
         >
           Sair
         </button>
@@ -61,7 +61,7 @@ export default function AccountActions({
     <Link
       href="/auth"
       onClick={onNavigate}
-      className={`${s.login} text-sm font-semibold text-white transition-colors hover:bg-green-800 ${ui.focus}`}
+      className={`${s.login} text-sm font-semibold text-white ${ui.pressable} hover:bg-green-800 active:bg-green-900 ${ui.focus}`}
     >
       <FaUserCircle className="size-5" aria-hidden />
       Entrar

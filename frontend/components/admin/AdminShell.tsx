@@ -52,10 +52,10 @@ export default function AdminShell({
                 <Link
                   href={item.href}
                   aria-current={item.key === active ? "page" : undefined}
-                  className={`block whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-green-700 ${
+                  className={`block whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold ${ui.pressable} focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-green-700 ${
                     item.key === active
-                      ? "bg-green-950 text-white"
-                      : "text-slate-700 hover:bg-slate-100"
+                      ? "bg-green-950 text-white hover:bg-green-900 active:bg-green-950"
+                      : "text-slate-700 hover:bg-slate-100 active:bg-slate-200"
                   }`}
                 >
                   {item.label}

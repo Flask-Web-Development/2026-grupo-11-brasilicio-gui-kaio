@@ -103,7 +103,7 @@ export default function OuvidoriaPage() {
                 <li key={q.ombudsman_question_id}>
                   <Link
                     href={`/ouvidoria/${q.ombudsman_question_id}`}
-                    className="group flex flex-col gap-2 p-5 transition-colors hover:bg-slate-50 focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-green-700 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+                    className={`group flex flex-col gap-2 p-5 ${ui.rowLink} sm:flex-row sm:items-center sm:justify-between sm:gap-6`}
                   >
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">

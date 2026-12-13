@@ -19,6 +19,20 @@
   }
 }
 
+/* Tailwind 4 deixa botões com cursor padrão; aqui todo controle clicável
+   ganha a "mãozinha" (os componentes também usam ui.pressable) */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  select:not(:disabled),
+  summary,
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  input[type="file"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
