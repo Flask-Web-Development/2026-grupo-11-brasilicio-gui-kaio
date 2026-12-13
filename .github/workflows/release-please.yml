@@ -1,0 +1,74 @@
+# Versionamento automático (SemVer + Conventional Commits).
+#
+# A cada push na main o Release Please:
+#   1. cria ou atualiza a PR de release (próxima versão + CHANGELOG);
+#   2. quando essa PR é mesclada, cria a tag vX.Y.Z e a Release no GitHub.
+# Depois da Release, este workflow publica a produção na Vercel e abre a PR main -> dev.
+#
+# Obs.: Releases criadas com o GITHUB_TOKEN não disparam outros workflows,
+# por isso o deploy é chamado aqui mesmo, e não por um gatilho "release: published".
+name: Release Please
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: PR de release e Release
+    runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - uses: googleapis/release-please-action@v5
+        id: release
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  deploy:
+    name: Deploy de produção
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    uses: ./.github/workflows/deploy-production.yml
+    with:
+      ref: ${{ needs.release-please.outputs.tag_name }}
+      target: production
+    secrets: inherit
+
+  sync-dev:
+    name: Abrir PR main -> dev
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Abre a PR de sincronização
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: |
+          set -euo pipefail
+          ahead=$(gh api "repos/$GITHUB_REPOSITORY/compare/dev...main" --jq '.ahead_by')
+          if [ "$ahead" = "0" ]; then
+            echo "A dev já contém tudo da main."
+            exit 0
+          fi
+          open=$(gh pr list -R "$GITHUB_REPOSITORY" --base dev --head main --state open --json number --jq 'length')
+          if [ "$open" != "0" ]; then
+            echo "Já existe uma PR main -> dev aberta."
+            exit 0
+          fi
+          gh pr create -R "$GITHUB_REPOSITORY" --base dev --head main \
+            --title "Chore: sync main into dev after $TAG" \
+            --body "Traz para a \`dev\` o commit da release $TAG (CHANGELOG e números de versão). Mescle com **merge commit** para manter o histórico alinhado com a \`main\`."

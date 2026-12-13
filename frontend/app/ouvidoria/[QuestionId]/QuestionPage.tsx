@@ -1,16 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
-import { Bricolage_Grotesque, Source_Serif_4 } from "next/font/google";
+import { useCallback, useState } from "react";
+import { useRouter } from "next/navigation";
 
-import { ui } from "@/components/admin/AdminShell";
-import {
-  statusLabel,
-  statusTone,
-  typeLabel,
-} from "@/components/ombudsman/labels";
+import DetailLayout from "@/components/layout/DetailLayout";
+import PageShell from "@/components/layout/PageShell";
+import Alert from "@/components/ui/Alert";
+import DetailError from "@/components/ui/DetailError";
+import DetailSkeleton from "@/components/ui/DetailSkeleton";
+
+import { useAsyncData } from "@/hooks/useAsyncData";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+
 import {
   createMessage,
   deleteQuestion,
@@ -19,580 +20,190 @@ import {
   updateMessage,
   updateQuestion,
 } from "@/lib/api/endpoints/ombudsman";
-import { getCurrentUser, type CurrentUser } from "@/lib/api/endpoints/auth";
 import { getUser } from "@/lib/api/endpoints/users";
-import {
-  type OmbudsmanMessage,
-  type OmbudsmanQuestion,
-  OmbudsmanQuestionStatus,
-} from "@/types/ombudsman";
-import type { User } from "@/types/user";
+import { errorMessage } from "@/lib/errors";
+import { getQuestionPermissions } from "@/lib/ombudsman";
 
-const display = Bricolage_Grotesque({ subsets: ["latin"] });
-const reading = Source_Serif_4({ subsets: ["latin"] });
+import { OmbudsmanQuestionStatus } from "@/types/ombudsman";
 
-const shell = `${display.className} min-h-[calc(100svh-5rem)] bg-slate-200 text-slate-700 md:min-h-[calc(100svh-4rem)]`;
+import MessageThread from "./_components/MessageThread";
+import QuestionActions from "./_components/QuestionActions";
+import QuestionHero from "./_components/QuestionHero";
+import QuestionInfo from "./_components/QuestionInfo";
+import ReplyForm from "./_components/ReplyForm";
 
-const textarea = `w-full rounded-xl border border-slate-300 bg-white p-4 text-slate-700 placeholder:text-slate-400 ${ui.focus}`;
-
-const errorMessage = (e: unknown) =>
-  e instanceof Error ? e.message : "Erro desconhecido";
-
-const fmt = (iso: string | null) =>
-  iso
-    ? new Date(iso).toLocaleString("pt-BR", {
-        dateStyle: "short",
-        timeStyle: "short",
-      })
-    : "-";
-
-const time = (iso: string | null | undefined) => (iso ? Date.parse(iso) : 0);
-
-function MessageBlock({
-  author,
-  fromStaff,
-  createdAt,
-  updatedAt,
-  content,
-  canEdit,
-  onSave,
-}: {
-  author: string;
-  fromStaff: boolean;
-  createdAt: string | null;
-  updatedAt: string | null;
-  content: string;
-  canEdit: boolean;
-  onSave: (content: string) => Promise<void>;
-}) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(content);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-
-  async function save() {
-    const next = draft.trim();
-    if (!next) {
-      setError("A mensagem não pode ficar vazia.");
-      return;
-    }
-    if (next === content) {
-      setEditing(false);
-      return;
-    }
-    setSaving(true);
-    setError("");
-    try {
-      await onSave(next);
-      setEditing(false);
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <li
-      className={`border-l-4 pl-4 sm:pl-5 ${
-        fromStaff ? "border-green-700" : "border-slate-300"
-      }`}
-    >
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-        <p className="font-semibold text-green-950">{author}</p>
-        <p className="text-sm text-slate-500">
-          <time dateTime={createdAt ?? undefined}>{fmt(createdAt)}</time>
-          {updatedAt ? `, editada em ${fmt(updatedAt)}` : ""}
-        </p>
-      </div>
-
-      {editing ? (
-        <div className="mt-3">
-          <label htmlFor="edit-message" className="sr-only">
-            Editar mensagem
-          </label>
-          <textarea
-            id="edit-message"
-            autoFocus
-            rows={5}
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            className={`${textarea} resize-y`}
-          />
-          {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
-          <div className="mt-3 flex gap-2">
-            <button
-              type="button"
-              disabled={saving}
-              onClick={save}
-              className={ui.primaryBtn}
-            >
-              {saving ? "Salvando..." : "Salvar"}
-            </button>
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => {
-                setDraft(content);
-                setError("");
-                setEditing(false);
-              }}
-              className={ui.secondaryBtn}
-            >
-              Cancelar
-            </button>
-          </div>
-        </div>
-      ) : (
-        <>
-          <div
-            className={`${reading.className} mt-2 max-w-prose whitespace-pre-wrap wrap-break-word text-lg leading-8 text-slate-700`}
-          >
-            {content}
-          </div>
-          {canEdit && (
-            <button
-              type="button"
-              onClick={() => {
-                setDraft(content);
-                setEditing(true);
-              }}
-              className={`mt-2 rounded text-sm font-medium text-green-800 underline underline-offset-2 ${ui.focus}`}
-            >
-              Editar
-            </button>
-          )}
-        </>
-      )}
-    </li>
-  );
-}
-
-function QuestionSkeleton() {
-  return (
-    <div
-      className={`${shell} animate-pulse motion-reduce:animate-none`}
-      role="status"
-    >
-      <span className="sr-only">Carregando solicitação</span>
-      <div className="bg-green-950">
-        <div className="mx-auto w-full max-w-5xl px-4 pb-8 pt-5 sm:px-6 sm:pb-10 sm:pt-6">
-          <div className="h-9 w-56 rounded-full bg-green-900" />
-          <div className="mt-5 h-6 w-40 rounded bg-green-900" />
-          <div className="mt-3 h-9 w-full max-w-2xl rounded bg-green-900" />
-        </div>
-      </div>
-      <div className="mx-auto grid w-full max-w-5xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-10 lg:py-12">
-        <div className="space-y-4 rounded-2xl border border-slate-300 bg-white p-6 sm:p-10 lg:order-first">
-          <div className="h-5 w-full rounded bg-slate-200" />
-          <div className="h-5 w-5/6 rounded bg-slate-200" />
-          <div className="h-5 w-2/3 rounded bg-slate-200" />
-        </div>
-        <div className="space-y-4 lg:order-last">
-          <div className="h-12 rounded bg-slate-300" />
-          <div className="h-12 rounded bg-slate-300" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// "QuestionId" pode vir por prop (page.tsx) ou da própria rota
-export default function QuestionPage({
-  QuestionId: idProp,
-}: {
-  QuestionId?: string;
-}) {
+// conversa de uma solicitação da Ouvidoria (aluno e admin)
+export default function QuestionPage({ questionId }: { questionId: string }) {
   const router = useRouter();
-  const params = useParams<{ QuestionId?: string }>();
-  const QuestionId = idProp ?? params.QuestionId ?? "";
+  const { user, loaded: userLoaded } = useCurrentUser();
 
-  const [user, setUser] = useState<CurrentUser | null>(null);
-  const [question, setQuestion] = useState<OmbudsmanQuestion | null>(null);
-  const [messages, setMessages] = useState<OmbudsmanMessage[]>([]);
-  const [requester, setRequester] = useState<User | null>(null);
+  const fetchThread = useCallback(
+    () =>
+      Promise.all([
+        getQuestionById(questionId),
+        getQuestionMessages(questionId),
+      ]),
+    [questionId],
+  );
+  const { data, error: loadError, retry, reload } = useAsyncData(
+    fetchThread,
+    `ombudsman:thread:${questionId}`,
+  );
+  const [question, messages] = data ?? [null, []];
 
-  const [loadError, setLoadError] = useState("");
+  // o admin consulta os dados de identificação do solicitante (se falhar, não aparece)
+  const requesterId = user?.isAdmin ? question?.user_id : undefined;
+  const fetchRequester = useCallback(
+    () => (requesterId ? getUser(requesterId) : Promise.resolve(null)),
+    [requesterId],
+  );
+  const { data: requester } = useAsyncData(fetchRequester);
+
   const [actionError, setActionError] = useState("");
-
-  const [text, setText] = useState("");
-  const [sending, setSending] = useState(false);
-
-  const [confirming, setConfirming] = useState(false);
   const [acting, setActing] = useState(false);
-  const closed = question?.status === OmbudsmanQuestionStatus.FECHADO;
 
-  const load = useCallback(async () => {
-    if (!QuestionId) return;
-    setLoadError("");
-    try {
-      const [me, q, m] = await Promise.all([
-        getCurrentUser(),
-        getQuestionById(QuestionId),
-        getQuestionMessages(QuestionId),
-      ]);
-      setUser(me);
-      setQuestion(q);
-      setMessages(m);
-      // o admin consulta os dados de identificação do solicitante
-      if (me?.isAdmin)
-        getUser(q.user_id)
-          .then(setRequester)
-          .catch(() => {});
-    } catch (e) {
-      setLoadError(errorMessage(e));
-    }
-  }, [QuestionId]);
-
-  useEffect(() => {
-    const handleFunction = () => {
-      load();
-    };
-
-    handleFunction();
-  }, [load]);
-
-  async function handleSend() {
-    const value = text.trim();
-    if (!value) return;
+  // responde na conversa; devolve se deu certo (o campo só é limpo nesse caso)
+  async function sendMessage(content: string) {
     setActionError("");
-    setSending(true);
     try {
-      await createMessage(QuestionId, { content: value });
-      setText("");
-      await load();
+      await createMessage(questionId, { content });
+      await reload();
+      return true;
     } catch (e) {
       setActionError(errorMessage(e));
-    } finally {
-      setSending(false);
+      return false;
     }
   }
 
-  // Administradores alteram o status; solicitantes ocultam a solicitação.
-  async function handleStatusActionOrHide() {
-    const admin = user?.isAdmin === true;
+  async function saveQuestion(content: string) {
+    await updateQuestion(questionId, { content });
+    await reload();
+  }
+
+  async function saveMessage(messageId: string, content: string) {
+    await updateMessage(messageId, { content });
+    await reload();
+  }
+
+  // o admin fecha ou reabre; o solicitante oculta e volta para a lista dele
+  async function changeStatusOrHide() {
+    if (!question) return false;
     setActionError("");
     setActing(true);
     try {
-      if (admin) {
-        await updateQuestion(QuestionId, {
-          status: closed
-            ? OmbudsmanQuestionStatus.RESPONDIDO
-            : OmbudsmanQuestionStatus.FECHADO,
+      if (user?.isAdmin) {
+        await updateQuestion(questionId, {
+          status:
+            question.status === OmbudsmanQuestionStatus.FECHADO
+              ? OmbudsmanQuestionStatus.RESPONDIDO
+              : OmbudsmanQuestionStatus.FECHADO,
         });
-        setConfirming(false);
-        await load();
+        await reload();
       } else {
-        await deleteQuestion(QuestionId);
+        await deleteQuestion(questionId);
         router.push("/ouvidoria");
       }
+      return true;
     } catch (e) {
       setActionError(errorMessage(e));
+      return false;
     } finally {
       setActing(false);
     }
   }
 
-  if (!question) {
-    if (!loadError) return <QuestionSkeleton />;
+  // espera também o usuário: sem ele, "Você" e "Solicitante" sairiam trocados
+  if (!question || !userLoaded) {
+    if (!loadError) {
+      return (
+        <DetailSkeleton
+          label="Carregando solicitação"
+          heroLines={[
+            "h-9 w-56 rounded-full",
+            "mt-5 h-6 w-40 rounded",
+            "mt-3 h-9 w-full max-w-2xl rounded",
+          ]}
+          bodyLines={["w-full", "w-5/6", "w-2/3"]}
+        />
+      );
+    }
+
     return (
-      <div className={shell}>
-        <div className="mx-auto w-full max-w-5xl px-4 py-12 sm:px-6">
-          <div className="flex flex-col items-start gap-4 rounded-2xl border border-red-200 bg-white p-6">
-            <p className="text-xl font-bold text-green-950">
-              Não foi possível abrir esta solicitação.
-            </p>
-            <p className="text-sm text-red-700">{loadError}</p>
-            <div className="flex flex-wrap gap-3">
-              <button type="button" onClick={load} className={ui.secondaryBtn}>
-                Tentar novamente
-              </button>
-              <Link href="/ouvidoria" className={ui.secondaryBtn}>
-                Voltar para a Ouvidoria
-              </Link>
-            </div>
-          </div>
-        </div>
-      </div>
+      <DetailError
+        title="Não foi possível abrir esta solicitação."
+        message={loadError}
+        onRetry={retry}
+        backHref="/ouvidoria"
+        backLabel="Voltar para a Ouvidoria"
+      />
     );
   }
 
-  const isAdmin = user?.isAdmin === true;
-  const isOwner = user?.username === question.user_id;
-  const hidden = question.deleted_at !== null;
-  const canActOnQuestion =
-    !hidden &&
-    (isAdmin
-      ? question.status === OmbudsmanQuestionStatus.RESPONDIDO || closed
-      : isOwner);
-  const staffReply = isAdmin && !isOwner;
-
-  const backHref = isAdmin ? "/admin/dashboard/ouvidoria" : "/ouvidoria";
-  const backLabel = isAdmin
-    ? "Voltar para a Ouvidoria"
-    : "Voltar para minhas solicitações";
-
-  const thread = [...messages].sort(
-    (a, b) => time(a.created_at) - time(b.created_at),
-  );
-
-  const authorOf = (userId: string) =>
-    userId === user?.username
-      ? "Você"
-      : userId === question.user_id
-        ? "Solicitante"
-        : "Administração";
-
+  const permissions = getQuestionPermissions(user, question);
   const bannerError = actionError || loadError;
 
   return (
-    <div className={shell}>
-      <header className="bg-green-950">
-        <div className="mx-auto w-full max-w-5xl px-4 pb-8 pt-5 sm:px-6 sm:pb-10 sm:pt-6">
-          <Link
-            href={backHref}
-            className="inline-flex items-center gap-2 rounded-full border border-green-100/40 bg-green-900 px-4 py-2 text-sm font-semibold text-white transition-colors hover:border-green-100 hover:bg-green-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
-          >
-            <span aria-hidden="true" className="text-lg leading-none">
-              ←
-            </span>
-            {backLabel}
-          </Link>
+    <PageShell>
+      <QuestionHero
+        question={question}
+        isAdmin={permissions.isAdmin}
+        hidden={permissions.hidden}
+      />
 
-          <div className="mt-5 max-w-3xl">
-            <div className="mb-3 flex flex-wrap items-center gap-2">
-              <span
-                className={`rounded-md px-2 py-0.5 text-xs font-semibold ${statusTone(question.status)}`}
-              >
-                {statusLabel(question.status)}
-              </span>
-              <span className="rounded-md border border-green-100/40 px-2 py-0.5 text-xs font-medium text-green-100">
-                {typeLabel(question.type)}
-              </span>
-              {hidden && (
-                <span className="rounded-md bg-slate-700 px-2 py-0.5 text-xs font-semibold text-white">
-                  Oculta
-                </span>
-              )}
-            </div>
-
-            <h1 className="text-balance text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-3xl lg:text-4xl">
-              {question.title}
-            </h1>
-          </div>
-        </div>
-      </header>
-
-      <div className="mx-auto grid w-full max-w-5xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-10 lg:py-12">
-        <aside
-          aria-label="Informações da solicitação"
-          className="lg:order-last lg:sticky lg:top-24 lg:self-start"
-        >
-          <dl className="divide-y divide-slate-300 border-y border-slate-300">
-            <div className="py-4">
-              <dt className="text-sm text-slate-500">Status</dt>
-              <dd className="mt-1 font-semibold text-green-950">
-                {statusLabel(question.status)}
-              </dd>
-            </div>
-            <div className="py-4">
-              <dt className="text-sm text-slate-500">Tipo</dt>
-              <dd className="mt-1 font-semibold text-green-950">
-                {typeLabel(question.type)}
-              </dd>
-            </div>
-            <div className="py-4">
-              <dt className="text-sm text-slate-500">Enviada em</dt>
-              <dd className="mt-1 font-semibold text-green-950">
-                <time dateTime={question.created_at ?? undefined}>
-                  {fmt(question.created_at)}
-                </time>
-              </dd>
-            </div>
-
-            {isAdmin && (
-              <div className="py-4">
-                <dt className="text-sm text-slate-500">Solicitante</dt>
-                <dd className="mt-1 wrap-break-word font-semibold text-green-950">
-                  {requester?.name ?? "(sem nome)"}
-                </dd>
-                <dd className="text-sm text-slate-600">
-                  Matrícula {question.user_id}
-                </dd>
-                {requester?.email && (
-                  <dd className="break-all text-sm text-slate-600">
-                    {requester.email}
-                  </dd>
-                )}
-                {requester?.course && (
-                  <dd className="text-sm text-slate-600">{requester.course}</dd>
-                )}
-              </div>
-            )}
-          </dl>
-
-          {canActOnQuestion && (
-            <div className="mt-4">
-              {!confirming ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActionError("");
-                    setConfirming(true);
-                  }}
-                  className={`${ui.dangerBtn} w-full`}
-                >
-                  {isAdmin
-                    ? closed
-                      ? "Reabrir"
-                      : "Fechar solicitação"
-                    : "Ocultar solicitação"}
-                </button>
-              ) : (
-                <div className={`${ui.panel} p-4`}>
-                  <p className="font-semibold text-green-950">
-                    {isAdmin
-                      ? closed
-                        ? "Reabrir esta solicitação?"
-                        : "Fechar esta solicitação?"
-                      : "Ocultar esta solicitação?"}
-                  </p>
-                  <p className="mt-1 text-sm text-slate-600">
-                    {isAdmin
-                      ? closed
-                        ? "Ela voltará para Respondida."
-                        : "Se o solicitante enviar uma nova mensagem, ela será reaberta e voltará para Aguardando resposta."
-                      : "Ela some da sua lista, é fechada e não recebe novas mensagens. Isso não pode ser desfeito."}
-                  </p>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      disabled={acting}
-                      onClick={() => setConfirming(false)}
-                      className={ui.secondaryBtn}
-                    >
-                      Cancelar
-                    </button>
-                    <button
-                      type="button"
-                      disabled={acting}
-                      onClick={handleStatusActionOrHide}
-                      className={ui.dangerSolidBtn}
-                    >
-                      {acting
-                        ? "Aguarde..."
-                        : isAdmin
-                          ? closed
-                            ? "Reabrir"
-                            : "Fechar"
-                          : "Ocultar"}
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-        </aside>
-
-        <article className="min-w-0 rounded-2xl border border-slate-300 bg-white p-6 sm:p-10 lg:order-first">
-          {hidden && (
-            <p className="mb-6 rounded-xl border border-slate-300 bg-slate-100 p-4 text-sm text-slate-700">
-              Esta solicitação foi ocultada e não aceita novas mensagens.
-            </p>
-          )}
-
-          {bannerError && (
-            <p
-              role="alert"
-              className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"
-            >
-              {bannerError}
-            </p>
-          )}
-
-          <ul className="space-y-8">
-            <MessageBlock
-              author={isOwner ? "Você" : "Solicitante"}
-              fromStaff={false}
-              createdAt={question.created_at}
-              updatedAt={null}
-              content={question.content}
-              canEdit={isOwner && !hidden}
-              onSave={async (content) => {
-                await updateQuestion(QuestionId, { content });
-                await load();
-              }}
+      <DetailLayout
+        asideLabel="Informações da solicitação"
+        aside={
+          <>
+            <QuestionInfo
+              question={question}
+              showRequester={permissions.isAdmin}
+              requester={requester}
             />
-
-            {thread.map((m) => (
-              <MessageBlock
-                key={m.ombudsman_message_id}
-                author={authorOf(m.user_id)}
-                fromStaff={m.user_id !== question.user_id}
-                createdAt={m.created_at}
-                updatedAt={m.updated_at}
-                content={m.content}
-                canEdit={m.user_id === user?.username && !hidden}
-                onSave={async (content) => {
-                  await updateMessage(m.ombudsman_message_id, { content });
-                  await load();
-                }}
+            {permissions.canAct && (
+              <QuestionActions
+                className="mt-4"
+                kind={
+                  permissions.isAdmin
+                    ? permissions.closed
+                      ? "reopen"
+                      : "close"
+                    : "hide"
+                }
+                acting={acting}
+                onOpen={() => setActionError("")}
+                onConfirm={changeStatusOrHide}
               />
-            ))}
-          </ul>
-
-          {thread.length === 0 && (
-            <p className="mt-8 text-sm text-slate-500">
-              {staffReply
-                ? "Nenhuma mensagem ainda."
-                : "A equipe ainda não respondeu. A resposta aparece aqui."}
-            </p>
+            )}
+          </>
+        }
+      >
+        <article className="rounded-2xl border border-slate-300 bg-white p-6 sm:p-10">
+          {permissions.hidden && (
+            <Alert tone="neutral" className="mb-6">
+              Esta solicitação foi ocultada e não aceita novas mensagens.
+            </Alert>
           )}
 
-          {!hidden && (
-            <form
-              className="mt-8 border-t border-slate-200 pt-6"
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleSend();
-              }}
-            >
-              <label
-                htmlFor="reply"
-                className="mb-2 block text-sm font-medium text-slate-700"
-              >
-                {staffReply ? "Responder" : "Sua mensagem"}
-              </label>
-              <textarea
-                id="reply"
-                rows={4}
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                placeholder="Escreva sua mensagem"
-                className={`${textarea} resize-y`}
-              />
-              <p className="mt-2 text-sm text-slate-500">
-                {staffReply
-                  ? closed
-                    ? "Esta solicitação está fechada. Ao responder, permanecerá fechada."
-                    : "Ao enviar, a solicitação passa para Respondida."
-                  : closed
-                    ? "Esta solicitação está fechada. Ao enviar, ela é reaberta e volta para Aguardando resposta."
-                    : "Ao enviar, a solicitação volta para Aguardando resposta."}
-              </p>
-              <div className="mt-4">
-                <button
-                  type="submit"
-                  disabled={sending || !text.trim()}
-                  className={ui.primaryBtn}
-                >
-                  {sending ? "Enviando..." : "Enviar mensagem"}
-                </button>
-              </div>
-            </form>
+          {bannerError && <Alert className="mb-6">{bannerError}</Alert>}
+
+          <MessageThread
+            question={question}
+            messages={messages}
+            user={user}
+            permissions={permissions}
+            onSaveQuestion={saveQuestion}
+            onSaveMessage={saveMessage}
+          />
+
+          {!permissions.hidden && (
+            <ReplyForm
+              staffReply={permissions.staffReply}
+              closed={permissions.closed}
+              onSend={sendMessage}
+            />
           )}
         </article>
-      </div>
-    </div>
+      </DetailLayout>
+    </PageShell>
   );
 }

@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 
 import "./globals.css";
 
+import SiteShell from "@/components/layout/SiteShell";
 import CookieConsent from "@/components/CookieConsent";
 
 const geistSans = Geist({
@@ -35,7 +36,7 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        {children}
+        <SiteShell>{children}</SiteShell>
         <CookieConsent />
       </body>
     </html>

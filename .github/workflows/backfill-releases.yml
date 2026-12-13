@@ -1,0 +1,44 @@
+# USO ÚNICO: cria as tags e Releases do histórico de produção (v1.0.0 a v2.2.0),
+# com as notas tiradas do CHANGELOG.md. Pode ser rodado de novo sem risco:
+# versões que já existem são puladas. Não faz deploy.
+# Depois de rodar, este arquivo pode ser apagado.
+name: Criar Releases do histórico
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  backfill:
+    name: Tags e Releases v1.0.0 a v2.2.0
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Cria as Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          create() {
+            local tag=$1 sha=$2 latest=$3
+            if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              echo "$tag já existe, pulando."
+              return
+            fi
+            tr -d '\r' < CHANGELOG.md | awk -v v="${tag#v}" '
+              BEGIN { gsub(/\./, "\\.", v) }
+              /^## / { if (p) exit; if ($0 ~ ("^## \\[?" v "\\]?[ (]")) { p = 1; next } }
+              p' > notes.md
+            gh release create "$tag" -R "$GITHUB_REPOSITORY" --target "$sha" \
+              --title "$tag" --notes-file notes.md --latest="$latest"
+            echo "Criada $tag em ${sha:0:7}."
+          }
+          create v1.0.0 b09614941c0ff9ee7dcae503cb4c17f312157f9f false
+          create v2.0.0 84d88f555fe4988ca3d94a8c87c464c8d2260ec4 false
+          create v2.1.0 fe58e2bf9c9924ef09aaff302201d5c979035a9c false
+          create v2.2.0 478addbada7e12bd0ecad75fec4ac19667ab8b40 true

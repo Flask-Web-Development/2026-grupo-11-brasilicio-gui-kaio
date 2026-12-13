@@ -1,43 +1,34 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { Bricolage_Grotesque } from "next/font/google";
 
-import { ui } from "@/components/admin/AdminShell";
-import {
-  statusLabel,
-  statusTone,
-  typeLabel,
-} from "@/components/ombudsman/labels";
+import ErrorState from "@/components/ui/ErrorState";
+import EmptyState from "@/components/ui/EmptyState";
+import ListSkeleton from "@/components/ui/ListSkeleton";
+import Badge from "@/components/ui/Badge";
+import ChipGroup from "@/components/ui/ChipGroup";
+
+import { useAsyncData } from "@/hooks/useAsyncData";
+
 import { createQuestion, getQuestions } from "@/lib/api/endpoints/ombudsman";
-import {
-  OmbudsmanQuestionType,
-  type OmbudsmanQuestion,
-} from "@/types/ombudsman";
+import { statusLabel, statusTone, typeLabel } from "@/lib/labels/ombudsman";
+import { errorMessage } from "@/lib/errors";
+import { formatLongDate, toTimestamp } from "@/lib/format";
+import { display } from "@/lib/fonts";
+import { ui } from "@/lib/ui";
 
-const display = Bricolage_Grotesque({ subsets: ["latin"] });
-
-const errorMessage = (e: unknown) =>
-  e instanceof Error ? e.message : "Erro desconhecido";
-
-const fmtDate = (iso: string | null) =>
-  iso
-    ? new Date(iso).toLocaleDateString("pt-BR", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      })
-    : "-";
-
-const time = (iso: string | null | undefined) => (iso ? Date.parse(iso) : 0);
-
-const field = `w-full rounded-xl border border-slate-300 bg-white p-4 text-slate-700 placeholder:text-slate-400 ${ui.focus}`;
+import { OmbudsmanQuestionType } from "@/types/ombudsman";
 
 export default function OmbudsmanPage() {
-  const [questions, setQuestions] = useState<OmbudsmanQuestion[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState("");
+  const {
+    data,
+    loading,
+    error: loadError,
+    retry,
+    reload,
+  } = useAsyncData(getQuestions, "ombudsman:mine");
+  const questions = data ?? [];
 
   const [type, setType] = useState<OmbudsmanQuestionType>(
     OmbudsmanQuestionType.DUVIDA,
@@ -47,26 +38,6 @@ export default function OmbudsmanPage() {
   const [sending, setSending] = useState(false);
   const [formError, setFormError] = useState("");
   const [notice, setNotice] = useState("");
-
-  const load = useCallback(async () => {
-    setLoadError("");
-    try {
-      setQuestions(await getQuestions());
-    } catch (e) {
-      setLoadError(errorMessage(e));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  function retry() {
-    setLoading(true);
-    load();
-  }
 
   async function handleCreate() {
     setFormError("");
@@ -90,7 +61,7 @@ export default function OmbudsmanPage() {
       setNotice(
         "Solicitação enviada. Ela aparece na lista abaixo, aguardando resposta.",
       );
-      await load();
+      await reload();
     } catch (e) {
       setFormError(errorMessage(e));
     } finally {
@@ -99,7 +70,7 @@ export default function OmbudsmanPage() {
   }
 
   const sorted = [...questions].sort(
-    (a, b) => time(b.created_at) - time(a.created_at),
+    (a, b) => toTimestamp(b.created_at) - toTimestamp(a.created_at),
   );
 
   return (
@@ -145,19 +116,14 @@ export default function OmbudsmanPage() {
               <legend className="mb-2 text-sm font-medium text-slate-700">
                 Tipo
               </legend>
-              <div className="flex flex-wrap gap-2">
-                {Object.values(OmbudsmanQuestionType).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    aria-pressed={type === t}
-                    onClick={() => setType(t)}
-                    className={ui.chip(type === t)}
-                  >
-                    {typeLabel(t)}
-                  </button>
-                ))}
-              </div>
+              <ChipGroup
+                options={Object.values(OmbudsmanQuestionType).map((t) => ({
+                  value: t,
+                  label: typeLabel(t),
+                }))}
+                value={type}
+                onChange={setType}
+              />
             </fieldset>
 
             <div className="mt-5">
@@ -172,7 +138,7 @@ export default function OmbudsmanPage() {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Resuma o assunto em uma frase"
-                className={`${field} min-h-11 py-0`}
+                className={`${ui.field} min-h-11 py-0`}
               />
             </div>
 
@@ -189,7 +155,7 @@ export default function OmbudsmanPage() {
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
                 placeholder="Conte com detalhes o que você quer informar ou perguntar"
-                className={`${field} resize-y`}
+                className={`${ui.field} resize-y`}
               />
             </div>
 
@@ -224,41 +190,26 @@ export default function OmbudsmanPage() {
             </h3>
 
             {loadError && (
-              <div className="flex flex-col items-start gap-3 rounded-2xl border border-red-200 bg-white p-6">
-                <p className="text-sm text-red-700">
-                  Não foi possível carregar suas solicitações. {loadError}
-                </p>
-                <button
-                  type="button"
-                  onClick={retry}
-                  className={ui.secondaryBtn}
-                >
-                  Tentar novamente
-                </button>
-              </div>
+              <ErrorState
+                title="Não foi possível carregar as solicitações."
+                message={loadError}
+                onRetry={retry}
+              />
             )}
 
             {!loadError && loading && (
-              <ul
-                className={`${ui.panel} animate-pulse divide-y divide-slate-200 motion-reduce:animate-none`}
-                role="status"
-                aria-label="Carregando solicitações"
-              >
-                {[0, 1].map((i) => (
-                  <li key={i} className="space-y-3 p-5">
-                    <div className="h-4 w-32 rounded bg-slate-200" />
-                    <div className="h-5 w-2/3 rounded bg-slate-200" />
-                  </li>
-                ))}
-              </ul>
+              <ListSkeleton
+                label="Carregando solicitações"
+                rows={2}
+                lines={["h-4 w-32", "h-5 w-2/3"]}
+              />
             )}
 
             {!loadError && !loading && sorted.length === 0 && (
-              <div className={`${ui.panel} p-6`}>
-                <p className="text-slate-600">
-                  Você ainda não enviou nenhuma solicitação.
-                </p>
-              </div>
+              <EmptyState
+                align="start"
+                description="Você ainda não enviou nenhuma solicitação."
+              />
             )}
 
             {sorted.length > 0 && (
@@ -269,25 +220,26 @@ export default function OmbudsmanPage() {
                   <li key={q.ombudsman_question_id}>
                     <Link
                       href={`/ouvidoria/${q.ombudsman_question_id}`}
-                      className="group flex flex-col gap-2 p-5 transition-colors hover:bg-slate-50 focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-green-700 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+                      className={`group flex flex-col gap-2 p-5 ${ui.rowLink} sm:flex-row sm:items-center sm:justify-between sm:gap-6`}
                     >
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span
-                            className={`rounded-md px-2 py-0.5 text-xs font-semibold ${statusTone(q.status)}`}
-                          >
+                          <Badge tone={statusTone(q.status)}>
                             {statusLabel(q.status)}
-                          </span>
-                          <span className="rounded-md border border-slate-300 px-2 py-0.5 text-xs font-medium text-slate-600">
+                          </Badge>
+                          <Badge
+                            tone="border-slate-300 text-slate-600"
+                            outline={true}
+                          >
                             {typeLabel(q.type)}
-                          </span>
+                          </Badge>
                         </div>
                         <p className="mt-2 line-clamp-2 text-lg font-bold leading-snug text-green-950 transition-colors group-hover:text-green-700">
                           {q.title}
                         </p>
                       </div>
                       <p className="shrink-0 text-sm text-slate-500">
-                        Enviada em {fmtDate(q.created_at)}
+                        Enviada em {formatLongDate(q.created_at) ?? "-"}
                       </p>
                     </Link>
                   </li>

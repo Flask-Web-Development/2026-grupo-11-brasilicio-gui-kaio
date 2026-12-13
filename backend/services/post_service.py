@@ -24,6 +24,16 @@ PUBLIC_POST_LOAD_OPTIONS = (
 def get_post(post_id: UUID, session: Session) -> Post | None:
     return session.get(Post, post_id)
 
+# Posts ficam em /<slug> no frontend, então o slug não pode ser o nome de uma
+# rota do site. Mesma lista do frontend (frontend/lib/slug.ts, RESERVED_SLUGS).
+RESERVED_SLUGS = frozenset({"admin", "api", "auth", "blog", "ouvidoria", "privacidade"})
+
+def check_slug_available(slug: str, session: Session, exclude_id: UUID | None = None) -> None:
+    if slug in RESERVED_SLUGS:
+        raise ValueError("Slug is reserved for a site page")
+    if slug_in_use(slug, session, exclude_id):
+        raise ValueError("Slug already in use")
+
 def slug_in_use(slug: str, session: Session, exclude_id: UUID | None = None) -> bool:
     statement = select(Post.post_id).where(Post.slug == slug)
     if exclude_id is not None:
@@ -81,14 +91,31 @@ def set_thumbnail_alt(post: Post, alt: str | None) -> None:
         if post_image.usage_type == UsageType.THUMBNAIL:
             post_image.alt = alt or None
 
+CROP_FIELDS = {
+    "thumbnail_focus_x": "focus_x",
+    "thumbnail_focus_y": "focus_y",
+    "thumbnail_zoom": "zoom",
+}
+
+def set_thumbnail_crop(post: Post, values: dict) -> None:
+    """Grava o enquadramento (foco e zoom) enviado no vínculo THUMBNAIL.
+
+    Só mexe nos campos presentes em `values`; None volta ao padrão.
+    """
+    thumbnail = post.thumbnail_link
+    if thumbnail is None:
+        return
+    for field, column in CROP_FIELDS.items():
+        if field in values:
+            setattr(thumbnail, column, values[field])
+
 def create_post(data: PostCreate, published_by: str | None, session: Session) -> Post:
     if data.status == Status.PUBLICADO and published_by is None:
         raise ValueError("Publishing requires a persisted SUAP user")
-    if slug_in_use(data.slug, session):
-        raise ValueError("Slug already in use")
+    check_slug_available(data.slug, session)
     tags = get_tags(data.tags, session)
     post_images = get_post_images(data.images, session)
-    post = Post(**data.model_dump(exclude={"tags", "images", "thumbnail_url", "thumbnail_alt"}))
+    post = Post(**data.model_dump(exclude={"tags", "images", "thumbnail_url", "thumbnail_alt", *CROP_FIELDS}))
     if post.status == Status.PUBLICADO:
         post.published_at = utc_now()
         post.published_by = published_by
@@ -98,6 +125,7 @@ def create_post(data: PostCreate, published_by: str | None, session: Session) ->
     if data.thumbnail_url is not None:
         set_thumbnail(post, data.thumbnail_url, session)
         set_thumbnail_alt(post, data.thumbnail_alt)
+        set_thumbnail_crop(post, data.model_dump(include=set(CROP_FIELDS)))
 
     try:
         session.commit()
@@ -260,8 +288,8 @@ def update_post(
         if field in values and values[field] is None:
             raise ValueError(f"{field} cannot be null")
 
-    if "slug" in values and slug_in_use(values["slug"], session, post.post_id):
-        raise ValueError("Slug already in use")
+    if "slug" in values and values["slug"] != post.slug:
+        check_slug_available(values["slug"], session, post.post_id)
 
     next_status = values.get("status", post.status)
     next_is_fixed = values.get("is_fixed", post.is_fixed)
@@ -304,6 +332,7 @@ def update_post(
         set_thumbnail(post, values["thumbnail_url"], session)
     if "thumbnail_alt" in values:
         set_thumbnail_alt(post, values["thumbnail_alt"])
+    set_thumbnail_crop(post, values)
     if values:
         post.updated_by = updated_by
 

@@ -1,24 +1,32 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { BiSolidEdit, BiSolidTrash } from "react-icons/bi";
 
-import AdminShell, { ui } from "@/components/admin/AdminShell";
+import AdminShell from "@/components/admin/AdminShell";
+import EmptyState from "@/components/ui/EmptyState";
+import ListSkeleton from "@/components/ui/ListSkeleton";
+
+import { useAsyncData } from "@/hooks/useAsyncData";
+
 import {
   createTag,
   deleteTag,
   getTags,
   updateTag,
 } from "@/lib/api/endpoints/tags";
+import { errorMessage } from "@/lib/errors";
+import { ui } from "@/lib/ui";
+
 import type { Tag } from "@/types/tag";
 
-const errorMessage = (e: unknown) =>
-  e instanceof Error ? e.message : "Erro desconhecido";
-
 export default function TagsPage() {
-  const [tags, setTags] = useState<Tag[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const { data, loading, error: loadError, reload } = useAsyncData(
+    getTags,
+    "tags:all",
+  );
+  const tags = data ?? [];
+  const [actionError, setActionError] = useState("");
 
   const [name, setName] = useState("");
   const [creating, setCreating] = useState(false);
@@ -28,38 +36,24 @@ export default function TagsPage() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    try {
-      setTags(await getTags());
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
   async function handleCreate() {
     const value = name.trim();
     if (!value) return;
-    setError("");
+    setActionError("");
     setCreating(true);
     try {
       await createTag({ name: value });
       setName("");
-      await load();
+      await reload();
     } catch (e) {
-      setError(errorMessage(e));
+      setActionError(errorMessage(e));
     } finally {
       setCreating(false);
     }
   }
 
   function startEdit(tag: Tag) {
-    setError("");
+    setActionError("");
     setDeletingId(null);
     setEditingId(tag.tag_id);
     setEditName(tag.name);
@@ -71,34 +65,36 @@ export default function TagsPage() {
       setEditingId(null);
       return;
     }
-    setError("");
+    setActionError("");
     setBusyId(tag.tag_id);
     try {
       await updateTag(tag.tag_id, { name: value });
       setEditingId(null);
-      await load();
+      await reload();
     } catch (e) {
-      setError(errorMessage(e));
+      setActionError(errorMessage(e));
     } finally {
       setBusyId(null);
     }
   }
 
   async function confirmDelete(tag: Tag) {
-    setError("");
+    setActionError("");
     setBusyId(tag.tag_id);
     try {
       await deleteTag(tag.tag_id);
       setDeletingId(null);
-      await load();
+      await reload();
     } catch (e) {
-      setError(errorMessage(e));
+      setActionError(errorMessage(e));
     } finally {
       setBusyId(null);
     }
   }
 
-  const sorted = [...tags].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+  const sorted = [...tags].sort((a, b) =>
+    a.name.localeCompare(b.name, "pt-BR"),
+  );
 
   return (
     <AdminShell
@@ -137,33 +133,26 @@ export default function TagsPage() {
         </button>
       </form>
 
-      {error && (
+      {(actionError || loadError) && (
         <p className="mt-4 rounded-2xl border border-red-200 bg-white p-4 text-sm text-red-700">
-          {error}
+          {actionError || loadError}
         </p>
       )}
 
       <div className="mt-6">
         {loading && (
-          <div
-            className={`${ui.panel} animate-pulse space-y-3 p-5 motion-reduce:animate-none`}
-            role="status"
-            aria-label="Carregando tags"
-          >
-            <div className="h-5 w-1/3 rounded bg-slate-200" />
-            <div className="h-5 w-1/2 rounded bg-slate-200" />
-          </div>
+          <ListSkeleton
+            label="Carregando tags"
+            rows={1}
+            lines={["h-5 w-1/3", "h-5 w-1/2"]}
+          />
         )}
 
         {!loading && tags.length === 0 && (
-          <div className={`${ui.panel} p-8 text-center`}>
-            <p className="text-lg font-bold text-green-950">
-              Nenhuma tag cadastrada
-            </p>
-            <p className="mt-1 text-slate-600">
-              Crie a primeira tag no campo acima.
-            </p>
-          </div>
+          <EmptyState
+            title="Nenhuma tag cadastrada"
+            description="Crie a primeira tag no campo acima."
+          />
         )}
 
         {tags.length > 0 && (
@@ -171,7 +160,9 @@ export default function TagsPage() {
             <p className="mb-2 text-sm text-slate-500" aria-live="polite">
               {tags.length} {tags.length === 1 ? "tag" : "tags"}
             </p>
-            <ul className={`${ui.panel} divide-y divide-slate-200 overflow-hidden`}>
+            <ul
+              className={`${ui.panel} divide-y divide-slate-200 overflow-hidden`}
+            >
               {sorted.map((t) => {
                 const busy = busyId === t.tag_id;
                 return (

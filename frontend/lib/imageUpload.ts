@@ -1,5 +1,3 @@
-import { uploadImage } from "@/lib/api/endpoints/image";
-
 // Mesmas regras do backend (backend/routes/image_route.py): validar aqui só
 // evita mandar um arquivo que seria recusado; o backend valida de novo.
 export const ACCEPTED_IMAGE_TYPES = "image/jpeg,image/png,image/webp,image/gif";
@@ -20,20 +18,21 @@ export function pickImageFile(): Promise<File | null> {
   });
 }
 
-// lança um Error com mensagem em português se o arquivo não for aceito
-export function validateImageFile(file: File): void {
+// motivo (em português) para recusar o arquivo; null se ele for aceito
+export function imageFileProblem(file: File): string | null {
   if (!ACCEPTED_IMAGE_TYPES.split(",").includes(file.type))
-    throw new Error("Use uma imagem JPEG, PNG, WebP ou GIF.");
+    return "Use uma imagem JPEG, PNG, WebP ou GIF.";
 
   if (file.size > MAX_IMAGE_BYTES)
-    throw new Error("A imagem precisa ter no máximo 4 MB.");
+    return "A imagem precisa ter no máximo 4 MB.";
+
+  return null;
 }
 
-// valida, envia e devolve o path da imagem (para usar como src ou capa)
-export async function uploadImageFile(file: File): Promise<string> {
-  validateImageFile(file);
-  const image = await uploadImage(file);
-  return image.path;
+// lança um Error com o motivo se o arquivo não for aceito
+export function validateImageFile(file: File): void {
+  const problem = imageFileProblem(file);
+  if (problem) throw new Error(problem);
 }
 
 // URL http(s) completa ou path de imagem enviada; null se for inválido
