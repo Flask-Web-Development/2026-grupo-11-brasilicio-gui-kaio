@@ -91,13 +91,31 @@ def set_thumbnail_alt(post: Post, alt: str | None) -> None:
         if post_image.usage_type == UsageType.THUMBNAIL:
             post_image.alt = alt or None
 
+CROP_FIELDS = {
+    "thumbnail_focus_x": "focus_x",
+    "thumbnail_focus_y": "focus_y",
+    "thumbnail_zoom": "zoom",
+}
+
+def set_thumbnail_crop(post: Post, values: dict) -> None:
+    """Grava o enquadramento (foco e zoom) enviado no vínculo THUMBNAIL.
+
+    Só mexe nos campos presentes em `values`; None volta ao padrão.
+    """
+    thumbnail = post.thumbnail_link
+    if thumbnail is None:
+        return
+    for field, column in CROP_FIELDS.items():
+        if field in values:
+            setattr(thumbnail, column, values[field])
+
 def create_post(data: PostCreate, published_by: str | None, session: Session) -> Post:
     if data.status == Status.PUBLICADO and published_by is None:
         raise ValueError("Publishing requires a persisted SUAP user")
     check_slug_available(data.slug, session)
     tags = get_tags(data.tags, session)
     post_images = get_post_images(data.images, session)
-    post = Post(**data.model_dump(exclude={"tags", "images", "thumbnail_url", "thumbnail_alt"}))
+    post = Post(**data.model_dump(exclude={"tags", "images", "thumbnail_url", "thumbnail_alt", *CROP_FIELDS}))
     if post.status == Status.PUBLICADO:
         post.published_at = utc_now()
         post.published_by = published_by
@@ -107,6 +125,7 @@ def create_post(data: PostCreate, published_by: str | None, session: Session) ->
     if data.thumbnail_url is not None:
         set_thumbnail(post, data.thumbnail_url, session)
         set_thumbnail_alt(post, data.thumbnail_alt)
+        set_thumbnail_crop(post, data.model_dump(include=set(CROP_FIELDS)))
 
     try:
         session.commit()
@@ -313,6 +332,7 @@ def update_post(
         set_thumbnail(post, values["thumbnail_url"], session)
     if "thumbnail_alt" in values:
         set_thumbnail_alt(post, values["thumbnail_alt"])
+    set_thumbnail_crop(post, values)
     if values:
         post.updated_by = updated_by
 

@@ -1,13 +1,18 @@
 import { useState, type RefObject } from "react";
 
+import type { CoverCrop } from "@/lib/cover";
 import { UPLOADED_IMAGE_PREFIX, parseImageSrc } from "@/lib/imageUpload";
 import { ui } from "@/lib/ui";
+
+import CoverCropEditor from "./CoverCropEditor";
 
 type ThumbnailFieldProps = {
   url: string;
   alt: string;
+  crop: CoverCrop;
   onUrlChange: (url: string) => void;
   onAltChange: (alt: string) => void;
+  onCropChange: (crop: CoverCrop) => void;
   onUpload: () => void;
   onRemove: () => void;
   uploading: boolean;
@@ -15,12 +20,14 @@ type ThumbnailFieldProps = {
   inputRef: RefObject<HTMLInputElement | null>;
 };
 
-// imagem de capa: endereço colado ou arquivo enviado, prévia e texto alternativo
+// imagem de capa: endereço colado ou arquivo enviado, enquadramento e texto alternativo
 export default function ThumbnailField({
   url,
   alt,
+  crop,
   onUrlChange,
   onAltChange,
+  onCropChange,
   onUpload,
   onRemove,
   uploading,
@@ -58,23 +65,20 @@ export default function ThumbnailField({
         />
       )}
 
-      {preview && (
-        <div className="mt-3 aspect-video w-full overflow-hidden rounded-lg border border-slate-300 bg-slate-100">
-          {brokenUrl === preview ? (
-            <p className="flex size-full items-center justify-center p-3 text-center text-sm text-red-700">
-              Não foi possível carregar a imagem deste endereço.
-            </p>
-          ) : (
-            <img
-              key={preview}
-              src={preview}
-              alt="Prévia da imagem de capa"
-              className="size-full object-cover"
-              onError={() => setBrokenUrl(preview)}
-            />
-          )}
-        </div>
-      )}
+      {preview &&
+        (brokenUrl === preview ? (
+          <p className="mt-3 flex aspect-video w-full items-center justify-center rounded-lg border border-slate-300 bg-slate-100 p-3 text-center text-sm text-red-700">
+            Não foi possível carregar a imagem deste endereço.
+          </p>
+        ) : (
+          <CoverCropEditor
+            key={preview}
+            src={preview}
+            crop={crop}
+            onChange={onCropChange}
+            onError={() => setBrokenUrl(preview)}
+          />
+        ))}
 
       <button
         type="button"

@@ -30,6 +30,11 @@ def clean_thumbnail_url(value: object) -> str | None:
 
 ThumbnailUrl = Annotated[str | None, BeforeValidator(clean_thumbnail_url)]
 
+# Enquadramento da capa: ponto de foco (% da imagem) e zoom. null = padrão
+# (centro, sem zoom). Não altera a imagem: o frontend só recorta ao exibir.
+FocusPercent = Annotated[float | None, Field(ge=0, le=100)]
+CoverZoom = Annotated[float | None, Field(ge=1, le=3)]
+
 class PostBase(BaseModel):
     slug: str = Field(min_length=1)
     title: str = Field(min_length=1)
@@ -47,6 +52,9 @@ class PostCreate(PostBase):
     thumbnail_url: ThumbnailUrl = None
     # texto alternativo da capa (fica no vínculo Post-Image, coluna alt)
     thumbnail_alt: str | None = Field(default=None, max_length=500)
+    thumbnail_focus_x: FocusPercent = None
+    thumbnail_focus_y: FocusPercent = None
+    thumbnail_zoom: CoverZoom = None
 
 class PostUpdate(BaseModel):
     slug: str | None = Field(default=None, min_length=1)
@@ -61,6 +69,10 @@ class PostUpdate(BaseModel):
     thumbnail_url: ThumbnailUrl = None
     # null ou "" apaga o texto alternativo; omitir mantém o atual
     thumbnail_alt: str | None = Field(default=None, max_length=500)
+    # null volta ao padrão; omitir mantém o atual
+    thumbnail_focus_x: FocusPercent = None
+    thumbnail_focus_y: FocusPercent = None
+    thumbnail_zoom: CoverZoom = None
 
 class PostResponse(PostBase):
     model_config = ConfigDict(from_attributes=True)
@@ -71,6 +83,9 @@ class PostResponse(PostBase):
     post_images: list[PostImageResponse] = Field(default_factory=list)
     thumbnail_url: str | None = None
     thumbnail_alt: str | None = None
+    thumbnail_focus_x: float | None = None
+    thumbnail_focus_y: float | None = None
+    thumbnail_zoom: float | None = None
 
     published_at: AwareDatetime | None = None
     published_by: str | None = None
@@ -98,6 +113,9 @@ class PostPublicResponse(BaseModel):
     post_images: list[PostImageResponse] = Field(default_factory=list)
     thumbnail_url: str | None = None
     thumbnail_alt: str | None = None
+    thumbnail_focus_x: float | None = None
+    thumbnail_focus_y: float | None = None
+    thumbnail_zoom: float | None = None
     published_at: AwareDatetime | None = None
     published_by_name: str | None = None
     updated_at: AwareDatetime | None = None
@@ -117,6 +135,9 @@ class PostSummaryResponse(BaseModel):
     post_images: list[PostImageResponse] = Field(default_factory=list)
     thumbnail_url: str | None = None
     thumbnail_alt: str | None = None
+    thumbnail_focus_x: float | None = None
+    thumbnail_focus_y: float | None = None
+    thumbnail_zoom: float | None = None
     published_at: AwareDatetime | None = None
     published_by_name: str | None = None
     updated_at: AwareDatetime | None = None

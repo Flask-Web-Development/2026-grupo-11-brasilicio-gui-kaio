@@ -1,17 +1,23 @@
+import CoverImage from "@/components/ui/CoverImage";
+import type { CoverCrop } from "@/lib/cover";
+
 type PostCoverProps = {
   src: string;
   alt: string | null; // vazio = decorativa (o leitor de tela pula)
+  crop: CoverCrop;
 };
 
 // capa no topo do post; se o link estiver quebrado, some em vez de mostrar o ícone de erro
-export default function PostCover({ src, alt }: PostCoverProps) {
+export default function PostCover({ src, alt, crop }: PostCoverProps) {
   return (
-    <img
+    <CoverImage
       src={src}
       alt={alt ?? ""}
-      className="mb-8 aspect-video w-full rounded-xl bg-slate-100 object-cover"
+      crop={crop}
+      className="mb-8 aspect-video w-full rounded-xl"
       onError={(e) => {
-        e.currentTarget.hidden = true;
+        const box = e.currentTarget.parentElement;
+        if (box) box.hidden = true;
       }}
     />
   );

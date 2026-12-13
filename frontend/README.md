@@ -74,7 +74,7 @@ O escopo OAuth pedido ao SUAP é `identificacao email`.
 
 ## Conteúdo dos posts
 
-O editor (TipTap, `components/editor/`) grava HTML. Ao exibir, o HTML é sanitizado (`lib/sanitize.ts`) antes de ser renderizado; nunca use `dangerouslySetInnerHTML` com conteúdo sem sanitizar. Imagens (por URL ou upload) e vídeos do YouTube entram pelo editor e ficam dentro do HTML do post. A capa (thumbnail) é um campo separado do formulário (`thumbnail_url` e `thumbnail_alt`), também por URL ou upload: aparece no card do blog e no topo do post, e sem capa o card mostra só o texto. Upload e validação dos arquivos ficam em `lib/imageUpload.ts`; a Galeria de imagens fica em `/admin/dashboard/images`. O proxy libera `GET /images/{id}/content` sem login, para visitantes verem as imagens.
+O editor (TipTap, `components/editor/`) grava HTML. Ao exibir, o HTML é sanitizado (`lib/sanitize.ts`) antes de ser renderizado; nunca use `dangerouslySetInnerHTML` com conteúdo sem sanitizar. Imagens (por URL ou upload) e vídeos do YouTube entram pelo editor e ficam dentro do HTML do post. A capa (thumbnail) é um campo separado do formulário (`thumbnail_url` e `thumbnail_alt`), também por URL ou upload: aparece no card do blog, no topo do post e na lista do painel, e sem capa o card mostra só o texto. No formulário dá para arrastar a capa e dar zoom para escolher o enquadramento (`lib/cover.ts`): só o ponto de foco e o zoom são salvos no post, então a imagem original continua inteira no corpo do post e na galeria. Upload e validação dos arquivos ficam em `lib/imageUpload.ts`; a Galeria de imagens fica em `/admin/dashboard/images`. O proxy libera `GET /images/{id}/content` sem login, para visitantes verem as imagens.
 
 ## Deploy
 

@@ -79,9 +79,30 @@ class Post(Base):
 
     @property
     def thumbnail_alt(self) -> str | None:
+        thumbnail = self.thumbnail_link
+        return thumbnail.alt if thumbnail else None
+
+    @property
+    def thumbnail_focus_x(self) -> float | None:
+        thumbnail = self.thumbnail_link
+        return thumbnail.focus_x if thumbnail else None
+
+    @property
+    def thumbnail_focus_y(self) -> float | None:
+        thumbnail = self.thumbnail_link
+        return thumbnail.focus_y if thumbnail else None
+
+    @property
+    def thumbnail_zoom(self) -> float | None:
+        thumbnail = self.thumbnail_link
+        return thumbnail.zoom if thumbnail else None
+
+    @property
+    def thumbnail_link(self) -> PostImage | None:
+        """Vínculo THUMBNAIL (capa) do post, se houver."""
         for post_image in self.post_images:
             if post_image.usage_type == UsageType.THUMBNAIL and post_image.image:
-                return post_image.alt
+                return post_image
         return None
 
     @property

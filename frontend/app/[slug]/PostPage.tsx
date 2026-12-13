@@ -11,6 +11,7 @@ import DetailSkeleton from "@/components/ui/DetailSkeleton";
 import { useAsyncData } from "@/hooks/useAsyncData";
 
 import { getPublicPost } from "@/lib/api/endpoints/posts";
+import { coverCrop } from "@/lib/cover";
 import { isNotFoundError } from "@/lib/errors";
 
 import PostContent from "./_components/PostContent";
@@ -75,7 +76,11 @@ export default function PostPage({ slug }: { slug: string }) {
       >
         <article className="rounded-2xl border border-slate-300 bg-white p-6">
           {post.thumbnail_url && (
-            <PostCover src={post.thumbnail_url} alt={post.thumbnail_alt} />
+            <PostCover
+              src={post.thumbnail_url}
+              alt={post.thumbnail_alt}
+              crop={coverCrop(post)}
+            />
           )}
 
           {/* HTML do TipTap, sanitizado dentro do PostContent */}

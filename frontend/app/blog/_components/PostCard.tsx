@@ -1,8 +1,10 @@
 import Link from "next/link";
 
 import Badge from "@/components/ui/Badge";
+import CoverImage from "@/components/ui/CoverImage";
 import TagList from "@/components/ui/TagList";
 
+import { coverCrop } from "@/lib/cover";
 import { reading } from "@/lib/fonts";
 import { formatLongDate } from "@/lib/format";
 import { authorName, postHref } from "@/lib/posts";
@@ -28,14 +30,13 @@ export default function PostCard({ post, activeTagId }: PostCardProps) {
     >
       {/* sem capa, o card fica só com o texto */}
       {post.thumbnail_url && (
-        <div className="aspect-video w-full overflow-hidden rounded-xl bg-slate-100 sm:w-56 sm:shrink-0 sm:self-start">
-          <img
-            src={post.thumbnail_url}
-            alt=""
-            loading="lazy"
-            className="size-full object-cover"
-          />
-        </div>
+        <CoverImage
+          src={post.thumbnail_url}
+          alt=""
+          crop={coverCrop(post)}
+          loading="lazy"
+          className="aspect-video w-full rounded-xl sm:w-56 sm:shrink-0 sm:self-start"
+        />
       )}
 
       <div className="min-w-0 flex-1">
