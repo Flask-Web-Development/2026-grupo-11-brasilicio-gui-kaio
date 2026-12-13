@@ -75,6 +75,29 @@ cd 2026-grupo-11-brasilicio-gui-kaio
 
 Backend e frontend são dois projetos separados na Vercel (Root Directory `backend` e `frontend`). As variáveis de cada um estão nos respectivos READMEs e são cadastradas à mão no painel da Vercel; o `create_env.py` é só para desenvolvimento. Em produção o backend exige um banco PostgreSQL.
 
+A produção só é atualizada quando uma Release é publicada (veja abaixo): o push na `main` não gera deploy de produção (`git.deploymentEnabled.main: false` nos `vercel.json`). Pushes nas outras branches continuam gerando deployments de preview.
+
+## Versionamento e releases
+
+O projeto segue o [Semantic Versioning](https://semver.org/lang/pt-BR/) (`MAJOR.MINOR.PATCH`), com versões e notas em [CHANGELOG.md](CHANGELOG.md). O [Release Please](https://github.com/googleapis/release-please) calcula a próxima versão a partir das mensagens de commit, no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/):
+
+| Commit | Exemplo | Efeito na versão | No CHANGELOG |
+| ------ | ------- | ---------------- | ------------ |
+| `feat` | `feat: filtro por tag no blog` | MINOR (2.2.0 → 2.3.0) | Funcionalidades |
+| `fix` | `fix: corrige login pelo SUAP` | PATCH (2.2.0 → 2.2.1) | Correções |
+| `!` ou rodapé `BREAKING CHANGE:` | `feat!: reformula a autenticação` | MAJOR (2.2.0 → 3.0.0) | BREAKING CHANGES |
+| `refactor`, `perf`, `docs` | `refactor: divide o PostForm` | PATCH, se não houver `feat` | Refatorações, Desempenho, Documentação |
+| `chore`, `style`, `test`, `ci`, `misc` | `chore: atualiza dependências` | nenhum | não aparecem |
+
+Fluxo:
+
+1. As funcionalidades entram na `dev` por PR, como sempre.
+2. A `dev` vai para a `main` por PR (merge commit). Isso **não** publica a produção.
+3. O GitHub Actions ([release-please.yml](.github/workflows/release-please.yml)) cria ou atualiza a PR de release `chore(main): release X.Y.Z`, com a nova versão e o CHANGELOG.
+4. A equipe revisa e mescla a PR de release. A automação cria a tag `vX.Y.Z`, publica a Release no GitHub, faz o deploy de produção na Vercel (backend e depois frontend, conferindo se a versão nova está no ar) e abre a PR `main` → `dev` para sincronizar.
+
+Para republicar uma versão (por exemplo, voltar para a anterior) ou testar o pipeline num preview: Actions → **Deploy na Vercel** → Run workflow, informando a tag e o ambiente.
+
 ## Decisões de projeto
 
 - Conteúdo dos posts: HTML gerado pelo TipTap, sanitizado antes de ser exibido.

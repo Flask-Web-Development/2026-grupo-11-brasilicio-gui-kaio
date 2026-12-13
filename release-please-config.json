@@ -1,0 +1,34 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "release-type": "simple",
+  "bootstrap-sha": "478addbada7e12bd0ecad75fec4ac19667ab8b40",
+  "include-component-in-tag": false,
+  "include-v-in-tag": true,
+  "pull-request-header": ":robot: PR de release criada automaticamente pelo Release Please. Ao mesclar esta PR, a tag e a Release são criadas e a produção é atualizada na Vercel (backend e depois frontend).",
+  "changelog-sections": [
+    { "type": "feat", "section": "Funcionalidades" },
+    { "type": "feature", "section": "Funcionalidades" },
+    { "type": "fix", "section": "Correções" },
+    { "type": "perf", "section": "Desempenho" },
+    { "type": "revert", "section": "Reversões" },
+    { "type": "refactor", "section": "Refatorações" },
+    { "type": "docs", "section": "Documentação" },
+    { "type": "style", "section": "Estilo", "hidden": true },
+    { "type": "chore", "section": "Manutenção", "hidden": true },
+    { "type": "misc", "section": "Manutenção", "hidden": true },
+    { "type": "build", "section": "Build", "hidden": true },
+    { "type": "ci", "section": "CI", "hidden": true },
+    { "type": "test", "section": "Testes", "hidden": true }
+  ],
+  "packages": {
+    ".": {
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [
+        "backend/version.py",
+        { "type": "json", "path": "frontend/package.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "frontend/package-lock.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "frontend/package-lock.json", "jsonpath": "$.packages[''].version" }
+      ]
+    }
+  }
+}
