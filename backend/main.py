@@ -23,8 +23,9 @@ from .routes.tag_route import router as tag_router
 from .routes.user_route import router as user_router
 from .services.post_service import purge_expired_posts
 from .services.user_service import authenticate_admin_master, authenticate_suap_user
+from .version import __version__
 
-app = FastAPI()
+app = FastAPI(version=__version__)
 
 cors_origins = [
     origin.strip()

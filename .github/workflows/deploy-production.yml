@@ -1,0 +1,157 @@
+# Deploy na Vercel a partir de uma tag de release.
+#
+# - Chamado pelo release-please.yml logo depois de uma Release (target: production).
+# - Também pode ser rodado à mão em Actions > "Deploy na Vercel" > Run workflow:
+#     * target "preview": testa o pipeline sem tocar na produção;
+#     * target "production": republica uma versão (por exemplo, para voltar à anterior).
+#
+# O build acontece na Vercel, com as variáveis de ambiente cadastradas lá:
+# nenhuma variável da aplicação passa pelo GitHub.
+name: Deploy na Vercel
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: "Tag a publicar (ex.: v2.3.0)"
+        required: true
+        type: string
+      target:
+        description: production ou preview
+        required: false
+        type: string
+        default: production
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Tag a publicar (ex.: v2.3.0)"
+        required: true
+        type: string
+      target:
+        description: Ambiente
+        required: true
+        type: choice
+        options:
+          - preview
+          - production
+        default: preview
+
+permissions:
+  contents: read
+
+env:
+  REF: ${{ inputs.ref }}
+  TARGET: ${{ inputs.target }}
+
+jobs:
+  check:
+    name: Validar entrada
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confere ambiente, tag e secrets
+        env:
+          HAS_TOKEN: ${{ secrets.VERCEL_TOKEN != '' }}
+          HAS_ORG: ${{ secrets.VERCEL_ORG_ID != '' }}
+          HAS_FRONT: ${{ secrets.VERCEL_PROJECT_ID_FRONTEND != '' }}
+          HAS_BACK: ${{ secrets.VERCEL_PROJECT_ID_BACKEND != '' }}
+        run: |
+          set -euo pipefail
+          case "$TARGET" in
+            production|preview) ;;
+            *) echo "::error::target inválido: $TARGET"; exit 1 ;;
+          esac
+          if [ "$TARGET" = "production" ] && ! [[ "$REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Produção só recebe tags de release no formato vX.Y.Z (recebido: $REF)."
+            exit 1
+          fi
+          for s in HAS_TOKEN HAS_ORG HAS_FRONT HAS_BACK; do
+            if [ "${!s}" != "true" ]; then
+              echo "::error::Falta cadastrar um dos secrets da Vercel (VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID_FRONTEND, VERCEL_PROJECT_ID_BACKEND)."
+              exit 1
+            fi
+          done
+
+  backend:
+    name: Backend
+    needs: check
+    runs-on: ubuntu-latest
+    concurrency:
+      group: vercel-${{ inputs.target }}-backend
+      cancel-in-progress: false
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_BACKEND }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      BACKEND_URL: ${{ vars.PRODUCTION_BACKEND_URL || 'https://pae-back.vercel.app' }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - name: Deploy na Vercel
+        run: |
+          set -euo pipefail
+          args=(deploy --yes --token "$VERCEL_TOKEN")
+          if [ "$TARGET" = "production" ]; then args+=(--prod); fi
+          url=$(npx --yes vercel@latest "${args[@]}")
+          echo "Backend ($TARGET, $REF): $url" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Confere a produção
+        if: inputs.target == 'production'
+        run: |
+          set -uo pipefail
+          expected=""
+          if [ -f backend/version.py ]; then expected="${REF#v}"; fi
+          for i in $(seq 1 10); do
+            if body=$(curl -fsS "$BACKEND_URL/openapi.json"); then
+              got=$(printf '%s' "$body" | jq -r '.info.version')
+              if [ -z "$expected" ] || [ "$got" = "$expected" ]; then
+                echo "Backend no ar com a versão $got."
+                exit 0
+              fi
+            fi
+            sleep 6
+          done
+          echo "::error::O backend em produção não respondeu com a versão ${expected:-esperada}."
+          exit 1
+
+  frontend:
+    name: Frontend
+    needs: backend
+    runs-on: ubuntu-latest
+    concurrency:
+      group: vercel-${{ inputs.target }}-frontend
+      cancel-in-progress: false
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_FRONTEND }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      FRONTEND_URL: ${{ vars.PRODUCTION_FRONTEND_URL || 'https://pae-ifpar.vercel.app' }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - name: Deploy na Vercel
+        run: |
+          set -euo pipefail
+          args=(deploy --yes --token "$VERCEL_TOKEN")
+          if [ "$TARGET" = "production" ]; then args+=(--prod); fi
+          url=$(npx --yes vercel@latest "${args[@]}")
+          echo "Frontend ($TARGET, $REF): $url" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Confere a produção
+        if: inputs.target == 'production'
+        run: |
+          set -uo pipefail
+          for i in $(seq 1 10); do
+            if curl -fsS -o /dev/null "$FRONTEND_URL/"; then
+              echo "Frontend no ar."
+              exit 0
+            fi
+            sleep 6
+          done
+          echo "::error::O frontend em produção não respondeu."
+          exit 1
