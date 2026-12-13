@@ -26,7 +26,7 @@ export default function FontSelect({ editor }: { editor: Editor }) {
       aria-label="Fonte do texto"
       value={editor.getAttributes("textStyle").fontFamily ?? ""}
       onChange={(e) => setFont(e.target.value)}
-      className={`h-9 max-w-40 rounded-lg bg-transparent px-2 text-sm hover:bg-slate-200 ${focusRing}`}
+      className={`h-9 max-w-40 cursor-pointer rounded-lg bg-transparent px-2 text-sm transition-colors duration-150 hover:bg-slate-200 active:bg-slate-300 disabled:cursor-not-allowed ${focusRing}`}
     >
       {FONTS.map((font) => (
         <option key={font.label} value={font.value}>

@@ -24,7 +24,7 @@ export default function LandingPage() {
           <div className="mt-8 flex flex-wrap items-center gap-4">
             <Link
               href="/blog"
-              className="inline-flex items-center gap-2 rounded-full bg-[#D4A017] px-6 py-3 text-sm font-semibold text-[#0B3D2E] transition-transform hover:scale-[1.03]"
+              className="inline-flex items-center gap-2 rounded-full bg-[#D4A017] px-6 py-3 text-sm font-semibold text-[#0B3D2E] transition-[background-color,scale] duration-150 hover:scale-[1.03] hover:bg-[#E2B12F] active:scale-100 active:bg-[#B8890F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
             >
               Ler o blog
               <svg

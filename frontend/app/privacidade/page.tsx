@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { FiChevronLeft } from "react-icons/fi";
-
+import BackLink from "@/components/ui/BackLink";
 import { display, reading } from "@/lib/fonts";
+import { ui } from "@/lib/ui";
 
 export const metadata: Metadata = {
   title: "Privacidade e Cookies",
@@ -19,13 +19,7 @@ export default function PrivacyPage() {
     >
       <header className="bg-green-950">
         <div className="mx-auto w-full max-w-5xl px-4 pb-8 pt-5 sm:px-6 sm:pb-10 sm:pt-6">
-          <Link
-            href="/blog"
-            className="inline-flex items-center gap-2 rounded-full border border-green-100/40 bg-green-900 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-green-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-          >
-            <FiChevronLeft aria-hidden="true" />
-            Voltar para publicações
-          </Link>
+          <BackLink href="/blog">Voltar para publicações</BackLink>
           <div className="mt-5 max-w-3xl border-l-4 border-green-400 pl-4 sm:pl-5">
             <h1 className="text-balance text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-3xl lg:text-4xl">
               Privacidade e cookies
@@ -90,7 +84,7 @@ export default function PrivacyPage() {
             Parnamirim e não é um sistema oficial do IFRN. Saiba mais na{" "}
             <Link
               href="/blog/sobre-pae-ifpar"
-              className="font-medium text-green-800 underline underline-offset-2"
+              className={ui.textLink}
             >
               notícia sobre o PAE - IFPAR
             </Link>

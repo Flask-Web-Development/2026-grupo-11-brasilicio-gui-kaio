@@ -121,7 +121,7 @@ export default function PostForm({
                   antes de editar.{" "}
                   <Link
                     href="/admin/dashboard/trash"
-                    className="font-semibold underline underline-offset-2"
+                    className="cursor-pointer rounded-sm font-semibold underline underline-offset-2 transition-colors duration-150 hover:bg-black/5 active:bg-black/10"
                   >
                     Ir para a lixeira
                   </Link>

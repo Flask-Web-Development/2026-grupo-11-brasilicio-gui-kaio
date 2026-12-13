@@ -119,7 +119,7 @@ export default function MessageItem({
                 setDraft(content);
                 setEditing(true);
               }}
-              className={`mt-2 rounded text-sm font-medium text-green-800 underline underline-offset-2 ${ui.focus}`}
+              className={`mt-2 text-sm ${ui.textLink}`}
             >
               Editar
             </button>

@@ -31,7 +31,7 @@ export default function TagPicker({
             Nenhuma tag cadastrada.{" "}
             <Link
               href="/admin/dashboard/tags"
-              className="font-medium text-green-800 underline underline-offset-2"
+              className={ui.textLink}
             >
               Criar tags
             </Link>

@@ -9,6 +9,8 @@ import Script from "next/script";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { ui } from "@/lib/ui";
+
 // ID do contêiner do Google Tag Manager (ex.: GTM-XXXXXXX), definido no .env.
 // Sem ele, nenhum script do Google é carregado.
 const GOOGLE_TAG_MANAGER_ID = process.env.NEXT_PUBLIC_GTM_ID?.trim() ?? "";
@@ -77,7 +79,7 @@ export default function CookieConsent() {
             portal. Leia nossa{" "}
             <Link
               href={PRIVACY_URL}
-              className="font-medium text-green-800 underline underline-offset-2"
+              className={ui.textLink}
             >
               página de privacidade
             </Link>{" "}
@@ -87,14 +89,14 @@ export default function CookieConsent() {
             <button
               type="button"
               onClick={() => decide("denied")}
-              className="rounded-full border border-slate-300 px-5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+              className={`rounded-full border border-slate-300 px-5 py-2 text-sm font-medium text-slate-700 ${ui.pressable} hover:bg-slate-100 active:bg-slate-200 ${ui.focus}`}
             >
               Recusar
             </button>
             <button
               type="button"
               onClick={() => decide("granted")}
-              className="rounded-full bg-green-700 px-5 py-2 text-sm font-medium text-white hover:bg-green-800"
+              className={`rounded-full bg-green-700 px-5 py-2 text-sm font-medium text-white ${ui.pressable} hover:bg-green-800 active:bg-green-900 ${ui.focus}`}
             >
               Aceitar
             </button>

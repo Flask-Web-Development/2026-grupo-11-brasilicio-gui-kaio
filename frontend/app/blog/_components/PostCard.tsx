@@ -22,7 +22,7 @@ export default function PostCard({ post, activeTagId }: PostCardProps) {
   return (
     <Link
       href={postHref(post.slug)}
-      className={`group flex flex-col gap-4 border-l-4 p-5 transition-colors hover:bg-slate-50 focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-green-700 sm:flex-row sm:gap-6 sm:p-6 ${
+      className={`group flex flex-col gap-4 border-l-4 p-5 ${ui.rowLink} sm:flex-row sm:gap-6 sm:p-6 ${
         post.is_fixed ? "border-amber-400" : "border-transparent"
       }`}
     >

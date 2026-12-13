@@ -35,7 +35,7 @@ export default function BlockSelect({ editor }: { editor: Editor }) {
       aria-label="Estilo do parágrafo"
       value={currentBlock(editor)}
       onChange={(e) => setBlock(e.target.value)}
-      className={`h-9 max-w-32 rounded-lg bg-transparent px-2 text-sm hover:bg-slate-200 ${focusRing}`}
+      className={`h-9 max-w-32 cursor-pointer rounded-lg bg-transparent px-2 text-sm transition-colors duration-150 hover:bg-slate-200 active:bg-slate-300 disabled:cursor-not-allowed ${focusRing}`}
     >
       {BLOCKS.map((block) => (
         <option key={block.value} value={block.value}>
