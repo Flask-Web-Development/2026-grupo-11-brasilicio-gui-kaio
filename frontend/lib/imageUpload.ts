@@ -18,13 +18,21 @@ export function pickImageFile(): Promise<File | null> {
   });
 }
 
-// lança um Error com mensagem em português se o arquivo não for aceito
-export function validateImageFile(file: File): void {
+// motivo (em português) para recusar o arquivo; null se ele for aceito
+export function imageFileProblem(file: File): string | null {
   if (!ACCEPTED_IMAGE_TYPES.split(",").includes(file.type))
-    throw new Error("Use uma imagem JPEG, PNG, WebP ou GIF.");
+    return "Use uma imagem JPEG, PNG, WebP ou GIF.";
 
   if (file.size > MAX_IMAGE_BYTES)
-    throw new Error("A imagem precisa ter no máximo 4 MB.");
+    return "A imagem precisa ter no máximo 4 MB.";
+
+  return null;
+}
+
+// lança um Error com o motivo se o arquivo não for aceito
+export function validateImageFile(file: File): void {
+  const problem = imageFileProblem(file);
+  if (problem) throw new Error(problem);
 }
 
 // URL http(s) completa ou path de imagem enviada; null se for inválido
