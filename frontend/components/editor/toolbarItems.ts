@@ -8,7 +8,6 @@ import {
   LuBold,
   LuEraser,
   LuItalic,
-  LuLink,
   LuList,
   LuListOrdered,
   LuQuote,
@@ -17,8 +16,6 @@ import {
   LuUnderline,
   LuUndo2,
 } from "react-icons/lu";
-
-import { promptLink } from "./prompts";
 
 // Botões simples da barra: rótulo, ícone, o que fazem e quando ficam
 // ativos (ex.: negrito ligado) ou desativados (ex.: nada para desfazer).
@@ -69,12 +66,6 @@ export const FORMAT_ITEMS: ToolbarItem[] = [
     icon: LuStrikethrough,
     run: (editor) => editor.chain().focus().toggleStrike().run(),
     isActive: (editor) => editor.isActive("strike"),
-  },
-  {
-    label: "Inserir link",
-    icon: LuLink,
-    run: promptLink,
-    isActive: (editor) => editor.isActive("link"),
   },
 ];
 

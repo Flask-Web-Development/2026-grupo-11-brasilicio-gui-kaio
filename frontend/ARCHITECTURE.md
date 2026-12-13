@@ -30,7 +30,7 @@ frontend/
 │   ├── admin/                          # AdminShell (menu e cabeçalho das seções do painel)
 │   │   └── post-form/                  # PostForm (criar e editar post): usePostForm, campos e values
 │   ├── auth/                           # Peças das telas de login: AuthLayout, AuthField, PasswordField, AuthButton e AuthError
-│   ├── editor/                         # Editor de texto (TipTap): RichTextEditor, Toolbar, botões, extensões e estilos
+│   ├── editor/                         # Editor de texto (TipTap): RichTextEditor, Toolbar, botões, extensões, estilos e dialogs/ (janelas de link, imagem e vídeo)
 │   ├── layout/                         # SiteShell, Header, PageShell, PageHero e DetailLayout
 │   │   └── header/                     # Partes do Header: Brand, NavLinks, AccountActions e MobileMenu
 │   └── ui/                             # Peças genéricas (veja a tabela abaixo)

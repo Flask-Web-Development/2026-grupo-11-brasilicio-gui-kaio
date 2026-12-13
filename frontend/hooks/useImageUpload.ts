@@ -7,8 +7,8 @@ import { validateImageFile } from "@/lib/imageUpload";
 import type { Image } from "@/types/image";
 
 // Envia uma imagem (valida tipo e tamanho antes), com estado de "enviando" e
-// mensagem de erro. onError também recebe a mensagem (ex.: o editor mostra um alerta).
-export function useImageUpload(onError?: (message: string) => void) {
+// mensagem de erro.
+export function useImageUpload() {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
 
@@ -22,7 +22,6 @@ export function useImageUpload(onError?: (message: string) => void) {
     } catch (e) {
       const message = errorMessage(e, "Falha ao enviar a imagem.");
       setError(message);
-      onError?.(message);
       return null;
     } finally {
       setUploading(false);
