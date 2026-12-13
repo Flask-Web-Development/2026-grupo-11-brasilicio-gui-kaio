@@ -1,5 +1,59 @@
 # Changelog
 
+## [2.3.0](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/compare/v2.2.0...v2.3.0) (2026-12-13)
+
+
+### Funcionalidades
+
+* add more ruleset to google analytics data ([f6cc3e0](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/commit/f6cc3e050823dc2ea1eea769a7f8acbe96780327))
+* centralize Modal and ConfirmDialog component use ([0ef38ba](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/commit/0ef38ba8be41f6e182ca65aad6d2be06308070c9))
+* cover thumbnails in the dashboard and per-post cover framing ([f222cfd](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/commit/f222cfd60c02e00e22f29f1495da5c0e60d2627c))
+* **editor:** replace prompt/alert with dialogs ([2bc8711](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/commit/2bc8711912e716c21156cae43a99b1efb35fba69))
+* in-memory cache so revisited screens show instantly ([8455bc0](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/commit/8455bc04b0343c2854b0442500639f8e7e421b1a))
+* serve posts at /&lt;slug&gt; ([33ea653](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/commit/33ea6539653ee73751503f536a5b5843990ecfc1))
+
+
+### Correções
+
+* correct ui component usage in modals, chips and error states ([41083ca](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/commit/41083ca9a9e9f7abe09892c8cd3912e8a4db140c))
+
+
+### Refatorações
+
+* add Badge to componentes ([bec1570](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/commit/bec15701915f32a549914f898fcb3dac33b8f252))
+* add ChipGroup to centralize all of lists of unique click button ([c37b3ed](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/commit/c37b3ed3a33a4209cd9acdc2f9571ec52f14f2b3))
+* add data, user and modal hooks and use them across screens ([6f479f2](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/commit/6f479f2b96375546261992bbf677f19939dfc3f2))
+* add ListSkeleton and DetailSkeleton and centralize it uses ([db7395c](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/commit/db7395c1a22207e0ef6a7061286bb6b65206a9cc))
+* add shared layout pieces, helpers and hooks for the large screens ([7c217ff](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/commit/7c217ffecf1443b0c15501325caa26de88024a82))
+* add test pool before use it; new error message for it ([a22d00f](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/commit/a22d00f7a204657f19e097001216b3f0cb36a34f))
+* centralize all empty messages on EmptyState.tsx ([5391622](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/commit/5391622d4ef1df48a46de6eed85101d3bdcca194))
+* centralize all erros state to lib/errors.ts ([8737a08](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/commit/8737a080bee61f43a89f3d8552c6175aa23cd624))
+* centralize all formats (dates and times) on lib/format.ts ([5b1d576](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/commit/5b1d5762b1d2a4125046f25f8292305d4f256324))
+* centralize all google fonts on lib/fonts.ts ([c5b7d22](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/commit/c5b7d22f2cbb816b3b78ee4e06109f274f1f4513))
+* centralize all tailwind ui classes on lib/ui.ts ([9789ace](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/commit/9789ace3c1d07e823d9e3a7384080235083377c5))
+* centralize message erros on ErrorState.tsx ([4adbad1](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/commit/4adbad1a68f461d2618addb7c3e1257ca03c5ad9))
+* centralize some labels to lib/labels/ ([2bb16f1](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/commit/2bb16f1ca68d8fa19ed988f8032d07bebc081c6f))
+* drop "use client" from PostForm ([c91302c](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/commit/c91302cddbb0c6e08d9ac0cb1b01a5dad5b5ed00))
+* fix eslint warnings and update architecture docs ([540c50b](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/commit/540c50b70b5198b2c1bc62f9c0acdf5d02d4d348))
+* share Header through root layout with SiteShell ([077ac98](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/commit/077ac9847fee242a2b13e355d5d3d14589784ef2))
+* split login screens and Header into reusable components ([1b5dc03](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/commit/1b5dc03b9b8c8ca677d75378dc219cb1dee4b908))
+* split PostForm into fields and a usePostForm hook ([96203c2](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/commit/96203c2063e66ef206cdb843b1e505c551ae0271))
+* split QuestionPage into conversation components ([0fa2540](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/commit/0fa2540df39702edbf7858f59b96725c5c490c7e))
+* split the blog list and post page into components ([7c50a51](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/commit/7c50a51232e0b93038c83c1084a006c0cb4b39e7))
+* split the image gallery into components ([07ffb4e](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/commit/07ffb4e838f99158d9cf7cb96179ed2a95a26ae1))
+* split the posts dashboard into components ([8303091](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/commit/8303091f118436d02a6971b8b62bb4ab0f15080a))
+* split the rich text editor into components/editor ([ca700a0](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/commit/ca700a0ad1237dac68795b99d5ab1041e2b9c821))
+* split the users screen into components ([1172071](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/commit/11720716527e194244956c120d85495394e943b5))
+
+
+### Documentação
+
+* document auth components, header parts and useLoginForm ([c388d04](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/commit/c388d04884dc1c345b0665a6c5f97befc66f6e06))
+* document components/ui and fix architecture tree ([bd81e02](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/commit/bd81e02c2256bdd47398a92e2182f2ae24aa4b2f))
+* document hooks/ and data loading conventions ([4c7295f](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/commit/4c7295fa3ef6cca9db9c5f8734e09161dd3316b4))
+* update architecture.md ([da42ede](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/commit/da42edec505f7439a1128a6608ea533348f237b3))
+* update ARCHITECTURE.md for the split screens ([96533cb](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/commit/96533cb5676ac2fe027d46d3654a36f175aac254))
+
 ## [2.2.0](https://github.com/Flask-Web-Development/2026-grupo-11-brasilicio-gui-kaio/compare/v2.1.0...v2.2.0) (2026-12-11)
 
 
