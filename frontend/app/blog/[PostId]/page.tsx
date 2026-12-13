@@ -1,35 +1,14 @@
-import type { Metadata } from "next";
+import { permanentRedirect } from "next/navigation";
 
-import { fetchBackend } from "@/lib/server/backend";
+import { postHref } from "@/lib/posts";
 
-import PostPage from "./PostPage";
-
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ PostId: string }>;
-}): Promise<Metadata> {
-  const { PostId } = await params;
-
-  try {
-    const res = await fetchBackend(
-      `posts/public/${encodeURIComponent(PostId)}`,
-    );
-
-    const post: { title?: string; subtitle?: string | null } = await res.json();
-
-    return { title: post.title ?? "Publicação" };
-  } catch {
-    return { title: "Publicação" };
-  }
-}
-
+// endereço antigo dos posts (/blog/<slug>): redireciona (308) para /<slug>,
+// para links já compartilhados continuarem funcionando
 export default async function Page({
   params,
 }: {
   params: Promise<{ PostId: string }>;
 }) {
   const { PostId } = await params;
-
-  return <PostPage slug={PostId} />;
+  permanentRedirect(postHref(PostId));
 }

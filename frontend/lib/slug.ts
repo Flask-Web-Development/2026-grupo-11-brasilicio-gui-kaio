@@ -13,6 +13,21 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export const isValidSlug = (value: string) => SLUG_PATTERN.test(value);
 
+// Posts ficam em /<slug>, então o slug não pode ser o nome de uma rota do site.
+// Mesma lista do backend (backend/services/post_service.py, RESERVED_SLUGS):
+// ao criar uma rota nova em app/, acrescente o nome nas duas.
+export const RESERVED_SLUGS = [
+  "admin",
+  "api",
+  "auth",
+  "blog",
+  "ouvidoria",
+  "privacidade",
+] as const;
+
+export const isReservedSlug = (value: string) =>
+  (RESERVED_SLUGS as readonly string[]).includes(value);
+
 // usada enquanto a pessoa digita/cola: remove acentos, troca espaços por hífen,
 // descarta qualquer outro caractere e evita hífens repetidos.
 // Não apara hífens das pontas, senão não dá para digitar "meu-post" letra a letra.

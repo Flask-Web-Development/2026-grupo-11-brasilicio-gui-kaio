@@ -12,7 +12,7 @@ type SlugFieldProps = {
   inputRef: RefObject<HTMLInputElement | null>;
 };
 
-// endereço do post no blog (/blog/<slug>)
+// endereço do post (/<slug>)
 export default function SlugField({
   value,
   invalid,
@@ -44,7 +44,7 @@ export default function SlugField({
         Use apenas letras minúsculas, números e hífen (-). Espaços viram hífen.
       </p>
       <p className="mt-2 break-all text-sm text-slate-500">
-        /blog/{value || "…"}
+        /{value || "…"}
       </p>
       <button
         type="button"

@@ -83,7 +83,7 @@ export default function PrivacyPage() {
             O PAE - IFPAR é uma iniciativa de estudantes do IFRN – Campus
             Parnamirim e não é um sistema oficial do IFRN. Saiba mais na{" "}
             <Link
-              href="/blog/sobre-pae-ifpar"
+              href="/sobre-pae-ifpar"
               className={ui.textLink}
             >
               notícia sobre o PAE - IFPAR
