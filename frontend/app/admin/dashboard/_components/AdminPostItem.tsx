@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { BiImage, BiSolidEdit, BiSolidTrash } from "react-icons/bi";
 
-import Badge from "@/components/ui/Badge";
 import CoverImage from "@/components/ui/CoverImage";
 import TagList from "@/components/ui/TagList";
 
@@ -11,13 +10,25 @@ import { ui } from "@/lib/ui";
 
 import type { Post } from "@/types/post";
 
+import PinToggle from "./PinToggle";
+import StatusToggle from "./StatusToggle";
+
 type AdminPostItemProps = {
   post: Post;
+  busy: boolean;
   onDelete: () => void;
+  onToggleStatus: () => void;
+  onTogglePin: () => void;
 };
 
 // um post na lista do painel: capa, status, título, tags, autoria e ações
-export default function AdminPostItem({ post, onDelete }: AdminPostItemProps) {
+export default function AdminPostItem({
+  post,
+  busy,
+  onDelete,
+  onToggleStatus,
+  onTogglePin,
+}: AdminPostItemProps) {
   const published = isPublished(post);
   const edited = editLine(post);
 
@@ -48,10 +59,18 @@ export default function AdminPostItem({ post, onDelete }: AdminPostItemProps) {
 
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={published ? ui.tone.success : ui.tone.neutral}>
-              {published ? "Publicado" : "Rascunho"}
-            </Badge>
-            {post.is_fixed && <Badge tone={ui.tone.warning}>Fixado</Badge>}
+            <StatusToggle
+              published={published}
+              busy={busy}
+              onClick={onToggleStatus}
+            />
+            {published && (
+              <PinToggle
+                fixed={post.is_fixed}
+                busy={busy}
+                onClick={onTogglePin}
+              />
+            )}
           </div>
 
           <p className="mt-2 line-clamp-2 text-lg font-bold leading-snug text-green-950">

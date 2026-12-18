@@ -14,9 +14,10 @@ type ConfirmDialogProps = {
   onCancel: () => void;
   returnFocusTo?: HTMLElement | null;
   children?: ReactNode; // acima do título (ex.: prévia da imagem)
+  tone?: "danger" | "primary"; // botão de confirmar: vermelho (remoções) ou verde (ações comuns)
 };
 
-// confirmação de remoção (mover para a lixeira, apagar imagem etc)
+// confirmação de uma ação: remoção (mover para a lixeira, apagar imagem etc) ou mudança que pede um "tem certeza?" (publicar, despublicar)
 export default function ConfirmDialog({
   title,
   description,
@@ -28,6 +29,7 @@ export default function ConfirmDialog({
   onCancel,
   returnFocusTo,
   children,
+  tone = "danger",
 }: ConfirmDialogProps) {
   const id = useId();
 
@@ -62,7 +64,7 @@ export default function ConfirmDialog({
           type="button"
           disabled={busy}
           onClick={onConfirm}
-          className={ui.dangerSolidBtn}
+          className={tone === "danger" ? ui.dangerSolidBtn : ui.primaryBtn}
         >
           {busy ? busyLabel : confirmLabel}
         </button>

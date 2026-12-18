@@ -1,6 +1,13 @@
 import { formatShortDate } from "@/lib/format";
 
-import { PostStatus, type Post } from "@/types/post";
+import { PostStatus, type Post, type PostUpdate } from "@/types/post";
+
+// troca de status pela lista do painel: despublicar também desafixa
+// (o banco só aceita post fixado se ele estiver publicado)
+export const statusChangePayload = (post: Pick<Post, "status">): PostUpdate =>
+  post.status === PostStatus.PUBLICADO
+    ? { status: PostStatus.RASCUNHO, is_fixed: false }
+    : { status: PostStatus.PUBLICADO };
 
 // filtro de status da lista do painel ("" = todos)
 export type PostStatusFilter = "" | PostStatus;

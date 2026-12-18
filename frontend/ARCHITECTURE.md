@@ -18,7 +18,7 @@ frontend/
 │   ├── privacidade/                    # Página fixa de privacidade e cookies
 │   ├── admin/                          # Login do Admin Master e painel
 │   │   └── dashboard/                  # Posts e as seções newpost, edit, trash, tags, users, ouvidoria e images
-│   │       ├── _components/            # Lista de posts: StatsTiles, PostFilters, AdminPostItem e DeletePostDialog
+│   │       ├── _components/            # Lista de posts: StatsTiles, PostFilters, AdminPostItem (StatusToggle, PinToggle), ChangeStatusDialog e DeletePostDialog
 │   │       ├── images/_components/     # Galeria: UploadPanel, ImageCard, ImageThumb, ImageGridSkeleton e DeleteImageDialog
 │   │       └── users/_components/      # Usuários: UserFilters e UserItem
 │   ├── api/

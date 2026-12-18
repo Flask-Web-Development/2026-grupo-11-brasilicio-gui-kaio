@@ -8,6 +8,7 @@ import AdminShell from "@/components/admin/AdminShell";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
 import ListSkeleton from "@/components/ui/ListSkeleton";
+import Alert from "@/components/ui/Alert";
 
 import { useAsyncData } from "@/hooks/useAsyncData";
 
@@ -15,13 +16,19 @@ import {
   deletePost,
   getPostDashboard,
   getPosts,
+  updatePost,
 } from "@/lib/api/endpoints/posts";
 import { errorMessage } from "@/lib/errors";
-import { filterPosts, type PostStatusFilter } from "@/lib/posts";
+import {
+  filterPosts,
+  statusChangePayload,
+  type PostStatusFilter,
+} from "@/lib/posts";
 import { ui } from "@/lib/ui";
 
 import type { Post } from "@/types/post";
 
+import ChangeStatusDialog from "./_components/ChangeStatusDialog";
 import AdminPostItem from "./_components/AdminPostItem";
 import DeletePostDialog from "./_components/DeletePostDialog";
 import PostFilters from "./_components/PostFilters";
@@ -65,6 +72,48 @@ export default function DashboardPage() {
     }
   }
 
+  // troca de status pela lista (com confirmação)
+  const [toToggle, setToToggle] = useState<Post | null>(null);
+  const [toggling, setToggling] = useState(false);
+  const [toggleError, setToggleError] = useState("");
+
+  function askToggleStatus(post: Post) {
+    setToggleError("");
+    setToToggle(post);
+  }
+
+  async function confirmToggleStatus() {
+    if (!toToggle) return;
+    setToggling(true);
+    setToggleError("");
+    try {
+      await updatePost(toToggle.post_id, statusChangePayload(toToggle));
+      setToToggle(null);
+      await reload();
+    } catch (e) {
+      setToggleError(errorMessage(e));
+    } finally {
+      setToggling(false);
+    }
+  }
+
+  // fixar/desafixar pela lista
+  const [pinningId, setPinningId] = useState<string | null>(null);
+  const [pinError, setPinError] = useState("");
+
+  async function togglePin(post: Post) {
+    setPinningId(post.post_id);
+    setPinError("");
+    try {
+      await updatePost(post.post_id, { is_fixed: !post.is_fixed });
+      await reload();
+    } catch (e) {
+      setPinError(errorMessage(e));
+    } finally {
+      setPinningId(null);
+    }
+  }
+
   function clearFilters() {
     setQuery("");
     setStatusFilter("");
@@ -98,6 +147,8 @@ export default function DashboardPage() {
       )}
 
       <div className="mt-4">
+        {pinError && <Alert className="mb-4">{pinError}</Alert>}
+
         {error && (
           <ErrorState
             title="Não foi possível carregar os posts."
@@ -135,12 +186,28 @@ export default function DashboardPage() {
               <AdminPostItem
                 key={post.post_id}
                 post={post}
+                busy={
+                  pinningId === post.post_id ||
+                  (toggling && toToggle?.post_id === post.post_id)
+                }
                 onDelete={() => askDelete(post)}
+                onToggleStatus={() => askToggleStatus(post)}
+                onTogglePin={() => togglePin(post)}
               />
             ))}
           </ul>
         )}
       </div>
+
+      {toToggle && (
+        <ChangeStatusDialog
+          post={toToggle}
+          busy={toggling}
+          error={toggleError}
+          onConfirm={confirmToggleStatus}
+          onCancel={() => setToToggle(null)}
+        />
+      )}
 
       {toDelete && (
         <DeletePostDialog
