@@ -46,6 +46,8 @@ export type PostCreate = {
   thumbnail_focus_x?: number | null;
   thumbnail_focus_y?: number | null;
   thumbnail_zoom?: number | null;
+  /** formato da capa: largura / altura (0.5 a 2); null = 16:9 */
+  thumbnail_aspect?: number | null;
 };
 
 export type PostUpdate = {
@@ -65,6 +67,8 @@ export type PostUpdate = {
   thumbnail_focus_x?: number | null;
   thumbnail_focus_y?: number | null;
   thumbnail_zoom?: number | null;
+  /** formato da capa: largura / altura (0.5 a 2); null = 16:9 */
+  thumbnail_aspect?: number | null;
 };
 
 export type Post = {
@@ -82,6 +86,7 @@ export type Post = {
   thumbnail_focus_x: number | null;
   thumbnail_focus_y: number | null;
   thumbnail_zoom: number | null;
+  thumbnail_aspect: number | null;
   created_at: string | null;
   published_at: string | null;
   published_by: string | null;
@@ -110,6 +115,7 @@ export type PublicPost = Pick<
   | "thumbnail_focus_x"
   | "thumbnail_focus_y"
   | "thumbnail_zoom"
+  | "thumbnail_aspect"
   | "published_at"
   | "published_by_name"
   | "updated_at"
@@ -131,6 +137,7 @@ export type PostSummary = {
   thumbnail_focus_x: number | null;
   thumbnail_focus_y: number | null;
   thumbnail_zoom: number | null;
+  thumbnail_aspect: number | null;
   published_at: string | null;
   published_by_name: string | null;
   updated_at: string | null;

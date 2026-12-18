@@ -13,7 +13,7 @@ export type PostFormValues = {
   tags: string[];
   thumbnailUrl: string;
   thumbnailAlt: string;
-  thumbnailCrop: CoverCrop; // enquadramento da capa (foco + zoom)
+  thumbnailCrop: CoverCrop; // formato e enquadramento da capa (lib/cover)
 };
 
 export const EMPTY_POST_FORM: PostFormValues = {
@@ -59,4 +59,5 @@ export const toPayload = (v: PostFormValues) => ({
   thumbnail_focus_x: v.thumbnailUrl ? v.thumbnailCrop.x : null,
   thumbnail_focus_y: v.thumbnailUrl ? v.thumbnailCrop.y : null,
   thumbnail_zoom: v.thumbnailUrl ? v.thumbnailCrop.zoom : null,
+  thumbnail_aspect: v.thumbnailUrl ? v.thumbnailCrop.aspect : null,
 });

@@ -39,14 +39,14 @@ export default function AdminPostItem({
       }`}
     >
       <div className="flex min-w-0 gap-4">
-        {/* capa com o mesmo enquadramento do blog; sem capa, um espaço vazio mantém o alinhamento */}
+        {/* capa com o mesmo formato e enquadramento do blog; sem capa, um espaço vazio mantém o alinhamento */}
         {post.thumbnail_url ? (
           <CoverImage
             src={post.thumbnail_url}
             alt=""
             crop={coverCrop(post)}
             loading="lazy"
-            className="aspect-video w-24 shrink-0 self-start rounded-lg sm:w-36"
+            className="w-24 shrink-0 self-start rounded-lg sm:w-36"
           />
         ) : (
           <div
