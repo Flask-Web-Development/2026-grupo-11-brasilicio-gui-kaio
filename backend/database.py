@@ -85,6 +85,12 @@ def create_db():
                     connection.exec_driver_sql(
                         f'ALTER TABLE "Mapping_Post_Image" ADD COLUMN {column} FLOAT'
                     )
+            # data de criação do post (bancos criados antes dessa coluna)
+            post_columns = {
+                row[1] for row in connection.exec_driver_sql('PRAGMA table_info("Post")')
+            }
+            if "created_at" not in post_columns:
+                connection.exec_driver_sql('ALTER TABLE "Post" ADD COLUMN created_at DATETIME')
         elif engine.dialect.name == "postgresql":
             connection.exec_driver_sql(
                 'ALTER TABLE "Image" ADD COLUMN IF NOT EXISTS data BYTEA'
@@ -96,6 +102,16 @@ def create_db():
                 connection.exec_driver_sql(
                     f'ALTER TABLE "Mapping_Post_Image" ADD COLUMN IF NOT EXISTS {column} FLOAT'
                 )
+            connection.exec_driver_sql(
+                'ALTER TABLE "Post" ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE'
+            )
+
+        # posts antigos não têm data de criação: usa a melhor estimativa (publicação, senão última edição, senão exclusão, senão agora)
+        connection.exec_driver_sql(
+            'UPDATE "Post" SET created_at = '
+            "COALESCE(published_at, updated_at, deleted_at, CURRENT_TIMESTAMP) "
+            "WHERE created_at IS NULL"
+        )
 
 def get_db():
     db = SessionLocal()

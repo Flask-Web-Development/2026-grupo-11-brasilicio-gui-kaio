@@ -142,7 +142,7 @@ def restore_deleted_post(
     if post is None:
         return JSONResponse({"error": "Post not found"}, status_code=404)
     try:
-        post = restore_post(post, current_user.user_id, session)
+        post = restore_post(post, session)
     except ValueError as error:
         return JSONResponse({"error": str(error)}, status_code=409)
     return JSONResponse(object_post_serialize(post), status_code=200)

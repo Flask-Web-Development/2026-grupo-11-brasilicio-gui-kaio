@@ -116,8 +116,10 @@ def create_post(data: PostCreate, published_by: str | None, session: Session) ->
     tags = get_tags(data.tags, session)
     post_images = get_post_images(data.images, session)
     post = Post(**data.model_dump(exclude={"tags", "images", "thumbnail_url", "thumbnail_alt", *CROP_FIELDS}))
+    now = utc_now()
+    post.created_at = now
     if post.status == Status.PUBLICADO:
-        post.published_at = utc_now()
+        post.published_at = now
         post.published_by = published_by
     post.tags = tags
     post.post_images = post_images
@@ -140,8 +142,7 @@ def list_posts(session: Session) -> list[Post]:
         .where(Post.deleted_at.is_(None))
         .order_by(
             Post.is_fixed.desc(),
-            Post.published_at.desc().nulls_last(),
-            Post.updated_at.desc().nulls_last(),
+            func.coalesce(Post.published_at, Post.created_at).desc(),
             Post.post_id,
         )
     )
@@ -262,14 +263,13 @@ def soft_delete_post(post: Post, deleted_by: str | None, session: Session) -> No
         session.rollback()
         raise ValueError("Post violates a database constraint") from error
 
-def restore_post(post: Post, updated_by: str | None, session: Session) -> Post:
+def restore_post(post: Post, session: Session) -> Post:
     if post.deleted_at is None:
         raise ValueError("Post is not in the trash")
     post.deleted_at = None
     post.deleted_by = None
     post.status = Status.RASCUNHO
     post.is_fixed = False
-    post.updated_by = updated_by
     try:
         session.commit()
     except IntegrityError as error:
@@ -277,12 +277,38 @@ def restore_post(post: Post, updated_by: str | None, session: Session) -> Post:
         raise ValueError("Post violates a database constraint") from error
     return post
 
+def content_snapshot(post: Post) -> tuple:
+    return (
+        post.slug,
+        post.title,
+        post.subtitle,
+        post.content,
+        tuple(sorted(str(tag.tag_id) for tag in post.tags)),
+        tuple(
+            sorted(
+                (
+                    str(link.usage_type),
+                    link.image.path if link.image else "",
+                    link.position or 0,
+                    link.width or 0,
+                    link.height or 0,
+                    link.alt or "",
+                    link.focus_x if link.focus_x is not None else -1,
+                    link.focus_y if link.focus_y is not None else -1,
+                    link.zoom if link.zoom is not None else -1,
+                )
+                for link in post.post_images
+            )
+        ),
+    )
+
 def update_post(
     post: Post, data: PostUpdate, updated_by: str | None, session: Session
 ) -> Post:
     if post.deleted_at is not None:
         raise ValueError("Restore the post before editing it")
     values = data.model_dump(exclude_unset=True)
+    before = content_snapshot(post)
 
     for field in ("slug", "title", "content", "is_fixed", "status", "tags", "images"):
         if field in values and values[field] is None:
@@ -305,15 +331,11 @@ def update_post(
         if status_changed:
             post.status = values["status"]
 
-        if post.status == Status.PUBLICADO:
-            if status_changed or post.published_at is None or post.published_by is None:
-                if updated_by is None:
-                    raise ValueError("Publishing requires a persisted SUAP user")
-                post.published_at = utc_now()
-                post.published_by = updated_by
-        elif status_changed or post.published_at is not None or post.published_by is not None:
-            post.published_at = None
-            post.published_by = None
+        if post.status == Status.PUBLICADO and post.published_at is None:
+            if updated_by is None:
+                raise ValueError("Publishing requires a persisted SUAP user")
+            post.published_at = utc_now()
+            post.published_by = updated_by
 
     if "subtitle" in values:
         post.subtitle = values["subtitle"]
@@ -333,7 +355,8 @@ def update_post(
     if "thumbnail_alt" in values:
         set_thumbnail_alt(post, values["thumbnail_alt"])
     set_thumbnail_crop(post, values)
-    if values:
+    if content_snapshot(post) != before:
+        post.updated_at = utc_now()
         post.updated_by = updated_by
 
     try:

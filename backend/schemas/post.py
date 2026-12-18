@@ -87,6 +87,8 @@ class PostResponse(PostBase):
     thumbnail_focus_y: float | None = None
     thumbnail_zoom: float | None = None
 
+    created_at: AwareDatetime | None = None
+
     published_at: AwareDatetime | None = None
     published_by: str | None = None
     published_by_name: str | None = None

@@ -16,11 +16,18 @@ export const authorName = (
   post: Pick<Post, "updated_by_name" | "published_by_name">,
 ) => post.updated_by_name ?? post.published_by_name;
 
-// "Publicado por Fulano em 12/12/2026" (lista do painel)
-export const publicationLine = (post: Post) =>
-  post.published_at
-    ? `Publicado${post.published_by_name ? ` por ${post.published_by_name}` : ""} em ${formatShortDate(post.published_at)}`
-    : "Ainda não publicado";
+// linha de data da lista do painel:
+// "Publicado por Fulano em 12/12/2026", "Rascunho · publicado antes em 10/12/2026"
+// (despublicado: a data original volta se for republicado) ou "Rascunho criado em 08/12/2026"
+export const publicationLine = (post: Post) => {
+  if (isPublished(post) && post.published_at)
+    return `Publicado${post.published_by_name ? ` por ${post.published_by_name}` : ""} em ${formatShortDate(post.published_at)}`;
+  if (post.published_at)
+    return `Rascunho · publicado antes em ${formatShortDate(post.published_at)}`;
+  if (post.created_at)
+    return `Rascunho criado em ${formatShortDate(post.created_at)}`;
+  return "Ainda não publicado";
+};
 
 // "Editado por Fulano em 12/12/2026" (só quando alguém editou)
 export const editLine = (post: Post) =>

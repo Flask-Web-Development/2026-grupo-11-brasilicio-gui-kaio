@@ -82,6 +82,7 @@ export type Post = {
   thumbnail_focus_x: number | null;
   thumbnail_focus_y: number | null;
   thumbnail_zoom: number | null;
+  created_at: string | null;
   published_at: string | null;
   published_by: string | null;
   published_by_name: string | null;

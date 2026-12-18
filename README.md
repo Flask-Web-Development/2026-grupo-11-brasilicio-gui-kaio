@@ -104,6 +104,7 @@ Para republicar uma versão (por exemplo, voltar para a anterior) ou testar o pi
 - Imagens: por URL externa ou por upload (JPEG, PNG, WebP ou GIF, até 4 MB), no meio do post (editor) e na capa. Os arquivos enviados ficam no próprio banco (tabela `Image`) e são servidos em `/api/backend/images/<id>/content`. A Galeria de imagens lista só os uploads.
 - Texto alternativo: a capa tem um campo de descrição; as imagens do editor pedem a descrição ao inserir e podem ser editadas depois. Vazio significa imagem decorativa (`alt=""`).
 - Autoria: o post mostra o nome de quem publicou e, se foi editado, de quem editou.
+- Datas do post: `created_at` é gravado na criação e nunca muda (rascunhos também têm data). `published_at` marca a primeira publicação: continua guardado se o post voltar a rascunho e é reaproveitado se ele for republicado. `updated_at` só muda quando o conteúdo muda (título, subtítulo, slug, texto, tags, imagens ou capa); publicar, despublicar, fixar, apagar e restaurar não contam como edição.
 - Slug: editável no formulário; mudar o slug quebra os links antigos.
 - Identidade: o SUAP é a fonte dos dados do usuário (nome, e-mail, foto, curso e campus são atualizados a cada login).
 
