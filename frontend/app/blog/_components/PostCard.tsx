@@ -35,7 +35,7 @@ export default function PostCard({ post, activeTagId }: PostCardProps) {
           alt=""
           crop={coverCrop(post)}
           loading="lazy"
-          className="aspect-video w-full rounded-xl sm:w-56 sm:shrink-0 sm:self-start"
+          className="w-full rounded-xl sm:w-56 sm:shrink-0 sm:self-start"
         />
       )}
 

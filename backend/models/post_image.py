@@ -39,6 +39,8 @@ class PostImage(Base):
     focus_x: Mapped[float | None] = mapped_column(Float, nullable=True)
     focus_y: Mapped[float | None] = mapped_column(Float, nullable=True)
     zoom: Mapped[float | None] = mapped_column(Float, nullable=True)
+    # formato da capa: largura / altura (0.5 a 2). null = 16:9 (padrão)
+    aspect: Mapped[float | None] = mapped_column(Float, nullable=True)
 
     post: Mapped[Post] = relationship(back_populates="post_images")
     image: Mapped[Image] = relationship(back_populates="post_images")

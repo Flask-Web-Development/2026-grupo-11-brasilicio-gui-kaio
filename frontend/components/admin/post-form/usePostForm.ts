@@ -82,7 +82,7 @@ export function usePostForm({ mode, initial, onSubmitAction }: UsePostFormOption
     );
   }
 
-  // outra imagem de capa: o enquadramento da anterior não vale mais
+  // outra imagem de capa: o formato e o enquadramento da anterior não valem mais
   function changeThumbnailUrl(value: string) {
     setThumbnailUrl(value);
     setThumbnailCrop(DEFAULT_COVER_CROP);

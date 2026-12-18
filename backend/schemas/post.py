@@ -34,6 +34,8 @@ ThumbnailUrl = Annotated[str | None, BeforeValidator(clean_thumbnail_url)]
 # (centro, sem zoom). Não altera a imagem: o frontend só recorta ao exibir.
 FocusPercent = Annotated[float | None, Field(ge=0, le=100)]
 CoverZoom = Annotated[float | None, Field(ge=1, le=3)]
+# Formato da capa: largura / altura (16:9 = 1.78, 1:1 = 1, 4:5 = 0.8). null = 16:9.
+CoverAspect = Annotated[float | None, Field(ge=0.5, le=2)]
 
 class PostBase(BaseModel):
     slug: str = Field(min_length=1)
@@ -55,6 +57,7 @@ class PostCreate(PostBase):
     thumbnail_focus_x: FocusPercent = None
     thumbnail_focus_y: FocusPercent = None
     thumbnail_zoom: CoverZoom = None
+    thumbnail_aspect: CoverAspect = None
 
 class PostUpdate(BaseModel):
     slug: str | None = Field(default=None, min_length=1)
@@ -73,6 +76,7 @@ class PostUpdate(BaseModel):
     thumbnail_focus_x: FocusPercent = None
     thumbnail_focus_y: FocusPercent = None
     thumbnail_zoom: CoverZoom = None
+    thumbnail_aspect: CoverAspect = None
 
 class PostResponse(PostBase):
     model_config = ConfigDict(from_attributes=True)
@@ -86,6 +90,7 @@ class PostResponse(PostBase):
     thumbnail_focus_x: float | None = None
     thumbnail_focus_y: float | None = None
     thumbnail_zoom: float | None = None
+    thumbnail_aspect: float | None = None
 
     created_at: AwareDatetime | None = None
 
@@ -118,6 +123,7 @@ class PostPublicResponse(BaseModel):
     thumbnail_focus_x: float | None = None
     thumbnail_focus_y: float | None = None
     thumbnail_zoom: float | None = None
+    thumbnail_aspect: float | None = None
     published_at: AwareDatetime | None = None
     published_by_name: str | None = None
     updated_at: AwareDatetime | None = None
@@ -140,6 +146,7 @@ class PostSummaryResponse(BaseModel):
     thumbnail_focus_x: float | None = None
     thumbnail_focus_y: float | None = None
     thumbnail_zoom: float | None = None
+    thumbnail_aspect: float | None = None
     published_at: AwareDatetime | None = None
     published_by_name: str | None = None
     updated_at: AwareDatetime | None = None
