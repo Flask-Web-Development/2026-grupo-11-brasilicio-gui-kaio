@@ -100,6 +100,11 @@ class Post(Base):
         return thumbnail.zoom if thumbnail else None
 
     @property
+    def thumbnail_aspect(self) -> float | None:
+        thumbnail = self.thumbnail_link
+        return thumbnail.aspect if thumbnail else None
+
+    @property
     def thumbnail_link(self) -> PostImage | None:
         """Vínculo THUMBNAIL (capa) do post, se houver."""
         for post_image in self.post_images:

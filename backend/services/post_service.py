@@ -95,10 +95,11 @@ CROP_FIELDS = {
     "thumbnail_focus_x": "focus_x",
     "thumbnail_focus_y": "focus_y",
     "thumbnail_zoom": "zoom",
+    "thumbnail_aspect": "aspect",
 }
 
 def set_thumbnail_crop(post: Post, values: dict) -> None:
-    """Grava o enquadramento (foco e zoom) enviado no vínculo THUMBNAIL.
+    """Grava o enquadramento (foco e zoom) e o formato enviados no vínculo THUMBNAIL.
 
     Só mexe nos campos presentes em `values`; None volta ao padrão.
     """
@@ -296,6 +297,7 @@ def content_snapshot(post: Post) -> tuple:
                     link.focus_x if link.focus_x is not None else -1,
                     link.focus_y if link.focus_y is not None else -1,
                     link.zoom if link.zoom is not None else -1,
+                    link.aspect if link.aspect is not None else -1,
                 )
                 for link in post.post_images
             )
